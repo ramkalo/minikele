@@ -1,0 +1,163 @@
+{
+  "schema": "lemnos-pack-lock/2",
+  "kind": "synth",
+  "name": "minikele-synth-2026-12-05a",
+  "exportedAt": "2026-12-06T02:00:07.384Z",
+  "project": {
+    "id": "project_mx6vi3p1_rf3k7",
+    "name": "minikele",
+    "schemaVersion": 104
+  },
+  "parts": [
+    {
+      "id": "osc.wavetable",
+      "version": "2.3.0",
+      "bundleHash": "ce6dc36644a1192c4a934dae625ef5dff6a8c63e017aacfa79860dfce64f5acb"
+    },
+    {
+      "id": "filter.morph",
+      "version": "5.0.0",
+      "bundleHash": "5b83e3c5bf12122302f4404381c78f4a84f17179e4cd1b477c2ab1a6256820ee"
+    },
+    {
+      "id": "env.envelope",
+      "version": "2.1.6",
+      "bundleHash": "e58ebb5fce4d9dab168a3fe0a5577ab443a73e39f9433b92b6b420a38b83cd27"
+    },
+    {
+      "id": "amp.vca",
+      "version": "3.1.0",
+      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
+    },
+    {
+      "id": "amp.mixer",
+      "version": "2.0.1",
+      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
+    },
+    {
+      "id": "motion.kfo",
+      "version": "3.0.5",
+      "bundleHash": "d0b33e51c0d7b5a518fb7c095ceefa05b9c312e53a0b588ef6bfd9770554ccb7"
+    },
+    {
+      "id": "noise.coloured-noise",
+      "version": "2.0.1",
+      "bundleHash": "c2d55b89aa32fa1fefb4afbcc45d8f3960cebcb08546e04c0d599c6f0c73c1e0"
+    },
+    {
+      "id": "fx.distortion",
+      "version": "6.0.0",
+      "bundleHash": "b221293b8285918817fc28dc82eb8a6db1926730e81be3bdf974ad854983b6b7"
+    },
+    {
+      "id": "fx.limiter",
+      "version": "1.0.0",
+      "bundleHash": "12135aff6093e003140c4752359763052316d13cacb1ba9a77183eafeee2a217"
+    },
+    {
+      "id": "seq.step-grid",
+      "version": "3.0.2",
+      "bundleHash": "820796f9ad0c7bfb3fd153b77e5ffa064e62d686cda219d2c83f5d5b7e23780c"
+    },
+    {
+      "id": "fx.window-delay",
+      "version": "3.0.2",
+      "bundleHash": "5de88f5ab3c08e614529cdc727a078596d0fe4ba0098d6877bc7bf5da29876a6"
+    },
+    {
+      "id": "fx.room-reverb",
+      "version": "1.0.3",
+      "bundleHash": "b65e4cde9b90c97ce4dc287b3b59aa283448bd78b818b9a01627660c37ae9288"
+    },
+    {
+      "id": "mod.keytrack",
+      "version": "2.0.0",
+      "bundleHash": "70ebcbc205321b66f46aa1740e0412f62757630eb6044b503fc5c11cba7b02b2"
+    },
+    {
+      "id": "mod.velocity",
+      "version": "2.0.0",
+      "bundleHash": "6d467df90669802f79a93f4e5b5b550968783b4d37342d403eaed8b203ac234b"
+    },
+    {
+      "id": "note.portamento",
+      "version": "2.1.1",
+      "bundleHash": "9472e3d47d2ed0ffdddfedefe761e201250c15908e830d3410a8b7781a0517a2"
+    },
+    {
+      "id": "util.waterfall",
+      "version": "1.0.3",
+      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+    },
+    {
+      "id": "util.spectrum-strip",
+      "version": "1.0.0",
+      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+    },
+    {
+      "id": "fx.warp-chorus",
+      "version": "1.0.3",
+      "bundleHash": "ee7d202e624d5f94272183c500568fd7809533d18f9b898edfb5555273afa767"
+    },
+    {
+      "id": "seq.gap-flight",
+      "version": "1.0.4",
+      "bundleHash": "00b89653aa8f8255cbc06c134b51a345800036ec4dc4b6cab1d6ff59ec9f4adb"
+    },
+    {
+      "id": "amp.pan-trio",
+      "version": "2.0.0",
+      "bundleHash": "6fe761b8c5439b52ac0834128488e52525d56f8bde7331ddbb82d324b36eb59c"
+    },
+    {
+      "id": "osc.cross-mod",
+      "version": "1.0.0",
+      "bundleHash": "cbc5ce71bf1fb1de844cef4ff4bcd9805d7d6d6843af20c3fb8b65bcce28bb9d"
+    },
+    {
+      "id": "mod.vibrato",
+      "version": "1.0.3",
+      "bundleHash": "aad765572688fa6c714a91776e2557eafec98755822067ed439aa8c350fa970e"
+    },
+    {
+      "id": "mod.lfo",
+      "version": "4.0.1",
+      "bundleHash": "216adb9cffe6b216ce888895c4b6afc3fb5edc4f1243e60d46d11c86f9fa2520"
+    },
+    {
+      "id": "util.scope",
+      "version": "1.0.2",
+      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+    },
+    {
+      "id": "note.pitch-shift",
+      "version": "1.0.3",
+      "bundleHash": "5c508a4b01c6035c2a25027f9d9aaf087580a2cbf82f254d1d5e021f53b45cac"
+    },
+    {
+      "id": "voice.allocation",
+      "version": "2.1.1",
+      "bundleHash": "b207073e8cc1893196c5337616e75638d6fc90030400ca33ee49a4a0dd496170"
+    },
+    {
+      "id": "voice.unison",
+      "version": "2.0.1",
+      "bundleHash": "c173fa292650e7a5a303bfa0e66d5000ea9db8380507ed995127da89bc0b43a2"
+    },
+    {
+      "id": "voice.tuning",
+      "version": "1.0.0",
+      "bundleHash": "3131ecb796638663ad0aaa9e6c114c54b0ffabf861648f016166fc193fdea25b"
+    },
+    {
+      "id": "fx.eq-balance",
+      "version": "1.0.0",
+      "bundleHash": "64df863bfb4cb3762adc09a73b8ba38cebff8d838116634a27724aea460134de"
+    },
+    {
+      "id": "clock.tempo",
+      "version": "1.0.0",
+      "bundleHash": "1c993bfbe395b30d86bd7e67141b02c54d37bb221a0cb76fe8f5a73590677dfa"
+    }
+  ]
+}
