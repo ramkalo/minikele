@@ -4719,6 +4719,21 @@ function roleFilters(style, unit, { edge: edge2 = 0, box = null } = {}) {
     }).join("")}</defs>`
   };
 }
+function playerFilters(colors) {
+  const filters = colors.flatMap((color, index) => {
+    const name = `p${index + 1}`;
+    return [
+      [`${name}-dot`, FILTER_REACH.small, shadow(NAV_GLOWS.dot, color, 0.75)],
+      [`${name}-dot-held`, FILTER_REACH.small, shadow(NAV_GLOWS.dotHeld, color, 0.9)],
+      [`${name}-press`, FILTER_REACH.small, shadow(NAV_GLOWS.pressRing, color) + shadow(NAV_GLOWS.press, color, 0.85)],
+      [`${name}-press-held`, FILTER_REACH.small, shadow(NAV_GLOWS.pressRing, color) + shadow(NAV_GLOWS.pressHeld, color, 0.9)]
+    ];
+  });
+  return {
+    style: filters.map(([name]) => `--lm-f-${name}:url(#lmp-${name})`).join(";"),
+    defs: `<defs>${filters.map(([name, reach, body]) => `<filter id="lmp-${name}" ${filterRegion(reach)} color-interpolation-filters="sRGB">${body}</filter>`).join("")}</defs>`
+  };
+}
 var TIER_CONTRAST = Object.freeze({ value: 4.5, label: 4.5, symbol: 3, helper: 3, glyph1: 3, glyph3: 3, glyph2: 2, guide: 1.5, divider: 1.3, highlight: 3, indicator: 3 });
 
 // library/ui/palette.js
@@ -4734,6 +4749,7 @@ var DEFAULT_PALETTE = Object.freeze([
   "#a78bfa"
 ].map((color) => Object.freeze({ color, opacity: 1 })));
 var PIN_COLOR = "#ff2bd6";
+var PLAYER_COLORS = Object.freeze(["#00e676", "#00e5ff", "#ff40ff", "#ffea00"]);
 var FALLBACK_COLORS = Object.freeze({
   sheet: DEFAULT_PALETTE[3].color,
   scale: DEFAULT_PALETTE[1].color,
@@ -8782,30 +8798,23 @@ function setComponentGesture(cell, component, next = {}) {
   }
   return { outputValues: derivedOutputValues(component) };
 }
-function resetRegion(component, part = null) {
-  const kind = componentKind(component), saved = GESTURE_STATE[kind] || [];
-  if (saved.includes("valueNormalized")) {
+function resetGesture(component) {
+  const kind = componentKind(component), saved = GESTURE_STATE[kind] || [], record = component?.[kind];
+  if (saved.includes("valueNormalized"))
     resetComponent(component);
-    return true;
-  }
-  const record = component?.[kind], key = String(part ?? "");
-  if (!record || !key)
-    return false;
-  if (saved.includes(`${kind}.points`) && record.points && Object.hasOwn(record.points, key)) {
-    delete record.points[key];
-    const pad2 = REGION_PADS[kind], dot2 = pad2.dot(pad2.model(component), key);
+  if (!record || typeof record !== "object")
+    return component;
+  if (saved.includes(`${kind}.points`) && record.points) {
+    record.points = {};
+    const pad2 = REGION_PADS[kind], model = pad2?.model(component), dot2 = model && pad2.dot(model, pad2.parts(model)[0]);
     if (dot2) {
       component.gesturePosition = { x: dot2.x, y: dot2.y };
       component.valueNormalized = dot2.x;
     }
-    return true;
   }
-  const choice2 = key.split("=")[0];
-  if (saved.includes(`${kind}.choices`) && record.choices && Object.hasOwn(record.choices, choice2)) {
-    delete record.choices[choice2];
-    return true;
-  }
-  return false;
+  if (saved.includes(`${kind}.choices`) && record.choices)
+    record.choices = {};
+  return component;
 }
 function resetComponent(component) {
   const minimum = num(component.min), maximum = num(component.max, 1);
@@ -10075,7 +10084,8 @@ function normalizePageSwitcher(record = {}) {
     orientation: record?.orientation === "column" ? "column" : "row",
     sizes: normalizeSwitcherSizes(record?.sizes),
     connect: Boolean(record?.connect),
-    connectBefore: record?.connectBefore == null ? null : String(record.connectBefore)
+    connectBefore: record?.connectBefore == null ? null : String(record.connectBefore),
+    connectLabel: String(record?.connectLabel ?? "").trim() || CONNECT_LABEL
   };
 }
 function switcherOwnPages(component, pages, activePageId = PAGE_SWITCHER_PAGES.activePageId) {
@@ -10092,7 +10102,7 @@ function switcherOwnPages(component, pages, activePageId = PAGE_SWITCHER_PAGES.a
   const connect = () => {
     if (record.connect && !seen.has(CONNECT_PART)) {
       seen.add(CONNECT_PART);
-      out.push({ id: CONNECT_PART, name: CONNECT_LABEL, group: null, key: CONNECT_PART });
+      out.push({ id: CONNECT_PART, name: record.connectLabel, group: null, key: CONNECT_PART });
     }
   };
   for (const page of all) {
@@ -11817,6 +11827,27 @@ function applyPatch(project3, patch) {
       instance.values = copy2(saved.values[instance.id]);
   return project3;
 }
+function resetComponentToPatch(project3, component, patch, { blockIds = [], resetDefault = () => {} } = {}) {
+  if (!project3 || !component?.id)
+    return component;
+  const saved = normalizePatch(patch);
+  if (Object.hasOwn(saved.gestures, component.id))
+    restoreGesture(component, saved.gestures[component.id]);
+  else
+    resetDefault(component);
+  for (const instance of Array.isArray(project3.blocks) ? project3.blocks : []) {
+    if (!instance?.id || !blockIds.includes(instance.id))
+      continue;
+    if (saved.values && Object.hasOwn(saved.values, instance.id))
+      instance.values = copy2(saved.values[instance.id]);
+    else
+      delete instance.values;
+  }
+  const kind = hasKfoToggle(component) && saved.kfo && Object.hasOwn(saved.kfo, component.id) ? saved.kfo[component.id] : null;
+  if (kind)
+    component.motion = normalizeMotion({ ...component.motion, triggered: kind.ktt, trigger: kind.trigger });
+  return component;
+}
 var patchPresetLibrary = createPresetLibrary({
   listKey: "patchPresets",
   choiceKey: "patchPicker",
@@ -12533,6 +12564,8 @@ function normalizePageAreas(record = {}, pageIds = null) {
   const before = record?.connectBefore == null ? null : String(record.connectBefore);
   return {
     connectBefore: before != null && (!known || known.has(before)) ? before : null,
+    connectLabel: String(record?.connectLabel ?? "").trim() || CONNECT_LABEL,
+    connectPick: String(record?.connectPick ?? "").trim() || null,
     ...Object.fromEntries(PAGE_AREA_SIDES.map((name) => [name, side(record?.[name])]))
   };
 }
@@ -12589,7 +12622,7 @@ function pageAreaComponent(side, pageAreas, look = {}) {
   return {
     ...component,
     controlId: PAGE_SWITCHER_ID,
-    pageSwitcher: { hiddenPageIds: [...area.hiddenPageIds], sizes: { ...area.sizes }, orientation: side === "left" || side === "right" ? "column" : "row", connect: area.connect, connectBefore: areas.connectBefore }
+    pageSwitcher: { hiddenPageIds: [...area.hiddenPageIds], sizes: { ...area.sizes }, orientation: side === "left" || side === "right" ? "column" : "row", connect: area.connect, connectBefore: areas.connectBefore, connectLabel: areas.connectLabel }
   };
 }
 function pageAreaCells(sheet, pageAreas, look = {}) {
@@ -12991,24 +13024,33 @@ function targetOwner(target, isPageButton = false) {
     return null;
   return isPageButton && target.part ? `${target.componentId}#${target.part}` : String(target.componentId);
 }
-var ownerLights = (markOwner, owner) => Boolean(owner) && (markOwner === owner || markOwner === String(owner).split("#")[0]);
-function light(element, on) {
+var targetList = (owners) => (Array.isArray(owners) ? owners : [owners]).map((one) => one && typeof one === "object" ? { owner: one.owner, player: one.player || 0 } : { owner: one, player: 0 }).filter((one) => one.owner);
+var litBy = (markOwner, owners) => targetList(owners).find(({ owner }) => markOwner === owner || markOwner === String(owner).split("#")[0]) || null;
+var ownerLights = (markOwner, owners) => Boolean(litBy(markOwner, owners));
+function light(element, on, player = 0) {
   element.classList.toggle("layout2-targeted", on);
   if (!on)
     element.classList.remove("layout2-drawn-targeted");
+  if (on && player)
+    element.setAttribute("data-player", String(player));
+  else
+    element.removeAttribute?.("data-player");
 }
-function markTargeted(root, owner) {
+function markTargeted(root, owners) {
   if (!root?.querySelectorAll)
     return;
-  const cells = new Set;
+  const cells = new Map;
   for (const element of root.querySelectorAll("[data-target-owner]")) {
-    const on = ownerLights(element.getAttribute("data-target-owner"), owner);
-    light(element, on);
-    if (on && element.getAttribute("data-target-in"))
-      cells.add(element.getAttribute("data-target-in"));
+    const by = litBy(element.getAttribute("data-target-owner"), owners);
+    light(element, Boolean(by), by?.player);
+    const cell = element.getAttribute("data-target-in");
+    if (by && cell && !cells.has(cell))
+      cells.set(cell, by.player);
   }
-  for (const element of root.querySelectorAll("[data-target-cell]"))
-    light(element, cells.has(element.getAttribute("data-target-cell")));
+  for (const element of root.querySelectorAll("[data-target-cell]")) {
+    const cell = element.getAttribute("data-target-cell");
+    light(element, cells.has(cell), cells.get(cell));
+  }
 }
 function ownerOfElement(element) {
   const owned = element?.closest?.("[data-owner-component-id]");
@@ -17428,7 +17470,7 @@ function renderAnimationCardSvg(model, layout, options = {}) {
 }
 var MORE_CARD_ROWS = 12;
 var MORE_CHOICE_MAX = 4;
-var MORE_CARD_WORDS = Object.freeze({ title: "More settings", none: "No settings", off: "Off", on: "On" });
+var MORE_CARD_WORDS = Object.freeze({ title: "More settings", none: "No settings", off: "Off", on: "On", reset: "Reset" });
 function moreSettingsRowKind(parameter) {
   const labels = list(parameter?.enumLabels);
   if (parameter?.kind === "bool")
@@ -17447,7 +17489,7 @@ function moreSettingsCardModel({ componentId = null, blocks = [], page = null } 
   const shown = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
   return { componentId, pages: pages.length, page: shown, shown: pages[shown] || { instanceId: null, partId: null, name: "", part: 0, parts: 1, rows: [] } };
 }
-var moreSettingsCardSize = (sheet, sizing = {}) => cardSizeOf(MORE_CARD_ROWS + 1, sheet, sizing);
+var moreSettingsCardSize = (sheet, sizing = {}) => cardSizeOf(MORE_CARD_ROWS + 2, sheet, sizing);
 function moreSettingsCardLayout(model, rect2, size) {
   const row = size.row, pad2 = row * 0.22, inner = { x: rect2.x + pad2, width: rect2.width - 2 * pad2 };
   const labelWidth = inner.width * 0.36, controlX = inner.x + labelWidth, controlWidth = inner.width - labelWidth, readoutWidth = Math.min(controlWidth * 0.4, row * 2.6);
@@ -17462,7 +17504,8 @@ function moreSettingsCardLayout(model, rect2, size) {
       choices: item.kind === "choice" ? list(item.labels).map((_, at2) => box(controlX + w * at2, y, w, row)) : []
     };
   });
-  return { rect: rect2, row, heading: box(inner.x + row, rect2.y, inner.width - 2 * row, row), prev: box(inner.x, rect2.y, row, row), next: box(inner.x + inner.width - row, rect2.y, row, row), rows };
+  const resetWidth = inner.width / 3, reset = box(inner.x + (inner.width - resetWidth) / 2, rect2.y + row * (MORE_CARD_ROWS + 1), resetWidth, row);
+  return { rect: rect2, row, heading: box(inner.x + row, rect2.y, inner.width - 2 * row, row), prev: box(inner.x, rect2.y, row, row), next: box(inner.x + inner.width - row, rect2.y, row, row), rows, reset };
 }
 function moreSettingsCardControls(model, layout) {
   const out = [], press = (id, control, b, extra = {}) => {
@@ -17485,20 +17528,22 @@ function moreSettingsCardControls(model, layout) {
     const value = clamp(num(item.position), 0, 1);
     out.push({ ...ref, id: `more-value:${key}`, control: item.driven ? "param-level" : "block-value", action: "adjust", axis: "x", range: "unipolar", box: marks.slider, value, point: modSliderPoint(marks.slider, "x", value, "unipolar") });
   });
+  if (model.componentId)
+    press("more-reset", "more-reset", layout.reset);
   return out;
 }
 function renderMoreSettingsCardSvg(model, layout, options = {}) {
   const design = normalizeModDesign(options.design), styles = options.labelStyles || [], unit = num(options.unit, REFERENCE_UNIT), W = MORE_CARD_WORDS;
   const dot2 = options.levelDot || defaultLevelDot;
   const look = modLook(design), controls = new Map(moreSettingsCardControls(model, layout).map((control) => [control.id, control])), r = layout.rect, row = layout.row;
-  const radius = (b) => cornerRx(options.radius, b);
-  const say = (words, b, id, { kind, ...extra } = {}) => {
+  const radius = (b2) => cornerRx(options.radius, b2);
+  const say = (words, b2, id, { kind, ...extra } = {}) => {
     const w = look.words(id, kind);
-    return text(words, b, styles, w.kind, { tier: w.tier, ...extra });
+    return text(words, b2, styles, w.kind, { tier: w.tier, ...extra });
   };
-  const arrow = (b, id, words) => {
+  const arrow = (b2, id, words) => {
     const control = controls.get(id);
-    return control ? `<g class="mod-control more-card-page" ${controlAttributes(control)} role="button" aria-label="${id.endsWith("prev") ? "Previous" : "Next"}">${hit(b)}${say(words, b, "buttonText", { anchor: "middle" })}</g>` : "";
+    return control ? `<g class="mod-control more-card-page" ${controlAttributes(control)} role="button" aria-label="${id.endsWith("prev") ? "Previous" : "Next"}">${hit(b2)}${say(words, b2, "buttonText", { anchor: "middle" })}</g>` : "";
   };
   const shown = model.shown, title = model.pages ? `${shown.name}${shown.parts > 1 ? ` ${shown.part + 1} / ${shown.parts}` : ""}` : W.none;
   const heading = `${arrow(layout.prev, "more-page-prev", PALETTE_PREV_SYMBOL)}${say(title, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}${arrow(layout.next, "more-page-next", PALETTE_NEXT_SYMBOL)}`;
@@ -17513,15 +17558,20 @@ function renderMoreSettingsCardSvg(model, layout, options = {}) {
       return `<g class="more-card-row" data-more-row="${escOrBlank(key)}">${label}${slider2}</g>`;
     }
     const choices = list(item.labels).map((words, choice2) => {
-      const b = marks.choices[choice2], control = controls.get(`more-choice:${key}:${choice2}`), chosen = item.choice === choice2, inner = box(b.x + b.width * 0.04, b.y + b.height * 0.15, b.width * 0.92, b.height * 0.7);
+      const b2 = marks.choices[choice2], control = controls.get(`more-choice:${key}:${choice2}`), chosen = item.choice === choice2, inner = box(b2.x + b2.width * 0.04, b2.y + b2.height * 0.15, b2.width * 0.92, b2.height * 0.7);
       const frame = chosen ? rect(inner, "lm-role-press lm-selected", radius(inner)) : rect(inner, "lm-role-divider lm-dashed", `${radius(inner)}${look.paint("frames")}`);
-      return `<g class="mod-control more-card-choice${chosen ? " open" : ""}" ${controlAttributes(control)} role="radio" aria-checked="${chosen}" aria-label="${escOrBlank(words)}">${hit(b)}${frame}${say(words, box(b.x + b.width * 0.08, b.y, b.width * 0.84, b.height), "buttonText", { anchor: "middle" })}</g>`;
+      return `<g class="mod-control more-card-choice${chosen ? " open" : ""}" ${controlAttributes(control)} role="radio" aria-checked="${chosen}" aria-label="${escOrBlank(words)}">${hit(b2)}${frame}${say(words, box(b2.x + b2.width * 0.08, b2.y, b2.width * 0.84, b2.height), "buttonText", { anchor: "middle" })}</g>`;
     }).join("");
     return `<g class="more-card-row" data-more-row="${escOrBlank(key)}" role="radiogroup" aria-label="${escOrBlank(item.name)}">${label}${choices}</g>`;
   }).join("");
+  const resetControl = controls.get("more-reset"), b = layout.reset;
+  const reset = resetControl ? (() => {
+    const inner = box(b.x + b.width * 0.04, b.y + b.height * 0.15, b.width * 0.92, b.height * 0.7);
+    return `<g class="mod-control more-card-reset" ${controlAttributes(resetControl)} role="button" aria-label="${escOrBlank(W.reset)}">${hit(b)}${rect(inner, "lm-role-divider lm-dashed", `${radius(inner)}${look.paint("frames")}`)}${say(W.reset, box(b.x + b.width * 0.08, b.y, b.width * 0.84, b.height), "buttonText", { anchor: "middle" })}</g>`;
+  })() : "";
   const body = rect(r, "mod-card-body lm-role-surface", `${radius(r)}${look.paint("outline")}`);
   const divider = `<line class="lm-role-divider" x1="${round4(r.x)}" y1="${round4(r.y + row)}" x2="${round4(r.x + r.width)}" y2="${round4(r.y + row)}"${look.paint("outline")}/>`;
-  return `<svg class="mod-card more-card" id="layout2-more-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="more-card-heading">${heading}</g>${rows}</g></svg>`;
+  return `<svg class="mod-card more-card" id="layout2-more-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="more-card-heading">${heading}</g>${rows}${reset}</g></svg>`;
 }
 var KFO_SETTINGS_WORDS = Object.freeze({ type: "Type", kfo: "KFO", ktt: "KTT", trigger: "Trigger", change: "Change", keys: "Keys", none: "None (Fire only)" });
 var KFO_SETTINGS_PARAMS = Object.freeze({ "motion.kfo": Object.freeze(["period", "direction", "depth", "phase"]), "motion.ktt": Object.freeze(["speed", "direction", "depth", "mode", "edge"]) });
@@ -18141,8 +18191,11 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
   const own = (target) => String(target.id).slice(String(target.id).indexOf(":") + 1);
   const pageHost = (host, target) => target?.band && host?.bands?.find((band2) => band2.id === target.band) || host;
   const bandTarget = (band2, target) => ({ ...pageTarget(band2, target), band: band2.id, id: `page:${band2.id}:${target.componentId}:${target.part}` });
-  let previous = null, held = null;
-  let gripPress = null;
+  let previous = null;
+  const grabs = new Map;
+  const presses = new Map;
+  const pressKey = (contact, target) => `${contact ?? "main"}|${target?.id}`;
+  const anyPress = (what) => [...presses.values()].some((one) => one[what]);
   function gripDragAt(drag, target, at2) {
     const host = currentHost();
     if (!drag || !at2 || drag.target.id !== target?.id || !host?.sheet)
@@ -18152,7 +18205,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
   }
   function showPaletteDropTarget(target) {
     const host = currentHost();
-    if (gripPress || !host?.sheet)
+    if (anyPress("grip") || !host?.sheet)
       return;
     let changed = false;
     for (const cell of host.sheet.cells || [])
@@ -18169,48 +18222,19 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     call("persist");
     call("render");
   };
-  let heldNote = null;
-  const releaseNote = () => {
-    if (heldNote === null)
-      return;
-    const note = heldNote;
-    heldNote = null;
-    call("noteOff", note);
+  const sound = (hold, note, velocity) => {
+    hold.note = note;
+    call("noteOn", note, velocity);
   };
-  let windowOn = false;
-  const releaseWindow = () => {
-    if (!windowOn)
-      return;
-    windowOn = false;
-    call("windowHold", false);
-    call("render");
-  };
-  let fullScreenPress = false;
-  const releaseFullScreen = () => {
-    if (!fullScreenPress)
-      return;
-    fullScreenPress = false;
-    call("fullScreen");
-  };
-  let menuPress = false;
-  const releaseMenu = () => {
-    if (!menuPress)
-      return;
-    menuPress = false;
-    call("menu");
-  };
-  function pressPage(host, target) {
+  function pressPage(host, target, hold) {
     const entry = targetEntry(host.sheet, target);
     if (!entry)
       return;
     if (isStepSequencer(entry.component)) {
       call("touch", entry, { recorder: false });
       const result = pressStepKeyboard(entry.component, target.part);
-      if (result.note !== null) {
-        releaseNote();
-        heldNote = result.note;
-        call("noteOn", result.note, HEX_KEY_VELOCITY);
-      }
+      if (result.note !== null)
+        sound(hold, result.note, HEX_KEY_VELOCITY);
       if (result.changed)
         commit();
       return;
@@ -18244,7 +18268,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     if (isPalettePicker(entry.component)) {
       call("touch", entry, { recorder: false });
       const result = pressPalettePicker(entry.component, target.part), grip = parsePaletteGroupPart(target.part);
-      gripPress = grip?.kind === "grip" && entry.component.palettePicker?.lifted === grip.group ? { target, group: grip.group } : null;
+      hold.grip = grip?.kind === "grip" && entry.component.palettePicker?.lifted === grip.group ? { target, group: grip.group } : null;
       if (result.palette)
         call("palette");
       commit();
@@ -18275,11 +18299,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     if (isHexKeyboard(entry.component)) {
       call("touch", entry, { recorder: false });
       const result = pressHexKeyboard(hexKeyboardSequencer(entry.component), target.part);
-      if (result.note !== null) {
-        releaseNote();
-        heldNote = result.note;
-        call("noteOn", result.note, HEX_KEY_VELOCITY);
-      }
+      if (result.note !== null)
+        sound(hold, result.note, HEX_KEY_VELOCITY);
       if (result.changed)
         commit();
       return;
@@ -18287,11 +18308,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     if (isRavaFlowerKeyboard(entry.component)) {
       call("touch", entry, { recorder: false });
       const note = pressRavaFlowerKeyboard(target.part);
-      if (note !== null) {
-        releaseNote();
-        heldNote = note;
-        call("noteOn", note, RAVA_FLOWER_VELOCITY);
-      }
+      if (note !== null)
+        sound(hold, note, RAVA_FLOWER_VELOCITY);
       return;
     }
     if (isRavaHoldButton(entry.component)) {
@@ -18305,7 +18323,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     if (isWindowButton(entry.component)) {
       call("touch", entry, { recorder: false });
       if (pressWindowButton(target.part).hold) {
-        windowOn = true;
+        hold.window = true;
         call("windowHold", true);
         call("render");
       }
@@ -18313,12 +18331,12 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     }
     if (isFullScreenButton(entry.component)) {
       call("touch", entry, { recorder: false });
-      fullScreenPress = pressFullScreenButton(target.part).toggle;
+      hold.fullScreen = pressFullScreenButton(target.part).toggle;
       return;
     }
     if (isMenuButton(entry.component)) {
       call("touch", entry, { recorder: false });
-      menuPress = pressMenuButton(target.part).open;
+      hold.menu = pressMenuButton(target.part).open;
       return;
     }
     if (isDiagramButton(entry.component)) {
@@ -18522,7 +18540,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         previous = target.kind === "page" || target.kind === "kfo" ? { kind: target.kind, id: target.id, cellId: target.cellId, componentId: target.componentId, part: target.part, band: target.band || null } : { kind: target.kind, id: target.id };
       call("highlight", target, info);
     },
-    press(target) {
+    press(target, contact) {
       const host = currentHost();
       if (target?.kind === "button") {
         if (buttonTargets(host).some((item) => item.id === target.id))
@@ -18534,7 +18552,9 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       if (pageSide(host, target)) {
         if (host.kind === "mod" && !target.band)
           mod.focus?.(target.componentId);
-        return pressPage(pageHost(host, target), target);
+        const hold = { note: null, window: false, fullScreen: false, menu: false, grip: null };
+        presses.set(pressKey(contact, target), hold);
+        return pressPage(pageHost(host, target), target, hold);
       }
       if (host.kind === "pick" && target.kind === "pick")
         return call("pick", target.componentId);
@@ -18542,8 +18562,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         return call("kfoTarget", target.key);
       mod.press?.(target);
     },
-    pressMove(target, at2) {
-      const { entry, local } = gripDragAt(gripPress, target, at2) || {};
+    pressMove(target, at2, contact) {
+      const { entry, local } = gripDragAt(presses.get(pressKey(contact, target))?.grip, target, at2) || {};
       if (entry && setPalettePickerOver(entry.component, palettePickerGroupAt(entry.component, local.x, local.y)))
         call("render");
     },
@@ -18559,13 +18579,22 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       const component = targetEntry(pageHost(host, from).sheet, from)?.component;
       return hex && (isHexKeyboard(component) || stepKeyboardSlides(component, from.part, to.part)) || flower && isRavaFlowerKeyboard(component);
     },
-    pressEnd(target, at2) {
-      releaseNote();
-      releaseWindow();
-      releaseFullScreen();
-      releaseMenu();
-      const drag = gripPress;
-      gripPress = null;
+    pressEnd(target, at2, contact) {
+      const key = pressKey(contact, target), hold = presses.get(key);
+      presses.delete(key);
+      if (!hold)
+        return;
+      if (hold.note !== null)
+        call("noteOff", hold.note);
+      if (hold.window && !anyPress("window")) {
+        call("windowHold", false);
+        call("render");
+      }
+      if (hold.fullScreen)
+        call("fullScreen");
+      if (hold.menu)
+        call("menu");
+      const drag = hold.grip;
       const { entry, local } = gripDragAt(drag, target, at2) || {};
       if (!entry)
         return;
@@ -18580,18 +18609,19 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     },
     onAction: (action, address, event) => Boolean(call("onAction", action, address, event)),
     onActionUp: (action, address) => Boolean(call("onActionUp", action, address)),
-    begin(target) {
+    begin(target, contact) {
       const host = currentHost();
       if (!ownHost(host, target))
         return;
+      const key = contact ?? "main";
       if (target.kind === "mod") {
         const control = host.controls.find((item) => item.id === own(target));
         if (control?.control === "pal-preset") {
-          held = { kind: "mod", level: control, drag: { x: 0, y: 0 } };
+          grabs.set(key, { kind: "mod", level: control, drag: { x: 0, y: 0 } });
           return;
         }
         if (control) {
-          held = { kind: "mod", level: control, value: num(mod.level?.(control), 0) };
+          grabs.set(key, { kind: "mod", level: control, value: num(mod.level?.(control), 0) });
           mod.grab?.(control);
         }
         return;
@@ -18605,24 +18635,29 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         mod.focus?.(entry.component.id);
       const { cell, component, geometry } = entry, recording = isMotionRecorder(component);
       call("touch", { ...entry, part: target.part ?? null }, { recorder: recording });
-      held = { kind: "page", ...entry, part: target.part, point: gestureAnchor(component, geometry, target.part) };
+      const held = { kind: "page", ...entry, part: target.part, point: gestureAnchor(component, geometry, target.part), regions: new Set };
+      grabs.set(key, held);
       if (recording) {
         recorder.begin?.(entry);
         return;
       }
       const region = setComponentAt(cell, component, geometry, held.point, { part: target.part, press: true });
-      if (region)
+      if (region) {
+        held.regions.add(region.key);
         call("holdRegion", region);
+      }
       call("twins", entry);
       call("redraw", entry);
     },
-    travel(dx, dy) {
-      const host = currentHost();
-      if (!host || !held || host.kind !== held.kind && !(held.kind === "page" && host.kind === "mod") && !(held.kind === "mod" && (host.kind === "kfo" || host.kind === "pick")))
+    travel(dx, dy, _target, contact) {
+      const host = currentHost(), held = grabs.get(contact ?? "main");
+      if (!held)
         return;
       if (held.kind === "mod") {
         const { level } = held;
         if (level.control === "pal-preset") {
+          if (!host?.controls)
+            return;
           held.drag = { x: held.drag.x + num(dx), y: held.drag.y + num(dy) };
           modControlElement(host.element, level)?.setAttribute("transform", `translate(${held.drag.x} ${held.drag.y})`);
           const over = paletteDropTarget(host.controls, level, held.drag)?.drop;
@@ -18633,7 +18668,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         }
         held.value = modSliderAfterTravel(held.value, level.box, level.axis, level.range || "bipolar", dx, dy);
         mod.setLevel?.(level, held.value);
-        modControlElements(host.element, level, { all: true }).forEach((element) => paintModLevel(element, held.value));
+        if (host?.controls)
+          modControlElements(host.element, level, { all: true }).forEach((element) => paintModLevel(element, held.value));
         return;
       }
       const { cell, component, geometry, part } = held, entry = { cell, component, geometry }, point = { x: held.point.x + dx, y: held.point.y + dy };
@@ -18641,16 +18677,18 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         recorder.travel?.(entry, point);
       else {
         const region = setComponentAt(cell, component, geometry, point, { part });
-        if (region)
+        if (region) {
+          held.regions.add(region.key);
           call("holdRegion", region);
+        }
         call("twins", entry);
         call("redraw", entry);
       }
       held.point = gestureAnchor(component, geometry, part) || point;
     },
-    end() {
-      const entry = held;
-      held = null;
+    end(_target, contact) {
+      const key = contact ?? "main", entry = grabs.get(key);
+      grabs.delete(key);
       if (entry?.kind === "mod") {
         if (entry.level.control === "pal-preset") {
           mod.dropPreset?.(entry.level, entry.drag);
@@ -18660,7 +18698,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         call("render");
         return;
       }
-      call("releaseRegions");
+      call("releaseRegions", [...entry?.regions || []]);
       if (entry?.kind === "page" && !isMotionRecorder(entry.component))
         call("release", { cell: entry.cell, component: entry.component, geometry: entry.geometry, part: entry.part ?? null });
       if (entry && isMotionRecorder(entry.component) && recorder.end?.({ cell: entry.cell, component: entry.component, geometry: entry.geometry }))
@@ -19355,10 +19393,10 @@ function modConnectWords(sheet, taken = [], margin = 0, areas = [], exits = []) 
 var modConnectExits = (rects2) => list(rects2).map((r, index) => ({ id: `connect-exit:${index}`, control: "connect-exit", action: "press", box: r, point: { x: num(r.x) + num(r.width) / 2, y: num(r.y) + num(r.height) / 2 } }));
 function renderModConnectSvg(options = {}) {
   const look = modLook(normalizeModDesign(options.design)), w = look.words("paramLabel"), unit = num(options.unit, REFERENCE_UNIT);
-  const width = num(options.sheet?.width, 900), height = num(options.sheet?.height, 520);
-  const words = options.words ? `<g class="mod-kfo-title" aria-hidden="true">${text(MOD_CONNECT_PICK, options.words, options.labelStyles || [], "paragraph", { anchor: "middle", tier: w.tier })}</g>` : "";
+  const width = num(options.sheet?.width, 900), height = num(options.sheet?.height, 520), pick3 = String(options.pickWords ?? "").trim() || MOD_CONNECT_PICK;
+  const words = options.words ? `<g class="mod-kfo-title" aria-hidden="true">${text(pick3, options.words, options.labelStyles || [], "paragraph", { anchor: "middle", tier: w.tier })}</g>` : "";
   const targets = list(options.targets).map((points) => list(points).map((p) => ({ x: round7(num(p.x)), y: round7(num(p.y)) }))).filter((points) => points.length > 2).map((points) => `<path class="mod-kfo-outline lm-role-highlight" d="${outlinePath(points)}"/>`).join("");
-  return `<svg class="mod-card mod-kfo-veil mod-connect" id="layout2-mod-connect" viewBox="0 0 ${round7(width)} ${round7(height)}" width="${round7(width)}" height="${round7(height)}" role="status" aria-label="${escOrBlank(MOD_CONNECT_PICK)}">${roleRoot(options, unit)}${words}${targets}</g></svg>`;
+  return `<svg class="mod-card mod-kfo-veil mod-connect" id="layout2-mod-connect" viewBox="0 0 ${round7(width)} ${round7(height)}" width="${round7(width)}" height="${round7(height)}" role="status" aria-label="${escOrBlank(pick3)}">${roleRoot(options, unit)}${words}${targets}</g></svg>`;
 }
 function renderModKfoExitSvg(place, control, options = {}) {
   const look = modLook(normalizeModDesign(options.design)), unit = num(options.unit, REFERENCE_UNIT), r = place;
@@ -21868,6 +21906,27 @@ function createHandbookDialog({ project: project3, url = () => HANDBOOK_FILE, do
   return { open, close };
 }
 
+// library/runtime/reset-point.js
+function createResetPoint({ project: project3 }) {
+  let marked = { project: null, patch: null };
+  function mark() {
+    const entry = project3();
+    marked = { project: entry, patch: entry ? currentPatch(entry) : null };
+  }
+  function patch() {
+    const entry = project3(), { presets, choice: choice2 } = patchPresetLibrary.presetState(entry);
+    if (choice2.preset !== null && presets[choice2.preset])
+      return presets[choice2.preset].patch;
+    if (marked.project !== entry)
+      mark();
+    return marked.patch;
+  }
+  function reset(component) {
+    return resetComponentToPatch(project3(), component, patch(), { blockIds: drivenBlockIds(component), resetDefault: resetGesture });
+  }
+  return { mark, patch, reset };
+}
+
 // library/runtime/full-screen.js
 var FULL_SCREEN_ACTION = "screen.full";
 function createFullScreen({ doc = () => globalThis.document, changed = () => {} } = {}) {
@@ -22611,6 +22670,25 @@ function createPageRuntime(options) {
     scopes.ensureLoop();
     tuners.ensureLoop();
   }
+  function publishPlayerColors(root) {
+    PLAYER_COLORS.forEach((color, index) => root.style.setProperty(`--lm-player-${index + 1}`, color));
+    const filters = playerFilters(PLAYER_COLORS);
+    for (const declaration of filters.style.split(";")) {
+      const at2 = declaration.indexOf(":");
+      root.style.setProperty(declaration.slice(0, at2), declaration.slice(at2 + 1));
+    }
+    const doc = root.ownerDocument;
+    if (!doc?.body || doc.getElementById?.("lm-player-filters"))
+      return;
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("id", "lm-player-filters");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("width", "0");
+    svg.setAttribute("height", "0");
+    svg.setAttribute("style", "position:absolute;overflow:hidden;pointer-events:none");
+    svg.innerHTML = filters.defs;
+    doc.body.appendChild(svg);
+  }
   function publishIndicatorLook(root = opt.doc?.documentElement) {
     if (!root)
       return;
@@ -22619,19 +22697,22 @@ function createPageRuntime(options) {
     const cursor = entry.design?.colors?.[colorRole("cursor")];
     if (cursor)
       root.style.setProperty("--nav-cursor-color", cursor);
+    publishPlayerColors(root);
     for (const name of TEXT_STYLE_VARIABLES)
       root.style.removeProperty(name);
     const pageStyles = pageTextStyles(entry.labelStyles, opt.sheet?.());
     Object.entries({ ...textStyleVariables(pageStyles), ...titleVariables(pageStyles) }).forEach(([name, value]) => root.style.setProperty(name, value));
   }
-  let targetedOn = null;
+  let targetedOn = null, targetedKey = "null";
   function setTarget(owner, cellId = null, { gradient = true } = {}) {
-    const nextOwner = owner || null, nextCell = owner ? cellId ?? null : null, element = opt.sheetElement?.() || null;
-    if (opt.target.owner === nextOwner && opt.target.cell === nextCell && targetedOn === element)
+    const list4 = targetList(owner), nextOwner = list4.length ? list4.length === 1 && !list4[0].player ? list4[0].owner : list4 : null;
+    const nextCell = nextOwner ? cellId ?? null : null, element = opt.sheetElement?.() || null, key = JSON.stringify(nextOwner);
+    if (targetedKey === key && opt.target.cell === nextCell && targetedOn === element)
       return false;
     opt.target.owner = nextOwner;
     opt.target.cell = nextCell;
     targetedOn = element;
+    targetedKey = key;
     markTargeted(opt.doc, opt.target.owner);
     if (gradient)
       queueGradient(typeof gradient === "function" ? gradient : () => placeSheetGradients(opt.doc, sheetGradientFollowTarget(opt.doc, project3())));
@@ -22658,6 +22739,7 @@ function createPageRuntime(options) {
     startScreen.sync();
   }, doc: () => opt.doc });
   const handbook = createHandbookDialog({ project: project3, url: opt.handbookUrl, doc: () => opt.doc });
+  const resetPoint = createResetPoint({ project: project3 });
   const prescreen = createPrescreen({ project: project3, doc: () => opt.doc, look: () => publishIndicatorLook() });
   const fullScreen = createFullScreen({ doc: () => opt.doc, changed: (on) => {
     setFullScreenSource(on);
@@ -22702,8 +22784,8 @@ function createPageRuntime(options) {
       holdRegion: (region) => {
         opt.held[region.key] = region.value;
       },
-      releaseRegions: () => {
-        for (const key of HELD_REGION_KEYS)
+      releaseRegions: (keys) => {
+        for (const key of keys || HELD_REGION_KEYS)
           opt.held[key] = null;
       }
     };
@@ -22753,7 +22835,7 @@ function createPageRuntime(options) {
   const tuners = createTuners({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
   const pitchKey = createPitchShiftKey({ project: project3, sound: opt.sound });
   const modWheel = createModWheel({ project: project3, library, sound: opt.sound, midiValues: () => midiIn.values });
-  return { renderOptions: renderOptions2, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, tutorial, phone, prescreen, startScreen, updateCheck, fullScreen, animationWarning };
+  return { renderOptions: renderOptions2, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, tutorial, phone, prescreen, resetPoint, startScreen, updateCheck, fullScreen, animationWarning };
 }
 
 // library/runtime/palette-dialogs.js
@@ -23687,7 +23769,7 @@ function createModHost(ctx) {
     const exits = modConnectExits(rects2), unit = area ? componentUnit(area.components[0], area.geometry) : undefined;
     const words2 = modConnectWords(sheet, outlines.map((item) => boundsOfPoints(item.outline)), modRowMetrics(sheet).margin, pageAreaRects(sheet, shownPageAreas(ctx.project())), rects2);
     modDrawn = { controls: exits, zones: rects2 };
-    return renderModConnectSvg({ sheet, targets: outlines.filter((item) => offered.has(item.id)).map((item) => item.outline), words: words2, labelStyles: options.labelStyles, design, roleStyle: options.roleStyle, roleFilters: options.roleFilters, unit }) + exits.map((exit) => renderModKfoExitSvg(exit.box, exit, { ...options, design, unit, attributes: `style="left:${exit.box.x}px;top:${exit.box.y}px"` })).join("");
+    return renderModConnectSvg({ sheet, targets: outlines.filter((item) => offered.has(item.id)).map((item) => item.outline), words: words2, pickWords: projectPageAreas(ctx.project()).connectPick, labelStyles: options.labelStyles, design, roleStyle: options.roleStyle, roleFilters: options.roleFilters, unit }) + exits.map((exit) => renderModKfoExitSvg(exit.box, exit, { ...options, design, unit, attributes: `style="left:${exit.box.x}px;top:${exit.box.y}px"` })).join("");
   }
   function modLitIds(sheet = ctx.layout2ForProject()) {
     if (tutorialActive())
@@ -23988,7 +24070,20 @@ function createModHost(ctx) {
       ctx.persist();
     ctx.render();
   }
+  function resetComponent2(componentId, sheet = ctx.layout2ForProject()) {
+    const entry = modEntry(sheet, componentId);
+    if (!entry)
+      return false;
+    ctx.runtime.resetPoint.reset(entry.component);
+    followTwinsOnPage(entry.component, globalThis.document?.querySelector("#layout2-sheet"));
+    ctx.sound?.update(ctx.soundProject());
+    ctx.persist();
+    ctx.render();
+    return true;
+  }
   function pressModControl(control) {
+    if (control.control === "more-reset")
+      return resetComponent2(control.componentId);
     if (String(control.control).startsWith("kfo-"))
       return pressKfoControl(control);
     if (String(control.control).startsWith("pal-"))
@@ -24211,6 +24306,7 @@ function createModHost(ctx) {
     pickConnect,
     pressModControl,
     refreshModOverlay,
+    resetComponent: resetComponent2,
     renderHelpOverlay,
     renderModOverlay,
     renderModTestNote,
@@ -24240,6 +24336,12 @@ var PRESS_CLASS = "nav-press";
 var TEXT_ENTRY = "input, textarea, select, [contenteditable='true'], [contenteditable='']";
 var NUDGE = Object.freeze({ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] });
 var POINTER_TAKEOVER_PX = 4;
+var MAIN_CONTACT = "main";
+var FINGER_PREFIX = "touch:";
+var PAD_PREFIX = "pad:";
+var MAX_FINGERS = 4;
+var MAX_PADS = 4;
+var padContact = (index) => `${PAD_PREFIX}${index}`;
 function lockPointer(element) {
   if (typeof element?.requestPointerLock !== "function")
     return;
@@ -24275,18 +24377,90 @@ function createCursorHandoff(options) {
   const nudgeFraction = Math.max(0, Number(tuning.nudgeViewport ?? 0.004)), fineNudgeFraction = Math.max(0, Number(tuning.fineNudgeViewport ?? 0.001));
   const fineInputs = new Set;
   const cursorDot = preferences.cursorDot !== false;
-  let active = null, pressed = null, source = "", highlighted = null;
-  let lastX = 0, lastY = 0, freeX = 0, freeY = 0, overHost = false, seen = false;
-  let touchId = null, touchX = 0, touchY = 0;
-  let stepped = null, stepAnchor = null, goalX = null, lastStep = null;
-  let virtual = false, realX = null, realY = null, virtualAnchor = null;
+  function newContact(id) {
+    return {
+      id,
+      x: 0,
+      y: 0,
+      overHost: false,
+      seen: false,
+      highlighted: null,
+      active: null,
+      pressed: null,
+      source: "",
+      freeX: 0,
+      freeY: 0,
+      touchX: 0,
+      touchY: 0,
+      stepped: null,
+      stepAnchor: null,
+      goalX: null,
+      lastStep: null,
+      virtual: false,
+      realX: null,
+      realY: null,
+      virtualAnchor: null,
+      pendingX: 0,
+      pendingY: 0,
+      dot: null
+    };
+  }
+  const makeDot = () => {
+    const dot2 = doc.createElement("div");
+    dot2.className = "nav-cursor-dot";
+    dot2.setAttribute("aria-hidden", "true");
+    return dot2;
+  };
+  const contacts = new Map;
+  const main = newContact(MAIN_CONTACT);
+  main.dot = makeDot();
+  main.dot.id = "cursor-dot";
+  contacts.set(main.id, main);
+  const fingers = [];
+  let lastActive = MAIN_CONTACT;
+  const players = new Map;
+  const playerOf = (c) => players.get(c.id) || 0;
+  const count = (prefix) => [...contacts.keys()].filter((id) => id.startsWith(prefix)).length;
+  function contactFor(id) {
+    if (!id || id === MAIN_CONTACT)
+      return main;
+    if (contacts.has(id))
+      return contacts.get(id);
+    if (id.startsWith(FINGER_PREFIX) ? count(FINGER_PREFIX) >= MAX_FINGERS : id.startsWith(PAD_PREFIX) ? count(PAD_PREFIX) >= MAX_PADS : true)
+      return null;
+    const c = newContact(id);
+    if (id.startsWith(PAD_PREFIX)) {
+      c.dot = makeDot();
+      let player = 1;
+      while ([...players.values()].includes(player))
+        player += 1;
+      players.set(id, player);
+    }
+    if (id.startsWith(FINGER_PREFIX))
+      fingers.push(id);
+    contacts.set(id, c);
+    return c;
+  }
+  function dropContact(c) {
+    if (!c || c === main)
+      return;
+    release(c);
+    c.dot?.remove();
+    contacts.delete(c.id);
+    players.delete(c.id);
+    const at2 = fingers.indexOf(c.id);
+    if (at2 >= 0)
+      fingers.splice(at2, 1);
+    refresh();
+  }
+  const primary = () => contacts.get(lastActive) || main;
+  const acts = (c) => {
+    lastActive = c.id;
+    return c;
+  };
   let suppressMenu = false;
-  let pendingX = 0, pendingY = 0, travelFrame = 0;
-  let marked = null, mirrored = [];
-  const dot2 = doc.createElement("div");
-  dot2.id = "cursor-dot";
-  dot2.className = "nav-cursor-dot";
-  dot2.setAttribute("aria-hidden", "true");
+  let travelFrame = 0;
+  let marks = new Map, mirrors = new Map;
   const locked = () => doc.pointerLockElement === lockElement;
   const actionFor = (address) => address === PRIMARY_POINTER ? ADJUST_ACTION : navigationActionForCode(navigation, address);
   const typing2 = (event) => rules.textEntrySuspends !== false && Boolean(event?.target?.closest?.(TEXT_ENTRY));
@@ -24304,72 +24478,95 @@ function createCursorHandoff(options) {
     return Boolean(rect2) && x >= rect2.left && x <= rect2.right && y >= rect2.top && y <= rect2.bottom;
   };
   const hideCursor = (hidden) => doc.documentElement?.classList?.toggle?.("nav-handoff-active", hidden);
-  function setVirtual(on) {
-    if (on && !virtual)
-      virtualAnchor = realX === null ? null : { x: realX, y: realY };
-    virtual = on;
-    doc.documentElement?.classList?.toggle?.("nav-virtual-pointer", on);
+  function setVirtual(c, on) {
+    if (on && !c.virtual)
+      c.virtualAnchor = c.realX === null ? null : { x: c.realX, y: c.realY };
+    c.virtual = on;
+    if (c === main)
+      doc.documentElement?.classList?.toggle?.("nav-virtual-pointer", on);
   }
-  const holding = () => Boolean(active || pressed);
+  const holds = (c) => Boolean(c.active || c.pressed);
+  const holding = () => [...contacts.values()].some(holds);
   const same = (a, b) => Boolean(a && b) && (a.id !== undefined && b.id !== undefined ? a.id === b.id : a === b);
-  function placeDot() {
-    const steppingNow = Boolean(stepped && host());
-    doc.documentElement?.classList?.toggle?.("nav-cursor-stepping", steppingNow);
-    const show = cursorDot && !steppingNow && (active || host() && overHost && seen);
+  function placeDot(c) {
+    if (!c.dot)
+      return;
+    const steppingNow = Boolean(c.stepped && host());
+    if (c === main)
+      doc.documentElement?.classList?.toggle?.("nav-cursor-stepping", steppingNow);
+    const show = cursorDot && !steppingNow && (c.active || host() && c.overHost && c.seen);
     if (!show) {
-      dot2.remove();
+      c.dot.remove();
       return;
     }
-    dot2.classList?.toggle?.("nav-cursor-free", !active);
-    dot2.classList?.toggle?.("nav-cursor-held", Boolean(active));
-    Object.assign(dot2.style, { left: `${lastX}px`, top: `${lastY}px` });
-    if (dot2.parentNode !== doc.body)
-      doc.body.appendChild(dot2);
+    c.dot.classList?.toggle?.("nav-cursor-free", !c.active);
+    c.dot.classList?.toggle?.("nav-cursor-held", Boolean(c.active));
+    Object.assign(c.dot.style, { left: `${c.x}px`, top: `${c.y}px` });
+    setPlayer(c.dot, playerOf(c));
+    if (c.dot.parentNode !== doc.body)
+      doc.body.appendChild(c.dot);
   }
+  const setPlayer = (element, player) => {
+    if (player)
+      element.setAttribute?.("data-player", String(player));
+    else
+      element.removeAttribute?.("data-player");
+  };
   const clearStates = (element) => {
     if (!element?.classList)
       return;
     Object.values(STATE_CLASSES).forEach((name) => element.classList.remove(name));
+    setPlayer(element, 0);
   };
-  function markCompanions(target, held) {
-    const next = target ? [...companions(target) || []].filter((element) => element?.classList) : [];
-    mirrored.forEach((element) => {
-      if (!next.includes(element))
-        clearStates(element);
-    });
-    next.forEach((element) => {
-      element.classList.toggle(STATE_CLASSES.held, held);
-      element.classList.toggle(STATE_CLASSES.available, !held);
-    });
-    mirrored = next;
-  }
-  function markTarget(target) {
-    const element = target ? locate(target)?.element || target.element || null : null;
-    if (marked && marked !== element)
-      clearStates(marked);
-    marked = element;
-    const held = Boolean(target) && (same(active, target) || same(pressed, target));
-    markCompanions(element?.classList ? target : null, held);
-    if (!element?.classList)
-      return;
+  const showState = (element, { held, player }) => {
     element.classList.toggle(STATE_CLASSES.held, held);
     element.classList.toggle(STATE_CLASSES.available, !held);
+    setPlayer(element, player);
+  };
+  function markAll() {
+    const next = new Map, mirrorNext = new Map;
+    for (const c of contacts.values()) {
+      const target = c.highlighted;
+      const element = target ? locate(target)?.element || target.element || null : null;
+      if (!element?.classList)
+        continue;
+      const held = same(c.active, target) || same(c.pressed, target), state = { held, player: playerOf(c) };
+      const put = (map, item) => {
+        if (item?.classList && (held || !map.has(item)))
+          map.set(item, state);
+      };
+      for (const item of companions(target) || [])
+        put(mirrorNext, item);
+      put(next, element);
+    }
+    for (const element of marks.keys())
+      if (!next.has(element))
+        clearStates(element);
+    for (const element of mirrors.keys())
+      if (!mirrorNext.has(element))
+        clearStates(element);
+    for (const [element, state] of mirrorNext)
+      showState(element, state);
+    for (const [element, state] of next)
+      showState(element, state);
+    marks = next;
+    mirrors = mirrorNext;
   }
-  function decide() {
+  function decide(c) {
     const element = host();
-    const held = active || pressed;
+    const held = c.active || c.pressed;
     let next = null;
     if (held)
       next = locate(held) ? held : null;
-    else if (element && stepped && locate(stepped))
-      next = stepped;
-    else if (element && stepped && (next = find(lastX, lastY)))
-      stepped = next;
+    else if (element && c.stepped && locate(c.stepped))
+      next = c.stepped;
+    else if (element && c.stepped && (next = find(c.x, c.y)))
+      c.stepped = next;
     else {
-      stepped = null;
-      next = element && overHost && seen ? find(lastX, lastY) : null;
+      c.stepped = null;
+      next = element && c.overHost && c.seen ? find(c.x, c.y) : null;
     }
-    highlighted = next;
+    c.highlighted = next;
     return next;
   }
   function refresh() {
@@ -24378,100 +24575,119 @@ function createCursorHandoff(options) {
       element.classList?.add?.("nav-host");
       element.classList?.toggle?.("nav-cursor-host", cursorDot);
     }
-    const next = decide();
-    highlight(next ? { ...next, ...locate(next) || {} } : null, { virtual, x: lastX, y: lastY });
-    markTarget(next);
-    placeDot();
+    for (const c of contacts.values())
+      decide(c);
+    const lead = primary(), located = (c) => ({ ...c.highlighted, ...locate(c.highlighted) || {} });
+    const all = [lead, ...[...contacts.values()].filter((c) => c !== lead)].filter((c) => c.highlighted).map((c) => ({ target: located(c), player: playerOf(c), contact: c.id }));
+    highlight(lead.highlighted ? all[0].target : null, { virtual: lead.virtual, x: lead.x, y: lead.y, all });
+    markAll();
+    for (const c of contacts.values())
+      placeDot(c);
   }
-  function queueTravel(dx, dy) {
-    if (!active || !dx && !dy)
+  function queueTravel(c, dx, dy) {
+    if (!c.active || !dx && !dy)
       return;
-    pendingX += dx;
-    pendingY += dy;
+    c.pendingX += dx;
+    c.pendingY += dy;
     if (!travelFrame)
-      travelFrame = requestFrame(flushTravel) || 0;
+      travelFrame = requestFrame(flushFrame) || 0;
   }
-  function flushTravel() {
-    if (travelFrame)
-      cancelFrame(travelFrame);
-    travelFrame = 0;
-    const dx = pendingX, dy = pendingY;
-    pendingX = 0;
-    pendingY = 0;
-    if (!active || !dx && !dy)
-      return;
+  function applyTravel(c) {
+    const { pendingX: dx, pendingY: dy } = c;
+    c.pendingX = 0;
+    c.pendingY = 0;
+    if (!c.active || !dx && !dy)
+      return false;
     const s = scale() > 0 ? scale() : 1;
-    travel(dx / s, dy / s, active);
-    refresh();
+    travel(dx / s, dy / s, c.active, c.id);
+    return true;
   }
-  function take(address, event = null) {
-    if (holding())
+  function flushFrame() {
+    travelFrame = 0;
+    let moved = false;
+    for (const c of contacts.values())
+      moved = applyTravel(c) || moved;
+    if (moved)
+      refresh();
+  }
+  function flushTravel(c) {
+    if (applyTravel(c))
+      refresh();
+  }
+  function take(c, address, event = null) {
+    if (holds(c))
       return true;
     if (!host())
       return false;
-    const target = highlighted || (overHost && seen ? find(lastX, lastY) : null);
+    const target = c.highlighted || (c.overHost && c.seen ? find(c.x, c.y) : null);
     if (!target)
       return false;
     if (target.action === "view")
       return true;
-    source = address;
+    if (target.action !== "press" && [...contacts.values()].some((other) => other !== c && same(other.active, target)))
+      return true;
+    c.source = address;
     if (target.action === "press") {
-      pressed = target;
-      press(target);
+      c.pressed = target;
+      press(target, c.id);
       refresh();
       return true;
     }
-    active = target;
-    freeX = lastX;
-    freeY = lastY;
+    c.active = target;
+    c.freeX = c.x;
+    c.freeY = c.y;
     const finger = event?.pointerType === "touch";
-    touchId = finger ? event.pointerId : null;
-    touchX = lastX;
-    touchY = lastY;
-    begin(target);
-    hideCursor(true);
+    c.touchX = c.x;
+    c.touchY = c.y;
+    begin(target, c.id);
+    if (c === main)
+      hideCursor(true);
     refresh();
-    if (!finger && !locked())
+    if (c === main && !finger && !locked())
       lockPointer(lockElement);
     return true;
   }
-  function slide() {
-    const over = find(lastX, lastY);
-    if (!over || over.action !== "press" || same(over, pressed) || !slides(pressed, over))
+  function slide(c) {
+    const over = find(c.x, c.y);
+    if (!over || over.action !== "press" || same(over, c.pressed) || !slides(c.pressed, over))
       return;
-    const from = pressed;
-    pressed = over;
-    pressEnd(from, { x: lastX, y: lastY });
-    press(over);
+    const from = c.pressed;
+    c.pressed = over;
+    press(over, c.id);
+    pressEnd(from, { x: c.x, y: c.y }, c.id);
   }
-  function release() {
-    if (pressed) {
-      const target2 = pressed;
-      pressed = null;
-      source = "";
-      pressEnd(target2, virtual ? null : { x: lastX, y: lastY });
+  function release(c) {
+    if (c.pressed) {
+      const target2 = c.pressed;
+      c.pressed = null;
+      c.source = "";
+      pressEnd(target2, c.virtual ? null : { x: c.x, y: c.y }, c.id);
       refresh();
       return;
     }
-    if (!active)
+    if (!c.active)
       return;
-    flushTravel();
-    const target = active, wasLocked = locked();
-    active = null;
-    source = "";
-    touchId = null;
+    flushTravel(c);
+    const target = c.active, wasLocked = c === main && locked();
+    c.active = null;
+    c.source = "";
     if (wasLocked)
       doc.exitPointerLock?.();
-    hideCursor(false);
+    if (c === main)
+      hideCursor(false);
     if (!wasLocked) {
-      lastX = freeX;
-      lastY = freeY;
+      c.x = c.freeX;
+      c.y = c.freeY;
     }
-    end(target);
+    end(target, c.id);
     refresh();
   }
-  function step(direction) {
-    if (!host() || active)
+  function releaseAll() {
+    for (const c of [...contacts.values()])
+      release(c);
+  }
+  function step(c, direction) {
+    if (!host() || c.active)
       return false;
     const finite2 = (point2) => point2 && Number.isFinite(point2.x) && Number.isFinite(point2.y);
     const anchorOf = (item) => finite2(item.anchor) ? item.anchor : finite2(item.point) ? item.point : item.rect ? { x: (item.rect.left + item.rect.right) / 2, y: (item.rect.top + item.rect.bottom) / 2 } : null;
@@ -24479,19 +24695,19 @@ function createCursorHandoff(options) {
     const items = targets().filter((item) => item && anchorOf(item));
     if (!items.length)
       return false;
-    const currentId = highlighted && items.some((item) => item.id === highlighted.id) ? highlighted.id : null;
-    if (!lastStep || lastStep.to !== currentId) {
-      lastStep = null;
-      goalX = null;
+    const currentId = c.highlighted && items.some((item) => item.id === c.highlighted.id) ? c.highlighted.id : null;
+    if (!c.lastStep || c.lastStep.to !== currentId) {
+      c.lastStep = null;
+      c.goalX = null;
     }
     let next;
     if (!currentId) {
-      const distance = (item) => Math.hypot(anchorOf(item).x - lastX, anchorOf(item).y - lastY);
-      next = seen ? items.reduce((best, item) => distance(item) < distance(best) ? item : best) : items[0];
+      const distance = (item) => Math.hypot(anchorOf(item).x - c.x, anchorOf(item).y - c.y);
+      next = c.seen ? items.reduce((best, item) => distance(item) < distance(best) ? item : best) : items[0];
     } else {
       const vertical = direction === "up" || direction === "down", current = items.find((item) => item.id === currentId);
-      if (!vertical || goalX === null || rules.preserveGoalColumn === false)
-        goalX = anchorOf(current).x;
+      if (!vertical || c.goalX === null || rules.preserveGoalColumn === false)
+        c.goalX = anchorOf(current).x;
       const linked = current.neighbours?.[direction] ? items.find((item) => item.id === current.neighbours[direction]) : null;
       const stepItems = items.map((item) => ({
         id: item.id,
@@ -24501,9 +24717,9 @@ function createCursorHandoff(options) {
         outline: item.outline || corners(item.rect)
       }));
       const layoutCells = linked ? [] : cells() || [];
-      const found = linked || (layoutCells.length ? nextCellItem(stepItems, layoutCells, currentId, direction, { goalX }) : nextGroupedItem(stepItems, currentId, direction, { goalX }));
+      const found = linked || (layoutCells.length ? nextCellItem(stepItems, layoutCells, currentId, direction, { goalX: c.goalX }) : nextGroupedItem(stepItems, currentId, direction, { goalX: c.goalX }));
       next = found ? items.find((item) => item.id === found.id) : null;
-      const back = !linked && lastStep && lastStep.direction === OPPOSITE[direction] ? items.find((item) => item.id === lastStep.from) : null;
+      const back = !linked && c.lastStep && c.lastStep.direction === OPPOSITE[direction] ? items.find((item) => item.id === c.lastStep.from) : null;
       if (back) {
         const origin = anchorOf(current), sign = direction === "left" || direction === "up" ? -1 : 1;
         const along2 = (item) => sign * (vertical ? anchorOf(item).y - origin.y : anchorOf(item).x - origin.x);
@@ -24513,56 +24729,57 @@ function createCursorHandoff(options) {
     }
     if (!next)
       return true;
-    if (pressed) {
-      if (next.action !== "press" || same(next, pressed) || !slides(pressed, next))
+    if (c.pressed) {
+      if (next.action !== "press" || same(next, c.pressed) || !slides(c.pressed, next))
         return true;
-      const from = pressed;
-      pressed = next;
-      pressEnd(from, null);
-      press(next);
+      const from = c.pressed;
+      c.pressed = next;
+      press(next, c.id);
+      pressEnd(from, null, c.id);
     }
     if (!(direction === "up" || direction === "down"))
-      goalX = null;
-    lastStep = currentId ? { from: currentId, to: next.id, direction } : { from: null, to: next.id, direction: null };
-    stepped = next;
-    stepAnchor = realX === null ? { x: lastX, y: lastY } : { x: realX, y: realY };
+      c.goalX = null;
+    c.lastStep = currentId ? { from: currentId, to: next.id, direction } : { from: null, to: next.id, direction: null };
+    c.stepped = next;
+    c.stepAnchor = c.realX === null ? { x: c.x, y: c.y } : { x: c.realX, y: c.realY };
     const point = locate(next)?.point || anchorOf(next);
     if (finite2(point)) {
-      lastX = point.x;
-      lastY = point.y;
+      c.x = point.x;
+      c.y = point.y;
     }
-    seen = true;
-    overHost = true;
-    setVirtual(true);
+    c.seen = true;
+    c.overHost = true;
+    setVirtual(c, true);
     refresh();
     return true;
   }
   function focus(target) {
-    if (!target || !host() || active)
+    const c = main;
+    if (!target || !host() || c.active)
       return false;
     const located = locate(target);
     if (!located)
       return false;
     const point = located.point || target.point;
     if (point) {
-      lastX = point.x;
-      lastY = point.y;
+      c.x = point.x;
+      c.y = point.y;
     }
-    seen = true;
-    overHost = true;
-    lastStep = null;
-    goalX = null;
-    stepped = target;
-    stepAnchor = realX === null ? { x: lastX, y: lastY } : { x: realX, y: realY };
-    setVirtual(true);
+    c.seen = true;
+    c.overHost = true;
+    c.lastStep = null;
+    c.goalX = null;
+    c.stepped = target;
+    c.stepAnchor = c.realX === null ? { x: c.x, y: c.y } : { x: c.realX, y: c.realY };
+    setVirtual(c, true);
     refresh();
     return true;
   }
-  function nudge(direction) {
+  function nudge(c, direction) {
     const [x, y] = NUDGE[direction], nudgePx = (fineInputs.size ? fineNudgeFraction : nudgeFraction) * viewportLength(win);
     if (!nudgePx)
       return true;
-    queueTravel(x * nudgePx, y * nudgePx);
+    queueTravel(c, x * nudgePx, y * nudgePx);
     return true;
   }
   let pressMarked = new Set;
@@ -24583,21 +24800,25 @@ function createCursorHandoff(options) {
     next.forEach((element) => element.classList.add(PRESS_CLASS));
     pressMarked = next;
   }
-  function actionDown(address, { repeat = false, event = null } = {}) {
+  function actionDown(address, { repeat = false, event = null, contact = null } = {}) {
     const action = actionFor(address);
     if (!action)
       return false;
+    const c = contactFor(contact);
+    if (!c)
+      return false;
+    acts(c);
     if (action === ADJUST_ACTION) {
       if (repeat)
-        return holding() || Boolean(highlighted);
-      return take(address, event);
+        return holds(c) || Boolean(c.highlighted);
+      return take(c, address, event);
     }
     if (STEP_ACTIONS[action]) {
       if (!host())
         return false;
-      if (active)
-        return nudge(STEP_ACTIONS[action]);
-      return step(STEP_ACTIONS[action]);
+      if (c.active)
+        return nudge(c, STEP_ACTIONS[action]);
+      return step(c, STEP_ACTIONS[action]);
     }
     if (action === FINE_ACTION) {
       fineInputs.add(address);
@@ -24618,119 +24839,166 @@ function createCursorHandoff(options) {
     for (const [address, action] of held)
       onActionUp(action, address);
   }
-  function actionUp(address) {
+  function actionUp(address, { contact = null } = {}) {
     if (fineInputs.delete(address))
       return true;
+    const c = contacts.get(contact || MAIN_CONTACT);
     if (heldActions.has(address)) {
       const action = heldActions.get(address);
       heldActions.delete(address);
       if (onActionUp(action, address))
         return true;
     }
-    if (!holding() || source !== address)
+    if (!c || !holds(c) || c.source !== address)
       return false;
-    release();
+    release(c);
     return true;
   }
-  function moveCursor(dx, dy, { accelerate = true } = {}) {
-    if (active) {
-      const step2 = accelerate ? relativeTravel(dx, dy, tuning) : { dx: Number(dx || 0), dy: Number(dy || 0) };
-      queueTravel(step2.dx, step2.dy);
+  function moveCursor(dx, dy, { accelerate = true, contact = null } = {}) {
+    const c = contactFor(contact);
+    if (!c)
+      return;
+    acts(c);
+    if (c.active) {
+      const travelled = accelerate ? relativeTravel(dx, dy, tuning) : { dx: Number(dx || 0), dy: Number(dy || 0) };
+      queueTravel(c, travelled.dx, travelled.dy);
       return;
     }
-    if (!seen) {
+    if (!c.seen) {
       const rect2 = host()?.getBoundingClientRect?.();
       if (rect2) {
-        lastX = (rect2.left + rect2.right) / 2;
-        lastY = (rect2.top + rect2.bottom) / 2;
+        c.x = (rect2.left + rect2.right) / 2;
+        c.y = (rect2.top + rect2.bottom) / 2;
       }
     }
     const width = win?.innerWidth ?? Infinity, height = win?.innerHeight ?? Infinity;
-    lastX = Math.max(0, Math.min(width, lastX + Number(dx || 0)));
-    lastY = Math.max(0, Math.min(height, lastY + Number(dy || 0)));
-    seen = true;
-    stepped = null;
-    lastStep = null;
-    overHost = insideHost(lastX, lastY);
-    setVirtual(true);
-    if (pressed)
-      slide();
+    c.x = Math.max(0, Math.min(width, c.x + Number(dx || 0)));
+    c.y = Math.max(0, Math.min(height, c.y + Number(dy || 0)));
+    c.seen = true;
+    c.stepped = null;
+    c.lastStep = null;
+    c.overHost = insideHost(c.x, c.y);
+    setVirtual(c, true);
+    if (c.pressed)
+      slide(c);
     refresh();
   }
+  const fingerOf = (event) => event.pointerType === "touch" ? contacts.get(`${FINGER_PREFIX}${event.pointerId}`) || null : main;
+  function fingerMove(c, event) {
+    if (c.active) {
+      const dx = event.clientX - c.touchX, dy = event.clientY - c.touchY;
+      c.touchX = event.clientX;
+      c.touchY = event.clientY;
+      c.freeX = c.touchX;
+      c.freeY = c.touchY;
+      queueTravel(c, dx, dy);
+      return;
+    }
+    c.x = event.clientX;
+    c.y = event.clientY;
+    c.overHost = within2(event);
+    c.seen = true;
+    if (c.pressed)
+      slide(c);
+    refresh();
+    if (c.pressed)
+      pressMove(c.pressed, { x: c.x, y: c.y }, c.id);
+  }
   const onPointerMove = (event) => {
-    if (active) {
-      if (touchId !== null) {
-        if (event.pointerId !== touchId)
-          return;
-        const dx = event.clientX - touchX, dy = event.clientY - touchY;
-        touchX = event.clientX;
-        touchY = event.clientY;
-        freeX = touchX;
-        freeY = touchY;
-        queueTravel(dx, dy);
-        return;
-      }
+    if (event.pointerType === "touch") {
+      const finger = fingerOf(event);
+      if (finger)
+        fingerMove(acts(finger), event);
+      return;
+    }
+    const c = main;
+    if (c.active) {
+      acts(c);
       if (!locked()) {
-        freeX = event.clientX;
-        freeY = event.clientY;
+        c.freeX = event.clientX;
+        c.freeY = event.clientY;
       }
-      const step2 = relativeTravel(event.movementX || 0, event.movementY || 0, tuning);
-      queueTravel(step2.dx, step2.dy);
+      const travelled = relativeTravel(event.movementX || 0, event.movementY || 0, tuning);
+      queueTravel(c, travelled.dx, travelled.dy);
       return;
     }
     if (locked())
       return;
-    const anchor = virtualAnchor;
-    realX = event.clientX;
-    realY = event.clientY;
-    if (stepped && stepAnchor && Math.hypot(event.clientX - stepAnchor.x, event.clientY - stepAnchor.y) <= POINTER_TAKEOVER_PX && seen)
+    const anchor = c.virtualAnchor;
+    c.realX = event.clientX;
+    c.realY = event.clientY;
+    if (c.stepped && c.stepAnchor && Math.hypot(event.clientX - c.stepAnchor.x, event.clientY - c.stepAnchor.y) <= POINTER_TAKEOVER_PX && c.seen)
       return;
-    if (virtual && !stepped) {
+    if (c.virtual && !c.stepped) {
       if (!anchor) {
-        virtualAnchor = { x: realX, y: realY };
+        c.virtualAnchor = { x: c.realX, y: c.realY };
         return;
       }
       if (Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y) <= POINTER_TAKEOVER_PX)
         return;
     }
-    stepped = null;
-    stepAnchor = null;
-    lastStep = null;
-    setVirtual(false);
-    lastX = event.clientX;
-    lastY = event.clientY;
-    overHost = within2(event);
-    seen = true;
-    if (pressed)
-      slide();
+    c.stepped = null;
+    c.stepAnchor = null;
+    c.lastStep = null;
+    acts(c);
+    setVirtual(c, false);
+    c.x = event.clientX;
+    c.y = event.clientY;
+    c.overHost = within2(event);
+    c.seen = true;
+    if (c.pressed)
+      slide(c);
     refresh();
-    if (pressed)
-      pressMove(pressed, { x: lastX, y: lastY });
+    if (c.pressed)
+      pressMove(c.pressed, { x: c.x, y: c.y }, c.id);
   };
+  function fingerDown(event) {
+    const c = contactFor(`${FINGER_PREFIX}${event.pointerId}`);
+    if (!c)
+      return;
+    acts(c);
+    c.x = event.clientX;
+    c.y = event.clientY;
+    c.overHost = within2(event);
+    c.seen = true;
+    if (!c.overHost) {
+      dropContact(c);
+      return;
+    }
+    decide(c);
+    if (actionDown(PRIMARY_POINTER, { event, contact: c.id }))
+      event.preventDefault?.();
+    refresh();
+  }
   const onPointerDown = (event) => {
-    if (active || locked()) {
-      if (active)
+    if (event.pointerType === "touch") {
+      fingerDown(event);
+      return;
+    }
+    const c = acts(main);
+    if (c.active || locked()) {
+      if (c.active)
         event.preventDefault?.();
       return;
     }
     const address = `Mouse:${event.button}`;
-    if (!(stepped && stepAnchor && Math.hypot(event.clientX - stepAnchor.x, event.clientY - stepAnchor.y) <= POINTER_TAKEOVER_PX)) {
-      stepped = null;
-      stepAnchor = null;
-      lastStep = null;
+    if (!(c.stepped && c.stepAnchor && Math.hypot(event.clientX - c.stepAnchor.x, event.clientY - c.stepAnchor.y) <= POINTER_TAKEOVER_PX)) {
+      c.stepped = null;
+      c.stepAnchor = null;
+      c.lastStep = null;
     }
-    realX = event.clientX;
-    realY = event.clientY;
-    if (!stepped)
-      setVirtual(false);
-    lastX = event.clientX;
-    lastY = event.clientY;
-    overHost = within2(event);
-    seen = true;
+    c.realX = event.clientX;
+    c.realY = event.clientY;
+    if (!c.stepped)
+      setVirtual(c, false);
+    c.x = event.clientX;
+    c.y = event.clientY;
+    c.overHost = within2(event);
+    c.seen = true;
     if (address === PRIMARY_POINTER) {
-      if (!overHost)
+      if (!c.overHost)
         return;
-      decide();
+      decide(c);
       if (actionDown(address, { event }))
         event.preventDefault?.();
       refresh();
@@ -24742,13 +25010,11 @@ function createCursorHandoff(options) {
     }
   };
   const onPointerUp = (event) => {
-    if (touchId !== null && event.pointerId !== touchId)
-      return;
-    actionUp(`Mouse:${event.button}`);
     if (event.pointerType === "touch") {
-      overHost = false;
-      refresh();
+      dropContact(fingerOf(event));
+      return;
     }
+    actionUp(`Mouse:${event.button}`);
   };
   const onContextMenu = (event) => {
     if (suppressMenu) {
@@ -24758,7 +25024,7 @@ function createCursorHandoff(options) {
   };
   const onKeyDown = (event) => {
     if ((event.key === "Escape" || event.code === "Escape") && holding()) {
-      release();
+      releaseAll();
       return;
     }
     if (typing2(event) || event.metaKey || event.ctrlKey || event.altKey)
@@ -24771,20 +25037,23 @@ function createCursorHandoff(options) {
       event.preventDefault?.();
   };
   const onBlur = () => {
-    release();
+    releaseAll();
     releaseActions();
+    for (const c of [...contacts.values()])
+      if (c.id.startsWith(FINGER_PREFIX))
+        dropContact(c);
   };
   const onLockChange = () => {
     if (locked())
       return;
-    if (active) {
-      flushTravel();
-      const target = active;
-      active = null;
-      source = "";
-      touchId = null;
+    const c = main;
+    if (c.active) {
+      flushTravel(c);
+      const target = c.active;
+      c.active = null;
+      c.source = "";
       hideCursor(false);
-      end(target);
+      end(target, c.id);
     }
     refresh();
   };
@@ -24802,23 +25071,37 @@ function createCursorHandoff(options) {
     actionDown,
     actionUp,
     moveCursor,
-    step,
+    step: (direction, { contact = null } = {}) => {
+      const c = contactFor(contact);
+      return c ? step(c, direction) : false;
+    },
     focus,
-    release,
-    grabbed: () => active,
-    active: () => active || pressed,
-    highlighted: () => highlighted,
-    heldCellId: () => (active || pressed)?.cellId ?? null,
+    release: (contact) => {
+      if (contact === undefined)
+        releaseAll();
+      else if (contacts.has(contact))
+        release(contacts.get(contact));
+    },
+    drop: (contact) => dropContact(contacts.get(contact)),
+    grabbed: (contact) => contacts.get(contact || MAIN_CONTACT)?.active ?? null,
+    active: (contact) => {
+      const held = (c) => c ? c.active || c.pressed || null : null;
+      return contact ? held(contacts.get(contact)) : [...contacts.values()].map(held).find(Boolean) || null;
+    },
+    highlighted: (contact) => (contact ? contacts.get(contact)?.highlighted : primary().highlighted) ?? null,
+    heldCellId: () => (main.active || main.pressed)?.cellId ?? null,
     markTargets,
-    virtual: () => virtual,
+    virtual: () => main.virtual,
     destroy() {
-      release();
+      releaseAll();
       releaseActions();
       if (travelFrame)
         cancelFrame(travelFrame);
       travelFrame = 0;
-      pendingX = 0;
-      pendingY = 0;
+      for (const c of contacts.values()) {
+        c.pendingX = 0;
+        c.pendingY = 0;
+      }
       doc.removeEventListener("pointermove", onPointerMove);
       doc.removeEventListener("pointerdown", onPointerDown);
       doc.removeEventListener("pointerup", onPointerUp);
@@ -24828,15 +25111,16 @@ function createCursorHandoff(options) {
       doc.removeEventListener("keyup", onKeyUp);
       doc.removeEventListener("pointerlockchange", onLockChange);
       win?.removeEventListener?.("blur", onBlur);
-      clearStates(marked);
-      marked = null;
-      mirrored.forEach(clearStates);
-      mirrored = [];
+      marks.forEach((_, element) => clearStates(element));
+      marks = new Map;
+      mirrors.forEach((_, element) => clearStates(element));
+      mirrors = new Map;
       pressMarked.forEach((element) => element.classList.remove(PRESS_CLASS));
       pressMarked = new Set;
-      dot2.remove();
+      for (const c of contacts.values())
+        c.dot?.remove();
       hideCursor(false);
-      setVirtual(false);
+      setVirtual(main, false);
       doc.documentElement?.classList?.toggle?.("nav-cursor-stepping", false);
     }
   };
@@ -24884,7 +25168,6 @@ function createGamepadPoller(options = {}) {
   }
   const pads = new Map;
   let frame = null;
-  let stickHeld = null, stickNext = 0, stickLatched = false;
   let lastTick = null;
   const padsNow = () => (getGamepads() || []).filter((pad2) => pad2 && pad2.connected !== false && pad2.mapping === "standard");
   function releaseAll(index) {
@@ -24893,7 +25176,7 @@ function createGamepadPoller(options = {}) {
       if (index !== undefined && key !== index)
         continue;
       for (const button of state.held.keys())
-        runtime?.actionUp(gamepadInputAddress(button));
+        runtime?.actionUp(gamepadInputAddress(button), { contact: padContact(key) });
       state.held.clear();
     }
   }
@@ -24905,60 +25188,57 @@ function createGamepadPoller(options = {}) {
       if (!live.some((pad2) => pad2.index === key)) {
         releaseAll(key);
         pads.delete(key);
+        runtime?.drop?.(padContact(key));
       }
     if (!runtime || !active()) {
       releaseAll();
       return;
     }
     const { deadZone, repeatDelay, repeatEvery, stepThreshold, ...speeds } = settings();
-    const grabbed = Boolean(runtime.grabbed?.()), pixels = (grabbed ? speeds.adjustSpeed : speeds.speed) * seconds * viewportLength(win);
-    let dx = 0, dy = 0, ax = 0, ay = 0;
     for (const pad2 of live) {
       if (!pads.has(pad2.index))
-        pads.set(pad2.index, { held: new Map });
-      const { held } = pads.get(pad2.index);
+        pads.set(pad2.index, { held: new Map, stickHeld: null, stickNext: 0, stickLatched: false });
+      const state = pads.get(pad2.index), { held } = state, contact = padContact(pad2.index);
       for (let button = 0;button < GAMEPAD_BUTTONS; button += 1) {
         const pressed = Boolean(pad2.buttons?.[button]?.pressed), address = gamepadInputAddress(button);
         if (pressed && !held.has(button)) {
           held.set(button, GAMEPAD_DPAD.includes(button) ? time + repeatDelay : Infinity);
-          runtime.actionDown(address);
+          runtime.actionDown(address, { contact });
         } else if (pressed && time >= held.get(button)) {
           held.set(button, time + repeatEvery);
-          runtime.actionDown(address, { repeat: true });
+          runtime.actionDown(address, { repeat: true, contact });
         } else if (!pressed && held.has(button)) {
           held.delete(button);
-          runtime.actionUp(address);
+          runtime.actionUp(address, { contact });
         }
       }
-      ax += num4(pad2.axes?.[0], 0);
-      ay += num4(pad2.axes?.[1], 0);
-      const travel = stickTravel(pad2.axes?.[0], pad2.axes?.[1], deadZone, pixels);
-      dx += travel.dx;
-      dy += travel.dy;
-    }
-    if (grabbed || !stickSteps()) {
-      if (grabbed) {
-        stickLatched = true;
-        stickHeld = null;
+      const grabbed = Boolean(runtime.grabbed?.(contact)), pixels = (grabbed ? speeds.adjustSpeed : speeds.speed) * seconds * viewportLength(win);
+      const ax = num4(pad2.axes?.[0], 0), ay = num4(pad2.axes?.[1], 0);
+      if (grabbed || !stickSteps()) {
+        if (grabbed) {
+          state.stickLatched = true;
+          state.stickHeld = null;
+        }
+        const travel = stickTravel(ax, ay, deadZone, pixels);
+        if (travel.dx || travel.dy)
+          runtime.moveCursor(travel.dx, travel.dy, { accelerate: false, contact });
+        continue;
       }
-      if (dx || dy)
-        runtime.moveCursor(dx, dy, { accelerate: false });
-      return;
+      const direction = stickDirection(ax, ay, stepThreshold, state.stickHeld);
+      if (state.stickLatched) {
+        if (!direction)
+          state.stickLatched = false;
+        continue;
+      }
+      if (direction && direction !== state.stickHeld) {
+        runtime.step?.(direction, { contact });
+        state.stickNext = time + repeatDelay;
+      } else if (direction && time >= state.stickNext) {
+        runtime.step?.(direction, { contact });
+        state.stickNext = time + repeatEvery;
+      }
+      state.stickHeld = direction;
     }
-    const direction = stickDirection(ax, ay, stepThreshold, stickHeld);
-    if (stickLatched) {
-      if (!direction)
-        stickLatched = false;
-      return;
-    }
-    if (direction && direction !== stickHeld) {
-      runtime.step?.(direction);
-      stickNext = time + repeatDelay;
-    } else if (direction && time >= stickNext) {
-      runtime.step?.(direction);
-      stickNext = time + repeatEvery;
-    }
-    stickHeld = direction;
   }
   function loop() {
     frame = null;
@@ -25022,20 +25302,14 @@ function createAction(options) {
     return true;
   }
   function resetHighlighted() {
-    const target = handoff?.highlighted?.(), current = host();
-    if (target?.kind !== "page" || !target.componentId || !current)
+    if (modHost.modActive())
+      return state.modComponent ? modHost.resetComponent(state.modComponent) : false;
+    const target = handoff?.highlighted?.();
+    if (target?.kind !== "page" || !target.componentId || !host())
       return false;
-    const where = target.band && current.bands?.find((band2) => band2.id === target.band) || current;
-    const entry = where.sheet && targetEntry(where.sheet, target);
-    if (!entry || !resetRegion(entry.component, target.part))
-      return false;
-    wired.twins?.(entry);
-    wired.redraw?.(entry);
-    wired.persist?.();
-    wired.render?.();
-    return true;
+    return modHost.resetComponent(target.componentId);
   }
-  function highlight(item, { virtual = false, x = 0, y = 0 } = {}) {
+  function highlight(item, { virtual = false, x = 0, y = 0, all = null } = {}) {
     const element = opt.sheetElement(), sheet = opt.sheet();
     if (virtual && element && sheet) {
       const rect2 = element.getBoundingClientRect(), scale = rect2.width / Math.max(1, sheet.width);
@@ -25045,12 +25319,13 @@ function createAction(options) {
       state.modSelected = item.param;
       modHost.refreshModOverlay();
     }
-    if (!item?.componentId || item.kind === "mod") {
+    const button = (one) => one.action === "press" && Boolean(opt.root.querySelector?.(`[data-owner-component-id="${cssEscape(one.componentId)}"] [data-page-press="${cssEscape(String(one.part))}"]`));
+    const targeted = (all || [{ target: item, player: 0 }]).filter(({ target }) => target?.componentId && target.kind !== "mod");
+    if (!targeted.length) {
       opt.setTarget(null);
       return;
     }
-    const button = item.action === "press" && Boolean(opt.root.querySelector?.(`[data-owner-component-id="${cssEscape(item.componentId)}"] [data-page-press="${cssEscape(String(item.part))}"]`));
-    opt.setTarget(targetOwner(item, button), item.cellId || null);
+    opt.setTarget(targeted.map(({ target, player }) => ({ owner: targetOwner(target, button(target)), player })), targeted[0].target.cellId || null);
   }
   function hooks() {
     const { touch, ...editor } = opt.editor, { motionTouch, ...motion2 } = runtime.motion.hooks(host), { dropPreset, ...dialogs } = modHost.paletteHooks();
@@ -25303,6 +25578,7 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
     fitFrame = requestAnimationFrame(() => draw());
   });
   draw();
+  runtime.resetPoint.mark();
   runtime.prescreen.show();
   runtime.updateCheck.start();
   return {
@@ -25506,7 +25782,7 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       if (sound.on)
         return;
       sound.on = true;
-      sound.context = new AudioContext({ latencyHint: "interactive" });
+      sound.context = new AudioContext({ latencyHint: "playback" });
       await sound.context.resume();
       pollScope();
       await load(project3);

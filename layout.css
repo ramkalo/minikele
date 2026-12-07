@@ -395,7 +395,7 @@
  * light: no easing, no pulse.
  * Buttons, toggles, and mod mode controls (`.nav-press`, marked by handoff.js markTargets) rest as their tier draws them;
  * highlighted they take a tight Color 1 ring and a wide glow, and the same held look. Colors come only from the
- * component's tiers (roles.js TOUCH_STATES); these rules move size and glow. The cursor over a host is the `#cursor-dot`
+ * component's tiers (roles.js TOUCH_STATES); these rules move size and glow. The cursor over a host is a `.nav-cursor-dot`
  * (outside the component colors): big, bright, and glowing while free; while a grab holds it stands where it was as a
  * small dim ring. Tune every look here, but the glows: a glow is an SVG filter written with its root (roles.js
  * roleFilters, where the glows' sizes are; Safari applies no CSS filter function to a shape inside an SVG), which these
@@ -452,7 +452,7 @@
 /* The cursor over a host: the real one hidden, the dot in its place. While a grab holds without pointer lock, hidden everywhere. */
 /* While the highlight is stepped (keys, d-pad, a stepping stick: .nav-cursor-stepping on <html>) no cursor shows at all. */
 .nav-cursor-host, .nav-cursor-host *, .nav-handoff-active, .nav-handoff-active *, .nav-cursor-stepping, .nav-cursor-stepping * { cursor: none !important; }
-#cursor-dot {
+.nav-cursor-dot {
   /* Always a circle, even under a host stylesheet that squares every corner (Lemnos's own does, with !important). */
   position: fixed; z-index: 2147483647; margin: 0; border-radius: 50% !important; pointer-events: none; transform: translate(-50%, -50%);
   width: var(--nav-cursor-size); height: var(--nav-cursor-size); background: var(--nav-cursor-color); box-shadow: var(--nav-cursor-glow);
@@ -460,12 +460,28 @@
 }
 /* Under control the cursor and the indicator trade looks, at once: the indicator goes solid, and the cursor becomes an
    idle indicator in everything but color — the same size and outline, hollow and dim, no glow. */
-#cursor-dot.nav-cursor-held {
+.nav-cursor-dot.nav-cursor-held {
   width: calc(var(--nav-indicator-diameter) * var(--nav-idle-scale)); height: calc(var(--nav-indicator-diameter) * var(--nav-idle-scale));
   background: transparent;
   border-width: calc(var(--nav-indicator-stroke) * var(--nav-idle-scale));
   opacity: var(--nav-cursor-held-opacity); box-shadow: none;
 }
+
+/* Players (handoff.js): always, for every game controller, what each one highlights or holds, its
+   component's highlight and its cursor carry `data-player` (1–4), and take that player's color in place of their own:
+   green, cyan, magenta, yellow (palette.js PLAYER_COLORS, fixed and in no group, like the pins; the host publishes them as
+   --lm-player-<n> and their glows as --lm-f-p<n>-<name>: page-runtime.js publishPlayerColors). */
+[data-player="1"] { --lm-player: var(--lm-player-1); --lm-f-dot: var(--lm-f-p1-dot); --lm-f-dot-held: var(--lm-f-p1-dot-held); --lm-f-press: var(--lm-f-p1-press); --lm-f-press-held: var(--lm-f-p1-press-held); }
+[data-player="2"] { --lm-player: var(--lm-player-2); --lm-f-dot: var(--lm-f-p2-dot); --lm-f-dot-held: var(--lm-f-p2-dot-held); --lm-f-press: var(--lm-f-p2-press); --lm-f-press-held: var(--lm-f-p2-press-held); }
+[data-player="3"] { --lm-player: var(--lm-player-3); --lm-f-dot: var(--lm-f-p3-dot); --lm-f-dot-held: var(--lm-f-p3-dot-held); --lm-f-press: var(--lm-f-p3-press); --lm-f-press-held: var(--lm-f-p3-press-held); }
+[data-player="4"] { --lm-player: var(--lm-player-4); --lm-f-dot: var(--lm-f-p4-dot); --lm-f-dot-held: var(--lm-f-p4-dot-held); --lm-f-press: var(--lm-f-p4-press); --lm-f-press-held: var(--lm-f-p4-press-held); }
+.nav-host :is(.nav-available, .nav-held)[data-player] { --nav-glow-color: var(--lm-player); --lm-handle-fill: color-mix(in srgb, var(--lm-player) 50%, transparent); }
+.layout2-highlight[data-player] { --lm-highlight-color: var(--lm-player); }
+.nav-cursor-dot[data-player] {
+  --nav-cursor-color: var(--lm-player); --nav-cursor-held-color: var(--lm-player);
+  box-shadow: 0 0 12px 4px color-mix(in srgb, var(--lm-player) 55%, transparent);
+}
+.nav-cursor-dot.nav-cursor-held[data-player] { box-shadow: none; }
 
 /* Mod mode (library/ui/mod-mode.js, sketch SK021): every component dims — every mark it draws, by its
    data-owner-component-id (body, live indicators, path scales, carried labels; render-svg.js renderCellContent) — but the ones the host lights with a rule

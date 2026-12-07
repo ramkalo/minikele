@@ -3,7 +3,7 @@
   "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-07T17:45:31.484Z",
+  "updatedAt": "2026-12-07T20:21:18.953Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -2623,14 +2623,14 @@
                   },
                   "points": {
                     "pad": {
-                      "x": 0.4956466507082935,
-                      "y": 1
+                      "x": 0.652613281676124,
+                      "y": 0.77450052542004
                     },
                     "slider": {
                       "x": 0.2425046248823119
                     }
                   },
-                  "active": "slider"
+                  "active": "pad"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -2642,10 +2642,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.1530682408364163,
+                "valueNormalized": 0.6434564847755565,
                 "gesturePosition": {
-                  "x": 0.1530682408364163,
-                  "y": 0.925
+                  "x": 0.6434564847755565,
+                  "y": 0.658325446607034
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -3567,22 +3567,22 @@
                   },
                   "points": {
                     "attack": {
-                      "x": 0.1805321919032403,
-                      "y": 1
+                      "x": 0.20733875541546468,
+                      "y": 0.5284419739367996
                     },
                     "decaySustain": {
                       "x": 0.5603860020389291,
                       "y": 0.31941711577735
                     },
                     "release": {
-                      "x": 0.624993818682634,
-                      "y": 1
+                      "x": 0.710012535880695,
+                      "y": 0.7228177002242022
                     },
                     "intensity": {
                       "x": 0.5485645282378078
                     }
                   },
-                  "active": "decaySustain"
+                  "active": "release"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -3594,10 +3594,10 @@
                 "width": 1,
                 "height": 0.9999999999999999,
                 "rotation": 0,
-                "valueNormalized": 0.42354063170886413,
+                "valueNormalized": 0.6248110315750116,
                 "gesturePosition": {
-                  "x": 0.42354063170886413,
-                  "y": 0.4825725089221911
+                  "x": 0.6248110315750116,
+                  "y": 0.9028522125280253
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -5078,10 +5078,10 @@
                 "width": 1,
                 "height": 0.9956642176760694,
                 "rotation": 0,
-                "valueNormalized": 0.49678823875844796,
+                "valueNormalized": 0.427679509665965,
                 "gesturePosition": {
-                  "x": 0.49678823875844796,
-                  "y": 0.5284401763705877
+                  "x": 0.427679509665965,
+                  "y": 0.45895885133306435
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -8974,7 +8974,7 @@
                       "y": 0.21819959815753873
                     }
                   },
-                  "active": "room"
+                  "active": "mix"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -8986,10 +8986,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.7484401062756489,
+                "valueNormalized": 0.05,
                 "gesturePosition": {
-                  "x": 0.7484401062756489,
-                  "y": 0.19067376478532072
+                  "x": 0.05,
+                  "y": 0.5475814977044858
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9682,8 +9682,8 @@
                       "y": 0.2975337671928313
                     },
                     "window": {
-                      "x": 0.4602449418872151,
-                      "y": 0.7326214822343768
+                      "x": 0.47721824594335405,
+                      "y": 0.6159616511319969
                     }
                   },
                   "active": "window"
@@ -9698,10 +9698,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.5250155488607493,
+                "valueNormalized": 0.5523091050041484,
                 "gesturePosition": {
-                  "x": 0.5250155488607493,
-                  "y": 0.3663107411171884
+                  "x": 0.5523091050041484,
+                  "y": 0.5
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -14683,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx72myyd_7pwqc",
+  "activePageId": "page_mx6vtiyp_9gri3",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16131,6 +16131,8 @@
     },
     "pageAreas": {
       "connectBefore": "page_mx72myyd_7pwqc",
+      "connectLabel": "MOD",
+      "connectPick": null,
       "top": {
         "enabled": false,
         "holds": "pages",
@@ -16153,7 +16155,7 @@
           "page_mx72ku5e_c8b4z": 0.8837098839362123,
           "action:connect": 0.4844930927473847
         },
-        "connect": false
+        "connect": true
       },
       "left": {
         "enabled": false,
@@ -16208,7 +16210,7 @@
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "2612a",
+      "version": "2612b",
       "updated": "2026-12-07",
       "beta": {
         "enabled": true,

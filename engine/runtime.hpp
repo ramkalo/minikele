@@ -225,6 +225,7 @@ class Synth {
     for (dsp::MpeNote& note : mpeNotes) note.prepare(sampleRate);
     std::fill(std::begin(voiceChannel), std::end(voiceChannel), 0);
     std::fill(std::begin(keyChannel), std::end(keyChannel), 0);
+    std::fill(std::begin(holders), std::end(holders), std::uint8_t{0});
     global.prepare(sampleRate, this->maxBlock);
     notes.prepare(sampleRate);
     kfoHost.prepare(kfo, sampleRate);
@@ -345,10 +346,17 @@ class Synth {
     playNote(note, velocity);
   }
 
+  /**
+   * A key goes down. Several sources may hold the same key at once (two fingers, a finger and the computer keyboard,
+   * MIDI and a step sequencer): the first one plays it, the others only join its holders, and the key comes up when the
+   * last of them lets go (releaseNote). So every source plays the key as if it were alone on it.
+   */
   void playNote(int note, double velocity) noexcept {
     if (velocity <= 0) return releaseNote(note);
     velocity = std::clamp(velocity, 0.0, 1.0);
     if (note >= 0 && note < dsp::NOTE_KEYS) {
+      if (holders[note] > 0) { if (holders[note] < 255) holders[note]++; return; }
+      holders[note] = 1;
       velocities[note] = velocity;
       keyChannel[note] = incomingChannel;  // its MPE member channel, or 0 (a note from anywhere else)
     }
@@ -356,7 +364,12 @@ class Synth {
     keyOn(note, velocity);
   }
 
+  /** A key comes up: one of its holders lets go; the last one releases it (playNote). */
   void releaseNote(int note) noexcept {
+    if (note >= 0 && note < dsp::NOTE_KEYS) {
+      if (holders[note] > 1) { holders[note]--; return; }
+      holders[note] = 0;
+    }
     keyOff(note);
     glideMemory.noteOff();
     dsp::NoteChange changes[dsp::MAX_VOICES];
@@ -373,6 +386,7 @@ class Synth {
     for (int i = 0; i < n; i++) voices[slots[i]].noteOff();
     glideMemory.held = 0;
     std::fill(std::begin(keyDown), std::end(keyDown), false);
+    std::fill(std::begin(holders), std::end(holders), std::uint8_t{0});
     if (keysHeld > 0) { shared.noteOff(); global.noteOff(); }
     keysHeld = 0;
   }
@@ -705,6 +719,7 @@ class Synth {
   double noteBends[dsp::MAX_VOICES] = {};  // each voice's bend from its own pitch, set by the note source that plays it (noteBend); 0 from its note-on
   double velocities[dsp::NOTE_KEYS] = {};  // each key's last velocity, for a voice that falls back to it
   int newest = -1;  // the voice the latest note started on
+  std::uint8_t holders[dsp::NOTE_KEYS] = {};  // how many sources hold each key down (playNote, releaseNote)
   bool keyDown[dsp::NOTE_KEYS] = {};  // the keys held, for the envelopes in Shared and Global
   int keysHeld = 0;
   long long noteCount = 0;  // the notes played so far: the next one's number for the round robins (Voice::setStep)
