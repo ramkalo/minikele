@@ -25825,7 +25825,7 @@ function webAudioEngines() {
   let context = null;
   return {
     async open() {
-      context = new AudioContext({ latencyHint: "playback" });
+      context = new AudioContext({ latencyHint: "interactive" });
       await context.resume();
     },
     create: (result) => createEngine(context, { wasm: result.wasm, worklet: result.worklet }),
