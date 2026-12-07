@@ -3,7 +3,7 @@
   "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-07T20:21:18.953Z",
+  "updatedAt": "2026-12-07T23:17:30.046Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -14683,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx6vtiyp_9gri3",
+  "activePageId": "page_mx74tvm8_rzjin",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16127,12 +16127,12 @@
     },
     "phoneMode": {
       "wrap": false,
-      "animation": false
+      "animation": true
     },
     "pageAreas": {
       "connectBefore": "page_mx72myyd_7pwqc",
       "connectLabel": "MOD",
-      "connectPick": null,
+      "connectPick": "select a component for extra features",
       "top": {
         "enabled": false,
         "holds": "pages",
@@ -16206,11 +16206,11 @@
       "logoUrl": "",
       "logoName": "",
       "about": {
-        "text": "MiniKele is the first release in a series of soft synths for the Kele line of music production tools. Ram Kalo is the instrument architect, visual artist, and sound designer.\n\nAI agents assisted the coding process but the design and architecture decisions were made by a human.",
+        "text": "MiniKele is the first release in a series of soft synths for the Kele line of music production tools. Ram Kalo is the instrument architect, visual artist, and sound designer.\n\nAI agents assisted the coding process but the design and architecture decisions were made by the following human(s):",
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "2612b",
+      "version": "2612d",
       "updated": "2026-12-07",
       "beta": {
         "enabled": true,
@@ -22757,7 +22757,7 @@
         "targets": [
           "page-area-bottom"
         ],
-        "text": "These are the page buttons, use them to navigate around the app."
+        "text": "These are the page buttons, use them to navigate around the app.\n\nThe middle button \"MOD\" is a button that lets you access additional features of a particular component."
       },
       {
         "id": "step_mxcdygh5_uhymk",

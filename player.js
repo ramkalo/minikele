@@ -1579,9 +1579,19 @@ function filterPadsGeometry(component) {
   };
 }
 function filterSpectrum(signal, sampleRate = num(signal?.sampleRate, FILTER_PADS_SAMPLE_RATE)) {
+  const kept = signal && typeof signal === "object" ? ANALYSED.get(signal) : null;
+  if (kept?.has(sampleRate))
+    return kept.get(sampleRate);
   const levels = spectrumDb(signal, sampleRate, Array.from({ length: SAMPLES + 1 }, (_, step) => filterPadsFrequency(step / SAMPLES)));
-  return levels && levels.map((db, step) => ({ x: step / SAMPLES, y: dbY(db) }));
+  const spectrum = levels && levels.map((db, step) => ({ x: step / SAMPLES, y: dbY(db) }));
+  if (signal && typeof signal === "object") {
+    if (!kept)
+      ANALYSED.set(signal, new Map);
+    ANALYSED.get(signal).set(sampleRate, spectrum);
+  }
+  return spectrum;
 }
+var ANALYSED = new WeakMap;
 function filterSpectrumPoints(component, geometry, signal, sampleRate) {
   const spectrum = filterSpectrum(signal, sampleRate);
   if (!spectrum)
@@ -14116,7 +14126,7 @@ var pabfoWavePoints = (component, clock, at2) => {
 function placePabfoWave(group, component, clock, at2) {
   const line = group.querySelector("[data-pabfo-wave-line]");
   if (line)
-    line.setAttribute("points", pabfoWavePoints(component, clock, at2));
+    placeAttribute(line, "points", pabfoWavePoints(component, clock, at2));
 }
 function legacyDrawing({ component, options, map, polygon, ring, kind, dot: dot2 }) {
   if (kind === "tri")
@@ -14159,7 +14169,7 @@ var COMPONENT_DRAWINGS = Object.freeze({
     return { marks, live: indicatorMark(component, map(at2.x, at2.y), dot2, "component-live lm-role-indicator scope-live", ' data-region="level" data-scope-region="level"') };
   },
   paxDisplay: ({ component, geometry, options, polygon }) => {
-    const drawn = paxDisplayGeometry(component, geometry, options.paxSources);
+    const drawn = paxDisplayGeometry(component, geometry, typeof options.paxSources === "function" ? options.paxSources() : options.paxSources);
     const marks = tierMarks();
     for (const oscillator of drawn.oscillators.filter((item) => item.glyph)) {
       if (oscillator.ghost)
@@ -15125,6 +15135,10 @@ function stepSeqGridParts(shape, map, line, box) {
   return { press: playhead + cells, words: numbers + notes };
 }
 var litWord = (on) => on ? "lm-role-value" : "lm-role-glyph2";
+function placeAttribute(element, name, value) {
+  if (element && element.getAttribute(name) !== value)
+    element.setAttribute(name, value);
+}
 function lightWord(element, on) {
   element.classList.toggle("lm-role-value", on);
   element.classList.toggle("lm-role-glyph2", !on);
@@ -15133,8 +15147,8 @@ var stepSeqClock = (component, options = {}) => (options.stepSeqClocks || STEP_S
 function placeStepSeqPlayhead(group, component, clock, at2, steps = 1) {
   const shape = (isSlotDrop(component) ? slotDropPlayhead : isGapFlight(component) ? gapFlightPlayhead : isRavaStepSequencer(component) ? ravaStepSequencerGeometry : stepSequencerGeometry)(component, { step: clock?.step ?? -1 }), playhead = group.querySelector("[data-seq-playhead]"), now = shape.playhead?.step ?? -1;
   playhead?.toggleAttribute("data-off", !shape.playhead);
-  if (shape.playhead)
-    playhead?.setAttribute("points", sampledRing(boxCorners(shape.playhead.box), at2, steps).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "));
+  if (shape.playhead && playhead)
+    placeAttribute(playhead, "points", sampledRing(boxCorners(shape.playhead.box), at2, steps).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" "));
   for (const cell of group.querySelectorAll("[data-seq-step]"))
     cell.toggleAttribute("data-now", Number(cell.dataset.seqStep) === now);
   for (const number of group.querySelectorAll("[data-seq-number]"))
@@ -15157,11 +15171,11 @@ function placeGapFlight(group, component, game, at2, steps = 1) {
   const split = (key) => key.split(":").map(Number);
   for (const mark of group.querySelectorAll("[data-gap-bar]")) {
     const [b, bar2] = split(mark.dataset.gapBar);
-    mark.setAttribute("points", box(picture.barriers[b]?.bars[bar2]));
+    placeAttribute(mark, "points", box(picture.barriers[b]?.bars[bar2]));
   }
   for (const mark of group.querySelectorAll("[data-gap-closed]")) {
     const [b, hole] = split(mark.dataset.gapClosed), found = picture.barriers[b]?.holes[hole];
-    mark.setAttribute("points", box(found?.closed ? found.box : null));
+    placeAttribute(mark, "points", box(found?.closed ? found.box : null));
   }
   for (const mark of group.querySelectorAll("[data-gap-label]")) {
     const [b, hole] = split(mark.dataset.gapLabel), found = picture.barriers[b]?.holes[hole];
@@ -15169,7 +15183,9 @@ function placeGapFlight(group, component, game, at2, steps = 1) {
   }
   for (const mark of group.querySelectorAll("[data-gap-out]"))
     placeFlatText(mark, at2, picture.out[Number(mark.dataset.gapOut)]);
-  group.querySelector("[data-gap-flyer]")?.setAttribute("points", ring(picture.flyer));
+  const flyer = group.querySelector("[data-gap-flyer]");
+  if (flyer)
+    placeAttribute(flyer, "points", ring(picture.flyer));
   const count = group.querySelector("[data-gap-count]");
   if (count && count.textContent !== picture.count.text)
     count.textContent = picture.count.text;
@@ -15181,9 +15197,9 @@ function placeFlatText(element, map, item) {
   if (!words)
     return;
   const fixed3 = (value) => Number(value).toFixed(2), point = map(item.x, item.y), a = map(item.x - 0.02, item.y), b = map(item.x + 0.02, item.y);
-  element.setAttribute("x", fixed3(point.x));
-  element.setAttribute("y", fixed3(point.y));
-  element.setAttribute("transform", `rotate(${fixed3(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI)} ${fixed3(point.x)} ${fixed3(point.y)})`);
+  placeAttribute(element, "x", fixed3(point.x));
+  placeAttribute(element, "y", fixed3(point.y));
+  placeAttribute(element, "transform", `rotate(${fixed3(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI)} ${fixed3(point.x)} ${fixed3(point.y)})`);
 }
 var lfoPadClock = (component, options = {}) => (options.lfoPadClocks || LFO_PAD_CLOCKS).get(component.id) || createLfoPadClock();
 function lfoWaveGlow(level) {
@@ -15248,7 +15264,7 @@ function randomPadDrawing({ component, map, polygon, steps, options, dot: dot2 }
 function placeRandomTrace(group, component, clock, at2) {
   const line = group.querySelector("[data-random-trace-line]");
   if (line)
-    line.setAttribute("points", pointsAttribute(randomPadTrace(clock), at2));
+    placeAttribute(line, "points", pointsAttribute(randomPadTrace(clock), at2));
 }
 function duckPadDrawing({ component, map, polygon, steps, options, sizes, dot: dot2 }) {
   const pad2 = normalizeDuckPad(component.duckPad), shape = duckPadGeometry(component), line = (points) => polygon(points.map((point) => map(point.x, point.y)));
@@ -15309,8 +15325,8 @@ function placeDuckMotion(group, component, clock, at2) {
   ball?.toggleAttribute("data-off", !motion2.ball);
   if (motion2.ball) {
     const point = at2(motion2.ball.x, motion2.ball.y);
-    ball?.setAttribute("cx", point.x.toFixed(2));
-    ball?.setAttribute("cy", point.y.toFixed(2));
+    placeAttribute(ball, "cx", point.x.toFixed(2));
+    placeAttribute(ball, "cy", point.y.toFixed(2));
   }
 }
 var adsrPadClock = (component, options = {}) => (options.adsrPadClocks || ADSR_PAD_CLOCKS).get(component.id) || createAdsrPadClock();
@@ -15325,16 +15341,17 @@ function adsrMotionMarkup(component, clock, at2, radius = roleSizes(REFERENCE_UN
 }
 function placeAdsrMotion(group, component, clock, at2) {
   const motion2 = adsrPadMotion(component, clock), sustain = group.querySelector("[data-adsr-sustain]"), ball = group.querySelector("[data-adsr-ball]");
-  sustain?.setAttribute("points", motion2.sustain.map((point) => {
-    const p = at2(point.x, point.y);
-    return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
-  }).join(" "));
+  if (sustain)
+    placeAttribute(sustain, "points", motion2.sustain.map((point) => {
+      const p = at2(point.x, point.y);
+      return `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
+    }).join(" "));
   sustain?.toggleAttribute("data-lit", motion2.sustainLit);
   ball?.toggleAttribute("data-off", !motion2.ball);
   if (motion2.ball) {
     const point = at2(motion2.ball.x, motion2.ball.y);
-    ball?.setAttribute("cx", point.x.toFixed(2));
-    ball?.setAttribute("cy", point.y.toFixed(2));
+    placeAttribute(ball, "cx", point.x.toFixed(2));
+    placeAttribute(ball, "cy", point.y.toFixed(2));
   }
 }
 var LFO_WAVE_DRAWN = new WeakMap;
@@ -15599,6 +15616,121 @@ function renderAreaUnveilRing(cell, options) {
 }
 function renderFontFaces(project3, options) {
   return fontFaces(project3, renderOptions(options).resolveUrl);
+}
+
+// library/ui/morph.js
+var shown = new WeakMap;
+var writes = 0;
+var parsers = new WeakMap;
+function parserFor(like) {
+  const doc = like.ownerDocument;
+  let byNamespace = parsers.get(doc);
+  if (!byNamespace) {
+    byNamespace = new Map;
+    parsers.set(doc, byNamespace);
+  }
+  const key = `${like.namespaceURI}|${like.localName}`;
+  if (!byNamespace.has(key))
+    byNamespace.set(key, like.namespaceURI ? doc.createElementNS(like.namespaceURI, like.localName) : doc.createElement(like.localName));
+  return byNamespace.get(key);
+}
+function parse(like, markup) {
+  const parser = parserFor(like);
+  parser.innerHTML = markup;
+  const nodes = [...parser.childNodes];
+  parser.replaceChildren();
+  return nodes;
+}
+var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI);
+function morphAttributes(from, to) {
+  let changed = false;
+  for (const name of to.getAttributeNames()) {
+    const value = to.getAttribute(name);
+    if (from.getAttribute(name) === value)
+      continue;
+    from.setAttribute(name, value);
+    changed = true;
+  }
+  for (const name of from.getAttributeNames())
+    if (!to.hasAttribute(name)) {
+      from.removeAttribute(name);
+      changed = true;
+    }
+  return changed;
+}
+function morphNode(from, to, result) {
+  if (from.nodeType !== 1) {
+    if (from.textContent !== to.textContent) {
+      from.textContent = to.textContent;
+      result.changed = true;
+    }
+    return;
+  }
+  if (morphAttributes(from, to))
+    result.changed = true;
+  morphChildren(from, [...to.childNodes], result);
+}
+function morphChildren(parent, nodes, result) {
+  const old = [...parent.childNodes];
+  nodes.forEach((node, index) => {
+    const at2 = old[index];
+    if (!at2) {
+      parent.appendChild(node);
+      result.changed = result.structural = true;
+      return;
+    }
+    if (!sameKind(at2, node)) {
+      at2.replaceWith(node);
+      result.changed = result.structural = true;
+      return;
+    }
+    morphNode(at2, node, result);
+  });
+  for (let index = nodes.length;index < old.length; index++) {
+    old[index].remove();
+    result.changed = result.structural = true;
+  }
+}
+function morph(host, markup) {
+  const result = { changed: false, structural: false };
+  if (!host)
+    return result;
+  const last = shown.get(host);
+  if (last?.markup === markup && last.writes === writes)
+    return result;
+  morphChildren(host, parse(host, markup), result);
+  if (result.changed)
+    writes++;
+  shown.set(host, { markup, writes });
+  return result;
+}
+function morphRun(nodes, markup) {
+  const result = { nodes: [], changed: false, structural: false };
+  const run2 = nodes.filter(Boolean), last = run2[run2.length - 1];
+  if (!last?.parentNode)
+    return result;
+  const parent = last.parentNode, siblings = [...parent.childNodes], after = siblings[siblings.indexOf(last) + 1] || null, fresh = parse(parent, markup);
+  fresh.forEach((node, index) => {
+    const at2 = run2[index];
+    if (at2 && sameKind(at2, node)) {
+      morphNode(at2, node, result);
+      result.nodes.push(at2);
+      return;
+    }
+    if (at2)
+      at2.replaceWith(node);
+    else
+      parent.insertBefore(node, after);
+    result.changed = result.structural = true;
+    result.nodes.push(node);
+  });
+  for (let index = fresh.length;index < run2.length; index++) {
+    run2[index].remove();
+    result.changed = result.structural = true;
+  }
+  if (result.changed)
+    writes++;
+  return result;
 }
 
 // src/shared/architecture.js
@@ -17104,9 +17236,9 @@ var roleRoot = (options, unit) => `<g style="${escOrBlank(options.roleStyle ? op
 function text(value, b, styles, kind, { anchor = "start", rotate = false, attributes = "", tier = "label" } = {}) {
   const style = textStyleOf(styles, kind), size = num(style.fontSize, 12), shadow2 = textShadow(style);
   const room = rotate ? b.height : b.width, fits = Math.max(1, Math.floor(room / (size * TEXT_CHAR_WIDTH) + 0.000001));
-  const words = textCase(style, value), shown = words.length > fits ? `${words.slice(0, Math.max(1, fits - 1))}…` : words;
+  const words = textCase(style, value), shown2 = words.length > fits ? `${words.slice(0, Math.max(1, fits - 1))}…` : words;
   const c = centre4(b), x = rotate || anchor === "middle" ? c.x : anchor === "end" ? b.x + b.width : b.x;
-  return shadow2.markup + textMark(` class="mod-text" x="${round4(x)}" y="${round4(c.y)}" dominant-baseline="central" text-anchor="${rotate ? "middle" : anchor}"${rotate ? ` transform="rotate(-90 ${round4(c.x)} ${round4(c.y)})"` : ""}${textStroke(style)}${textFont(style)} style="${shadow2.declaration}fill:var(--lm-${escOrBlank(tier)}-color)" pointer-events="none"${attributes ? ` ${attributes}` : ""}`, `<tspan>${escOrBlank(shown)}</tspan><title>${escOrBlank(words)}</title>`);
+  return shadow2.markup + textMark(` class="mod-text" x="${round4(x)}" y="${round4(c.y)}" dominant-baseline="central" text-anchor="${rotate ? "middle" : anchor}"${rotate ? ` transform="rotate(-90 ${round4(c.x)} ${round4(c.y)})"` : ""}${textStroke(style)}${textFont(style)} style="${shadow2.declaration}fill:var(--lm-${escOrBlank(tier)}-color)" pointer-events="none"${attributes ? ` ${attributes}` : ""}`, `<tspan>${escOrBlank(shown2)}</tspan><title>${escOrBlank(words)}</title>`);
 }
 var defaultLevelDot = (unit) => `<circle class="mod-level-dot" cx="0" cy="0" r="${round4(roleSizes(unit).indicatorRadius)}"></circle>`;
 function sliderMark(value, b, control, dot2, unit, { range = "bipolar", percent = null, styles = [], attributes = "", format = "", look = PLAIN_LOOK } = {}) {
@@ -17435,13 +17567,13 @@ function renderLevelCardSvg(model, layout, options = {}) {
 var ANIMATION_CARD_WORDS = Object.freeze({ category: "Category", animation: "Animation" });
 function animationCardModel({ componentId = null, categories = [], category = null, chosen = null } = {}) {
   const all = list(categories).filter((item) => item && item.name).map((item) => ({ name: String(item.name), items: list(item.items).filter((entry) => entry && entry.id).map((entry) => ({ id: String(entry.id), name: String(entry.name ?? entry.id) })) }));
-  const home = all.find((item) => item.items.some((entry) => entry.id === chosen)) || null, shown = all.find((item) => item.name === category) || home || all[0] || null;
+  const home = all.find((item) => item.items.some((entry) => entry.id === chosen)) || null, shown2 = all.find((item) => item.name === category) || home || all[0] || null;
   return {
     componentId,
-    category: shown?.name ?? null,
+    category: shown2?.name ?? null,
     chosen: home ? chosen : null,
     categories: all.map((item) => item.name),
-    items: shown ? shown.items : [],
+    items: shown2 ? shown2.items : [],
     rows: Math.max(1, all.length, ...all.map((item) => item.items.length))
   };
 }
@@ -17486,8 +17618,8 @@ function moreSettingsCardModel({ componentId = null, blocks = [], page = null } 
     for (let part = 0;part < parts; part += 1)
       pages.push({ instanceId: block.instanceId, partId: block.partId || null, name: String(block.name || ""), part, parts, rows: rows.slice(part * MORE_CARD_ROWS, (part + 1) * MORE_CARD_ROWS) });
   }
-  const shown = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
-  return { componentId, pages: pages.length, page: shown, shown: pages[shown] || { instanceId: null, partId: null, name: "", part: 0, parts: 1, rows: [] } };
+  const shown2 = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
+  return { componentId, pages: pages.length, page: shown2, shown: pages[shown2] || { instanceId: null, partId: null, name: "", part: 0, parts: 1, rows: [] } };
 }
 var moreSettingsCardSize = (sheet, sizing = {}) => cardSizeOf(MORE_CARD_ROWS + 2, sheet, sizing);
 function moreSettingsCardLayout(model, rect2, size) {
@@ -17545,9 +17677,9 @@ function renderMoreSettingsCardSvg(model, layout, options = {}) {
     const control = controls.get(id);
     return control ? `<g class="mod-control more-card-page" ${controlAttributes(control)} role="button" aria-label="${id.endsWith("prev") ? "Previous" : "Next"}">${hit(b2)}${say(words, b2, "buttonText", { anchor: "middle" })}</g>` : "";
   };
-  const shown = model.shown, title = model.pages ? `${shown.name}${shown.parts > 1 ? ` ${shown.part + 1} / ${shown.parts}` : ""}` : W.none;
+  const shown2 = model.shown, title = model.pages ? `${shown2.name}${shown2.parts > 1 ? ` ${shown2.part + 1} / ${shown2.parts}` : ""}` : W.none;
   const heading = `${arrow(layout.prev, "more-page-prev", PALETTE_PREV_SYMBOL)}${say(title, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}${arrow(layout.next, "more-page-next", PALETTE_NEXT_SYMBOL)}`;
-  const rows = shown.rows.map((item, index) => {
+  const rows = shown2.rows.map((item, index) => {
     const marks = layout.rows[index], key = `${item.instanceId}|${item.paramId}`;
     if (!marks)
       return "";
@@ -17580,8 +17712,8 @@ var STRIP_SLIDER_ROWS = 4;
 var STRIP_READOUT_ROWS = 2.6;
 var STRIP_GAP_ROWS = 1.2;
 function kfoSettingsModel({ componentId = null, kind = null, rows = [], trigger = null } = {}) {
-  const kept = list(rows).filter(Boolean), shown = trigger ? { words: String(trigger.words || "") } : null, type = kind ? { ktt: kind.ktt === true } : null;
-  return { componentId, kind: type, rows: kept, trigger: shown, empty: !type && !kept.length && !shown };
+  const kept = list(rows).filter(Boolean), shown2 = trigger ? { words: String(trigger.words || "") } : null, type = kind ? { ktt: kind.ktt === true } : null;
+  return { componentId, kind: type, rows: kept, trigger: shown2, empty: !type && !kept.length && !shown2 };
 }
 var KIND_LABELS = () => [KFO_SETTINGS_WORDS.kfo, KFO_SETTINGS_WORDS.ktt];
 var choiceRows = (labels) => list(labels).map((words) => textButtonRows(words));
@@ -17743,8 +17875,8 @@ function infoCardModel({ componentId = null, instanceId = null, name = "", parag
   }
   if (lines.length)
     pages.push(lines);
-  const shown = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
-  return { componentId, instanceId, name: String(name || ""), pages: pages.length, page: shown, lines: pages[shown] || [] };
+  const shown2 = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
+  return { componentId, instanceId, name: String(name || ""), pages: pages.length, page: shown2, lines: pages[shown2] || [] };
 }
 function infoCardLayout(model, rect2, size) {
   const row = size.row, pad2 = row * INFO_PAD, inner = { x: rect2.x + pad2, width: rect2.width - 2 * pad2 }, height = row * HELP_ROWS.line;
@@ -18216,11 +18348,11 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         changed = setPalettePickerOver(component, part && (part.kind === "swatch" || part.kind === "grip") ? part.group : null) || changed;
       }
     if (changed)
-      call("render");
+      call("refresh");
   }
   const commit = () => {
     call("persist");
-    call("render");
+    call("refresh");
   };
   const sound = (hold, note, velocity) => {
     hold.note = note;
@@ -18316,7 +18448,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       call("touch", entry, { recorder: false });
       if (pressRavaHoldButton(target.part).hold) {
         call("holdNote", RAVA_HOLD_NOTE);
-        call("render");
+        call("refresh");
       }
       return;
     }
@@ -18325,7 +18457,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       if (pressWindowButton(target.part).hold) {
         hold.window = true;
         call("windowHold", true);
-        call("render");
+        call("refresh");
       }
       return;
     }
@@ -18565,7 +18697,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     pressMove(target, at2, contact) {
       const { entry, local } = gripDragAt(presses.get(pressKey(contact, target))?.grip, target, at2) || {};
       if (entry && setPalettePickerOver(entry.component, palettePickerGroupAt(entry.component, local.x, local.y)))
-        call("render");
+        call("refresh");
     },
     slides(from, to) {
       const host = currentHost();
@@ -18588,7 +18720,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         call("noteOff", hold.note);
       if (hold.window && !anyPress("window")) {
         call("windowHold", false);
-        call("render");
+        call("refresh");
       }
       if (hold.fullScreen)
         call("fullScreen");
@@ -18600,7 +18732,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         return;
       if (palettePickerPressAt(entry.component, local.x, local.y) === drag.target.part) {
         if (setPalettePickerOver(entry.component, null))
-          call("render");
+          call("refresh");
         return;
       }
       if (dropPalettePickerGrip(entry.component, drag.group, local.x, local.y))
@@ -18695,7 +18827,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
           return;
         } else
           mod.end?.(entry.level);
-        call("render");
+        call("refresh");
         return;
       }
       call("releaseRegions", [...entry?.regions || []]);
@@ -18937,10 +19069,10 @@ function modSurfaceModel({ params = [], sources = [], store, selected = null, pi
   if (presets)
     return { params: [], sources: [], cables: [], selected: null, picking: null, page: null, pages: [], edgeLabels: edgeLabels !== false, backgroundAnimation: backgroundAnimation === true, displayAnimation: displayAnimation !== false, gradientFollow: gradientFollow !== false };
   const pageIds = list(sourcePages).map((item) => item.id), ids = modPageButtons(pageIds), open = (id) => (id !== MOD_SOLO_PAGE || solo) && (id !== MOD_MORE_PAGE || more);
-  const shown = ids.includes(page) && open(page) ? page : pageIds[0] || (solo ? MOD_SOLO_PAGE : null);
+  const shown2 = ids.includes(page) && open(page) ? page : pageIds[0] || (solo ? MOD_SOLO_PAGE : null);
   const kinds = new Map(list(sources).map((source) => [source.id, source.kind])), pageOf = new Map(list(sources).map((source) => [source.id, source.page]));
   const counted = list(params).some((param) => param.key === selected) ? routesTo(store, selected).filter((route) => kinds.has(route.sourceId)) : [];
-  if (ownPage(shown))
+  if (ownPage(shown2))
     params = [];
   const keys = new Set(list(params).map((param) => param.key));
   const chosen = keys.has(selected) ? selected : null, into2 = chosen ? routesTo(store, chosen) : [];
@@ -18957,8 +19089,8 @@ function modSurfaceModel({ params = [], sources = [], store, selected = null, pi
     cables,
     selected: chosen,
     picking: pick3,
-    page: shown,
-    pages: ids.map((id) => ({ id, label: labels[id], current: id === shown, cables: pageIds.includes(id) ? counted.filter((route) => pageOf.get(route.sourceId) === id).length : null, disabled: !open(id) }))
+    page: shown2,
+    pages: ids.map((id) => ({ id, label: labels[id], current: id === shown2, cables: pageIds.includes(id) ? counted.filter((route) => pageOf.get(route.sourceId) === id).length : null, disabled: !open(id) }))
   };
 }
 var modPickStart = (store, param) => ({ param, picked: [...new Set(routesTo(store, param).map((route) => route.sourceId))] });
@@ -18997,10 +19129,10 @@ function modSwitchParts(x, y, h, words, textSize) {
   };
 }
 function modSwitchRows(ids, { x = 0, y = 0, width, h, gap, textSize }) {
-  const shown = MOD_SWITCHES.filter((item) => list(ids).includes(item.id));
-  if (!shown.length)
+  const shown2 = MOD_SWITCHES.filter((item) => list(ids).includes(item.id));
+  if (!shown2.length)
     return { switches: [], height: 0 };
-  const items = shown.map((item) => ({ item, width: modSwitchParts(0, 0, h, MOD_SWITCH_WORDS[item.id], textSize).box.width }));
+  const items = shown2.map((item) => ({ item, width: modSwitchParts(0, 0, h, MOD_SWITCH_WORDS[item.id], textSize).box.width }));
   const rows = [];
   for (const entry of items) {
     const row = rows.at(-1), used = row ? row.reduce((sum2, item) => sum2 + item.width + gap, 0) : 0;
@@ -19020,7 +19152,7 @@ function modSwitchRows(ids, { x = 0, y = 0, width, h, gap, textSize }) {
   });
   return { switches, height: round7(rows.length * h + (rows.length - 1) * gap) };
 }
-function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], frame = null, presets = false, page: shown = null, pages = [], radius = 0, textSize = 12 } = {}) {
+function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], frame = null, presets = false, page: shown2 = null, pages = [], radius = 0, textSize = 12 } = {}) {
   const points = list(outline), xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   const bounds3 = points.length ? { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, width: 0, height: 0 };
   const band2 = componentBand(bounds3, sheet), bands = modBandRects(sheet, band2), order = modBandOrder(band2), unit = modSurfaceUnit(sheet);
@@ -19032,18 +19164,18 @@ function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], fra
   const componentRect = bands[order.component], aux = [bands[order.left], bands[order.right]];
   const portOf = Object.fromEntries((presets ? [] : list(ports)).map((port) => [port.id, sourcePort(port.column, modBandSlotRect(aux[port.half === 1 ? 1 : 0], port.slot), port.strip || null)]));
   const square2 = modWindow(bounds3, sheet, radius), own = points.length > 2 ? modOutlineWindow(points, bounds3) : null;
-  const window2 = own && (presets || shown === MOD_SOLO_PAGE) ? own : square2;
+  const window2 = own && (presets || shown2 === MOD_SOLO_PAGE) ? own : square2;
   const around = { x: window2.x - window2.r, y: bounds3.y, width: 2 * window2.r, height: bounds3.height };
   const bandMargin = size * BAND_MARGIN;
   const noted = !presets && !(num(paramCount) > 0), count = noted ? 1 : paramCount;
   const pageIds = list(pages);
   const frameSpan = modWindowSpan(square2), shape = own ? modWindowSpan(own) : frameSpan, clear = { top: Math.min(frameSpan.top, shape.top), bottom: Math.max(frameSpan.bottom, shape.bottom) };
   const plan = presets ? null : modBandPlan(clear, componentRect, { count, button: metrics.height, size, margin: bandMargin, pages: pageIds, textSize });
-  const params = presets ? presetSpans(modParamLayout(0, around, { x: 0, y: 0, width: sheetWidth, height: pageHeight }, { reserve: inArea ? 0 : metrics.strip, size }), bounds3, sheetWidth, pageHeight, { reserve: inArea ? 0 : metrics.strip, size }) : ownPage(shown) ? { ...plan.params, rows: [], zones: [], ...noted ? { note: null } : {} } : noted ? { ...plan.params, rows: [], zones: [], note: plan.params.rows[0]?.box || null } : plan.params;
+  const params = presets ? presetSpans(modParamLayout(0, around, { x: 0, y: 0, width: sheetWidth, height: pageHeight }, { reserve: inArea ? 0 : metrics.strip, size }), bounds3, sheetWidth, pageHeight, { reserve: inArea ? 0 : metrics.strip, size }) : ownPage(shown2) ? { ...plan.params, rows: [], zones: [], ...noted ? { note: null } : {} } : noted ? { ...plan.params, rows: [], zones: [], note: plan.params.rows[0]?.box || null } : plan.params;
   const row = presets ? { pages: [], exit: box2(rowSpan.x + rowSpan.width - exitWidth, rowY, exitWidth, buttonHeight) } : { pages: plan.pages, exit: plan.exit };
   const veil = modPickVeil(componentRect, window2);
   const page = { width: sheetWidth, height: pageHeight }, covered = frame ? { x: num(frame.x), y: num(frame.y), width: num(frame.width, page.width), height: num(frame.height, page.height) } : { x: 0, y: 0, ...page };
-  const places = shown === MOD_MORE_PAGE && plan ? auxPlaces(aux, { margin: bandMargin, reserve: inArea ? 0 : metrics.strip }) : null;
+  const places = shown2 === MOD_MORE_PAGE && plan ? auxPlaces(aux, { margin: bandMargin, reserve: inArea ? 0 : metrics.strip }) : null;
   return { sheet: page, frame: covered, outline: points, bounds: bounds3, bands, band: band2, order, unit, window: window2, cutout: modCutoutPath(sheet, window2, covered), params, exit: row.exit, switches: [], pages: row.pages, rowMargin: round7(rowMargin), ports: portOf, veil, soloRect: modSoloColumn(bounds3, page), more: places, info: places, infoMargin: round7(bandMargin) };
 }
 function auxPlaces(bands, { margin, reserve = 0 }) {
@@ -19551,115 +19683,6 @@ function setEdgeLabels(project3, on) {
   return before !== project3.design.showEdgeLabels;
 }
 
-// library/ui/morph.js
-var shown = new WeakMap;
-var parsers = new WeakMap;
-function parserFor(like) {
-  const doc = like.ownerDocument;
-  let byNamespace = parsers.get(doc);
-  if (!byNamespace) {
-    byNamespace = new Map;
-    parsers.set(doc, byNamespace);
-  }
-  const key = `${like.namespaceURI}|${like.localName}`;
-  if (!byNamespace.has(key))
-    byNamespace.set(key, like.namespaceURI ? doc.createElementNS(like.namespaceURI, like.localName) : doc.createElement(like.localName));
-  return byNamespace.get(key);
-}
-function parse(like, markup) {
-  const parser = parserFor(like);
-  parser.innerHTML = markup;
-  const nodes = [...parser.childNodes];
-  parser.replaceChildren();
-  return nodes;
-}
-var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI);
-function morphAttributes(from, to) {
-  let changed = false;
-  for (const name of to.getAttributeNames()) {
-    const value = to.getAttribute(name);
-    if (from.getAttribute(name) === value)
-      continue;
-    from.setAttribute(name, value);
-    changed = true;
-  }
-  for (const name of from.getAttributeNames())
-    if (!to.hasAttribute(name)) {
-      from.removeAttribute(name);
-      changed = true;
-    }
-  return changed;
-}
-function morphNode(from, to, result) {
-  if (from.nodeType !== 1) {
-    if (from.textContent !== to.textContent) {
-      from.textContent = to.textContent;
-      result.changed = true;
-    }
-    return;
-  }
-  if (morphAttributes(from, to))
-    result.changed = true;
-  morphChildren(from, [...to.childNodes], result);
-}
-function morphChildren(parent, nodes, result) {
-  const old = [...parent.childNodes];
-  nodes.forEach((node, index) => {
-    const at2 = old[index];
-    if (!at2) {
-      parent.appendChild(node);
-      result.changed = result.structural = true;
-      return;
-    }
-    if (!sameKind(at2, node)) {
-      at2.replaceWith(node);
-      result.changed = result.structural = true;
-      return;
-    }
-    morphNode(at2, node, result);
-  });
-  for (let index = nodes.length;index < old.length; index++) {
-    old[index].remove();
-    result.changed = result.structural = true;
-  }
-}
-function morph(host, markup) {
-  const result = { changed: false, structural: false };
-  if (!host)
-    return result;
-  if (shown.get(host) === markup)
-    return result;
-  morphChildren(host, parse(host, markup), result);
-  shown.set(host, markup);
-  return result;
-}
-function morphRun(nodes, markup) {
-  const result = { nodes: [], changed: false, structural: false };
-  const run2 = nodes.filter(Boolean), last = run2[run2.length - 1];
-  if (!last?.parentNode)
-    return result;
-  const parent = last.parentNode, siblings = [...parent.childNodes], after = siblings[siblings.indexOf(last) + 1] || null, fresh = parse(parent, markup);
-  fresh.forEach((node, index) => {
-    const at2 = run2[index];
-    if (at2 && sameKind(at2, node)) {
-      morphNode(at2, node, result);
-      result.nodes.push(at2);
-      return;
-    }
-    if (at2)
-      at2.replaceWith(node);
-    else
-      parent.insertBefore(node, after);
-    result.changed = result.structural = true;
-    result.nodes.push(node);
-  });
-  for (let index = fresh.length;index < run2.length; index++) {
-    run2[index].remove();
-    result.changed = result.structural = true;
-  }
-  return result;
-}
-
 // library/runtime/phone-mode.js
 function createPhoneMode({ project: project3 }) {
   let left = null;
@@ -19706,7 +19729,7 @@ var CARD_ID = "layout2-level-card";
 function patchIndexByName(project3, name) {
   return name ? normalizePatchPresets(project3?.patchPresets).findIndex((preset) => preset.name === name) : -1;
 }
-function createLevels({ project: project3, persist = () => {}, render = () => {}, doc = () => globalThis.document }) {
+function createLevels({ project: project3, persist = () => {}, refresh = () => {}, doc = () => globalThis.document }) {
   const publish = () => setLevelProject(project3());
   const now = () => globalThis.performance?.now?.() ?? Date.now();
   let opened = { cells: [], at: 0 };
@@ -19737,7 +19760,7 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
       host.switchPage(pageId);
     persist();
     if (!switches)
-      render();
+      refresh();
     return true;
   }
   function next(host = {}) {
@@ -19759,7 +19782,7 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
       outside = null;
     }
     if (redraw)
-      render();
+      refresh();
   }
   function openList(componentId, host = {}) {
     if (card?.componentId === componentId)
@@ -19777,7 +19800,7 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
       };
       document2.addEventListener("pointerdown", outside, true);
     }
-    render();
+    refresh();
   }
   function pressCard(control) {
     if (!card)
@@ -19786,7 +19809,7 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
     if (control.control === "lvl-world") {
       card.worldId = control.worldId;
       card.levelPage = 0;
-      return render();
+      return refresh();
     }
     if (control.control === "lvl-level") {
       const host = card.host;
@@ -19796,11 +19819,11 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
     }
     if (control.control === "lvl-world-page") {
       card.worldPage = turn();
-      return render();
+      return refresh();
     }
     if (control.control === "lvl-level-page") {
       card.levelPage = turn();
-      return render();
+      return refresh();
     }
     if (control.control === "lvl-close")
       closeList();
@@ -19809,11 +19832,11 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
 }
 
 // library/runtime/tutorial.js
-function createTutorial({ project: project3, render = () => {}, slideMs = () => 320 }) {
+function createTutorial({ project: project3, render = () => {}, refresh = () => {}, slideMs = () => 320 }) {
   const now = () => globalThis.performance?.now?.() ?? Date.now();
   const steps = () => list(project3()?.tutorial?.steps);
   let on = null, host = {};
-  function go(index) {
+  function go(index, draw = refresh) {
     const step = steps()[index];
     if (!on || !step)
       return false;
@@ -19824,7 +19847,7 @@ function createTutorial({ project: project3, render = () => {}, slideMs = () => 
     if (switches)
       host.switchPage(step.pageId);
     else
-      render();
+      draw();
     return true;
   }
   function start(nextHost = {}, index = 0) {
@@ -19832,7 +19855,7 @@ function createTutorial({ project: project3, render = () => {}, slideMs = () => 
       return false;
     host = nextHost;
     on = { index: 0, textPage: 0, enterAt: now(), leaveAt: 0 };
-    return go(Math.max(0, Math.min(steps().length - 1, index)));
+    return go(Math.max(0, Math.min(steps().length - 1, index)), render);
   }
   const back = () => on && !on.leaveAt ? go(on.index - 1) : false;
   const next = () => on && !on.leaveAt ? go(on.index + 1) : false;
@@ -19862,7 +19885,7 @@ function createTutorial({ project: project3, render = () => {}, slideMs = () => 
       exit();
     else if (control.control === "tut-page") {
       on.textPage = Math.max(0, Math.min(control.pages - 1, control.page + control.step));
-      render();
+      refresh();
     }
   }
   function shown2() {
@@ -20633,7 +20656,7 @@ function isEngineMidi(bytes) {
 }
 
 // library/runtime/midi.js
-function createMidi({ project: project3, library, sound = null, sheet, sheetElement, bandSheet = () => null, render = () => {}, persist = () => {}, blocked = () => false, runtime }) {
+function createMidi({ project: project3, library, sound = null, sheet, sheetElement, bandSheet = () => null, refresh = () => {}, persist = () => {}, blocked = () => false, runtime }) {
   const values = new Map;
   function patch(cell, component) {
     const page = sheet(), element = sheetElement();
@@ -20653,7 +20676,7 @@ function createMidi({ project: project3, library, sound = null, sheet, sheetElem
         if (handle.id === "play" && message.press) {
           pressPlay(runtime.motionStateFor(component));
           runtime.motion.ensureLoop();
-          render();
+          refresh();
         }
         return;
       }
@@ -20684,7 +20707,7 @@ function createMidi({ project: project3, library, sound = null, sheet, sheetElem
     }
     values.set(`${item.instanceId}|${item.paramId}`, { value, position: message.value, unit: parameter.unit || "" });
     runtime.sendSound();
-    render();
+    refresh();
   }
   const learn = { armed: false, target: null };
   function patchAssigns() {
@@ -20866,12 +20889,11 @@ function setParameterValues(project3, library, midiValues = null) {
     return null;
   return new Map([...biased || [], ...midi || []]);
 }
-function cellsWithSetValues(project3, library, midiValues = null, cells = projectCells2(project3)) {
-  const values = setParameterValues(project3, library, midiValues);
+function cellsWithSetValues(project3, library, midiValues = null, cells = projectCells2(project3), values = setParameterValues(project3, library, midiValues)) {
   return values ? withParameterValues(cells, values) : cells;
 }
-function paramLookup(project3, library, { routes, midiValues = null, motion: motion2 = null, keyValues = null } = {}) {
-  const cells = cellsWithSetValues(project3, library, midiValues), set = cells.parameterValues;
+function paramLookup(project3, library, { routes, midiValues = null, motion: motion2 = null, keyValues = null, values } = {}) {
+  const cells = cellsWithSetValues(project3, library, midiValues, projectCells2(project3), values), set = cells.parameterValues;
   const blocks = new Map(list(project3?.blocks).map((instance) => [instance.address, instance]));
   return (address) => {
     if (address.startsWith("ROUTE.") || address.startsWith("SUM."))
@@ -21084,7 +21106,9 @@ function createFilterSpectrum({ project: project3, sound = null, root = globalTh
         continue;
       const { component, geometry } = found;
       const points = (isRavaFilter(component) ? ravaFilterSpectrumPoints : filterSpectrumPoints)(component, geometry, signal(component, seconds, entry));
-      element.setAttribute("points", points ? points.map((point) => `${point.x},${point.y}`).join(" ") : "");
+      const text3 = points ? points.map((point) => `${point.x},${point.y}`).join(" ") : "";
+      if (element.getAttribute("points") !== text3)
+        element.setAttribute("points", text3);
     }
     frame = loop.request(tick) ? 1 : 0;
   }
@@ -21178,7 +21202,7 @@ function createSpectrumStrips({ project: project3, sound = null, root = globalTh
 }
 
 // library/runtime/gap-flight.js
-function createGapFlights({ project: project3 = () => null, sound = null, root = globalThis.document, host, persist = () => {}, render = () => {}, frame: loop = createFrame() }) {
+function createGapFlights({ project: project3 = () => null, sound = null, root = globalThis.document, host, persist = () => {}, refresh = () => {}, frame: loop = createFrame() }) {
   let frame = 0, last = null;
   const flying = new Map;
   function land(id) {
@@ -21243,7 +21267,7 @@ function createGapFlights({ project: project3 = () => null, sound = null, root =
         land(id);
     if (changed) {
       persist();
-      render();
+      refresh();
     }
     frame = loop.request(tick) ? 1 : 0;
   }
@@ -21255,6 +21279,11 @@ function createGapFlights({ project: project3 = () => null, sound = null, root =
 }
 
 // library/runtime/scope.js
+function placeTrace(element, points) {
+  const text3 = points.map((point) => `${point.x},${point.y}`).join(" ");
+  if (element.getAttribute("points") !== text3)
+    element.setAttribute("points", text3);
+}
 function createScopes({ project: project3, sound = null, root = globalThis.document, host, standIn = null, frame: loop = createFrame() }) {
   let frame = 0;
   const drawn = new Map;
@@ -21285,7 +21314,7 @@ function createScopes({ project: project3, sound = null, root = globalThis.docum
       const hit2 = found.get(id), slot = Number(element.dataset.voiceSlot);
       if (!hit2 || !hit2.divisions[slot])
         continue;
-      element.setAttribute("points", voiceScopeTracePoints(hit2.component, hit2.geometry, hit2.divisions[slot], hit2.signals[slot]).map((point) => `${point.x},${point.y}`).join(" "));
+      placeTrace(element, voiceScopeTracePoints(hit2.component, hit2.geometry, hit2.divisions[slot], hit2.signals[slot]));
     }
     return found.size > 0;
   }
@@ -21302,7 +21331,7 @@ function createScopes({ project: project3, sound = null, root = globalThis.docum
       if (!found)
         continue;
       const { component, geometry } = found;
-      element.setAttribute("points", scopeTracePoints(component, geometry, signal(component, seconds, entry)).map((point) => `${point.x},${point.y}`).join(" "));
+      placeTrace(element, scopeTracePoints(component, geometry, signal(component, seconds, entry)));
     }
     frame = loop.request(tick) ? 1 : 0;
   }
@@ -21972,8 +22001,8 @@ function shownDate(date, locale = undefined) {
   return calendarDate(date) ? new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
 }
 function versionLine(menu, locale = undefined) {
-  const { version, updated } = normalizeStartMenu(menu);
-  return [version && `${START_MENU_WORDS.version} ${version}`, updated && `${START_MENU_WORDS.updated} ${shownDate(updated, locale)}`].filter(Boolean).join(" · ");
+  const { version, updated, beta } = normalizeStartMenu(menu);
+  return [version && `${START_MENU_WORDS.version} ${version}`, beta.enabled && updated && `${START_MENU_WORDS.updated} ${shownDate(updated, locale)}`].filter(Boolean).join(" · ");
 }
 function createStartScreen({ project: project3, doc = () => globalThis.document, look = () => {}, passes = () => false, persist = () => {}, render = () => {}, animationWarning = null }) {
   let overlay = null, onKey = null, sync = () => {};
@@ -22033,7 +22062,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       beta.append(make("span", "", START_MENU_WORDS.beta), learnMore);
     }
     const buttons = [sound, phone, tutorial, animation, displays, about, learnMore].filter(Boolean);
-    menu.append(...[title, version, sound, phone, tutorial, animation, displays, about, beta].filter(Boolean));
+    menu.append(...[title, sound, phone, tutorial, animation, displays, about, beta, version].filter(Boolean));
     const aboutPage = make("div", "lemnos-start-about-page"), back = button("back", START_MENU_WORDS.back);
     if (menuDesign.about.text.trim())
       aboutPage.append(make("p", "lemnos-start-about-text", menuDesign.about.text.trim()));
@@ -22164,6 +22193,44 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
   return { open, close, preview, sync: () => sync(), isOpen: () => overlay !== null };
 }
 
+// library/runtime/native-host.js
+var HOSTS = new WeakMap;
+function channelIn(scope) {
+  const apple = scope?.webkit?.messageHandlers?.lemnosEngine;
+  if (apple)
+    return { kind: "apple", channel: apple };
+  const android = scope?.lemnosEngine;
+  if (android && typeof android.postMessage === "function")
+    return { kind: "android", channel: android };
+  return null;
+}
+function nativeHost(scope = globalThis) {
+  if (HOSTS.has(scope))
+    return HOSTS.get(scope);
+  const found = channelIn(scope);
+  if (!found)
+    return null;
+  const listeners = new Map;
+  const host = {
+    kind: found.kind,
+    send: (message) => found.channel.postMessage(JSON.stringify(message)),
+    on(type, listener) {
+      const list4 = listeners.get(type) || [];
+      listeners.set(type, [...list4, listener]);
+      return () => listeners.set(type, (listeners.get(type) || []).filter((entry) => entry !== listener));
+    }
+  };
+  scope.lemnosHost = {
+    receive(message) {
+      const parsed = typeof message === "string" ? JSON.parse(message) : message;
+      for (const listener of listeners.get(parsed?.type) || [])
+        listener(parsed);
+    }
+  };
+  HOSTS.set(scope, host);
+  return host;
+}
+
 // library/runtime/update-check.js
 var OVERLAY_ID6 = "lemnos-update";
 var UPDATE_TEXT = "A newer version of this synth is available.";
@@ -22250,7 +22317,7 @@ function createUpdateCheck({
     return true;
   }
   function start() {
-    if (started || !normalizeUpdateCheck(project3()?.design?.updateCheck).enabled || !build())
+    if (started || nativeHost() || !normalizeUpdateCheck(project3()?.design?.updateCheck).enabled || !build())
       return false;
     started = true;
     check();
@@ -22354,71 +22421,26 @@ function sheetBackgroundLayer(project3, surface, box5, extraStyle = "", pin = nu
   return `<div class="layout2-sheet-background" style="${extraStyle}"><div class="layout2-sheet-layer" style="background-color:${surface.color};opacity:${surface.opacity}"></div>${gradientLayer}${animationLayer}${image}</div>`;
 }
 var SHEET_ANIMATION_LAYER = ".layout2-sheet-animation[data-sheet-animation]";
-var SHEET_ANIMATION_HOLDER = "layout2-sheet-animation-holder";
-function sheetAnimationHolder(doc) {
-  let holder = doc.getElementById(SHEET_ANIMATION_HOLDER);
-  if (!holder) {
-    holder = doc.createElement("div");
-    holder.id = SHEET_ANIMATION_HOLDER;
-    holder.setAttribute("aria-hidden", "true");
-    holder.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
-    doc.body.append(holder);
-  }
-  holder.replaceChildren();
-  return holder;
-}
-function holdSheetAnimation(root) {
-  const layer = root?.querySelector?.(SHEET_ANIMATION_LAYER);
-  if (!layer || typeof layer.moveBefore !== "function" || !layer.ownerDocument?.body)
-    return null;
-  const animations = layer.getAnimations?.({ subtree: true }) || [];
-  const held = { layer, animations, times: animations.map((animation) => animation.currentTime) };
-  try {
-    sheetAnimationHolder(layer.ownerDocument).moveBefore(layer, null);
-  } catch {
-    return null;
-  }
-  return held;
-}
-function keepSheetAnimation(root, hold) {
-  if (!hold?.layer)
-    return false;
-  const held = hold.layer, drawn = root?.querySelector?.(SHEET_ANIMATION_LAYER);
-  let kept = false;
-  if (drawn && drawn.getAttribute("data-sheet-animation") === held.getAttribute("data-sheet-animation")) {
-    try {
-      drawn.parentNode.moveBefore(held, drawn);
-      held.setAttribute("style", drawn.getAttribute("style") || "");
-      drawn.remove();
-      kept = true;
-    } catch {
-      kept = false;
-    }
-  }
-  if (!kept)
-    held.remove();
-  else
-    carryOn(hold);
-  return kept;
-}
-function carryOn({ layer, animations, times }) {
-  (layer.getAnimations?.({ subtree: true }) || []).forEach((animation, index) => {
-    if (animation !== animations[index] && Number.isFinite(times[index]))
-      animation.currentTime = times[index];
-  });
+function morphPage(root, write) {
+  const layer = root?.querySelector?.(SHEET_ANIMATION_LAYER), drew = layer?.getAttribute("data-sheet-animation"), synced = Boolean(layer?.hasAttribute("data-sheet-synced"));
+  const result = write();
+  if (synced && layer.isConnected && layer.getAttribute("data-sheet-animation") === drew)
+    layer.setAttribute("data-sheet-synced", "");
+  syncSheetMotion(root);
+  return result;
 }
 var isOscillatorBlock = (instance) => String(instance?.partId || "").split(".")[0] === "osc";
-function blockValue(project3, library, midiValues = null) {
+function blockValue(project3, library, midiValues = null, values = undefined) {
   let cells = null, live = null;
   return (instanceId, paramId) => {
     cells ||= projectCells2(project3);
-    live ||= cellsWithSetValues(project3, library, midiValues, cells);
+    live ||= cellsWithSetValues(project3, library, midiValues, cells, values);
     const ref = { instanceId, paramId }, now2 = sourceValue(ref, null, live);
     return now2.ok ? now2.value : parameterBase(ref, project3, library, cells).value;
   };
 }
-function paxSources(project3, library, midiValues = null) {
-  const cells = projectCells2(project3), live = cellsWithSetValues(project3, library, midiValues, cells);
+function paxSources(project3, library, midiValues = null, values = undefined) {
+  const cells = projectCells2(project3), live = cellsWithSetValues(project3, library, midiValues, cells, values);
   const oscillators = list(project3?.blocks).filter(isOscillatorBlock).slice(0, 3);
   return [0, 1, 2].map((index) => {
     const instance = oscillators[index];
@@ -22480,15 +22502,18 @@ function createPageRuntime(options) {
   }
   function renderOptions2() {
     const entry = project3(), sheet = opt.sheet(), midi = midiIn.values, unveiled = tutorialFlash(sheet) || levels.unveiled();
+    const setValues = setParameterValues(entry, library(), midi);
+    let pax;
     const held = Object.fromEntries(HELD_REGION_KEYS.filter((key) => key !== "scopeHeld").map((key) => [key, opt.held[key] || null]));
     return {
       pages: switcherPages2(entry),
       activePageId: opt.activePageId ? opt.activePageId() : activePage(entry)?.id,
       modMode: opt.modMode(),
       palette: entry.palette,
-      paxSources: paxSources(entry, library(), midi),
-      blockValue: blockValue(entry, library(), midi),
-      pageCells: cellsWithSetValues(entry, library(), midi, sheet?.cells || []),
+      paxSources: () => pax ||= paxSources(entry, library(), midi, setValues),
+      blockValue: blockValue(entry, library(), midi, setValues),
+      pageCells: cellsWithSetValues(entry, library(), midi, sheet?.cells || [], setValues),
+      setValues,
       labelStyles: pageTextStyles(entry.labelStyles, sheet),
       componentColors: entry.design?.colors,
       reveal: entry.design?.reveal,
@@ -22534,16 +22559,16 @@ function createPageRuntime(options) {
     }
     return null;
   }
-  function sendSound(components = null) {
+  function sendSound(components = null, values = undefined) {
     if (!opt.sound)
       return;
     if (!components)
       return opt.sound.update(opt.soundProject ? opt.soundProject() : project3());
-    opt.sound.update(project3(), { addresses: gestureAddresses(project3(), components), structural: false });
+    opt.sound.update(project3(), { addresses: gestureAddresses(project3(), components), structural: false, values });
   }
   let pendingSound = new Set;
-  function patchLive(sheetElement, cell, component, geometry, { element = null, body = true, sound = true } = {}) {
-    const renderOpts = { ...renderOptions2(), interactive: true };
+  function patchLive(sheetElement, cell, component, geometry, { element = null, body = true, sound = true, options: options2 = null } = {}) {
+    const renderOpts = options2 || liveOptions();
     const host = element || sheetElement.querySelector(`.layout2-component[data-product-component-id="${cssEscape(component.id)}"]`);
     let replacedPresses = false;
     if (body && host && morph(host, renderComponentContent(component, geometry, { ...renderOpts, liveLayer: true }, cell)).changed) {
@@ -22577,16 +22602,17 @@ function createPageRuntime(options) {
       return;
     const moved = [...pendingSound];
     pendingSound = new Set;
-    sendSound(moved);
+    sendSound(moved, renderOpts.setValues);
   }
-  function patchPaxDisplays(sheetElement = opt.sheetElement()) {
+  const liveOptions = () => ({ ...renderOptions2(), interactive: true });
+  function patchPaxDisplays(sheetElement = opt.sheetElement(), options2 = liveOptions) {
     const sheet = opt.sheet();
     if (!sheetElement?.querySelector || !sheet)
       return;
     const entries = sheet.cells.flatMap((cell) => cell.components.filter(isPaxDisplay).map((component) => ({ cell, component })));
     if (!entries.length)
       return;
-    const renderOpts = { ...renderOptions2(), interactive: true, liveLayer: true };
+    const renderOpts = { ...options2(), liveLayer: true };
     for (const { cell, component } of entries) {
       const hosts = [...sheetElement.querySelectorAll(`.layout2-component[data-component-id="${cssEscape(component.id)}"]`)].filter((element) => element.closest("[data-test-sheet]") === sheetElement);
       if (!hosts.length)
@@ -22597,25 +22623,29 @@ function createPageRuntime(options) {
       });
     }
   }
-  function followTwinsOnPage(component, sheetElement = opt.sheetElement(), { sound = true } = {}) {
+  function followTwinsOnPage(component, sheetElement = opt.sheetElement(), { sound = true, step = null } = {}) {
     const sheet = opt.sheet(), cells = sheet?.cells || [];
     if (!cells.some((cell) => cell.components.includes(component)))
       return [];
     const moved = followTwins([...cells, ...projectCells2(project3()).filter((cell) => !cells.includes(cell))], component);
+    let shared = null;
+    const options2 = () => shared ||= liveOptions();
     for (const twin of moved) {
       const owner = cells.find((cell) => cell.components.includes(twin));
       if (owner && sheetElement?.querySelector)
-        patchLive(sheetElement, owner, twin, layout2CellGeometry(sheet, owner), { sound: false });
+        patchLive(sheetElement, owner, twin, layout2CellGeometry(sheet, owner), { sound: false, options: options2() });
       else
         pendingSound.add(twin);
     }
     if (sound && pendingSound.size) {
       const all = [...pendingSound];
       pendingSound = new Set;
-      sendSound(all);
+      sendSound(all, shared?.setValues);
     }
     if (!isPaxDisplay(component))
-      patchPaxDisplays(sheetElement);
+      patchPaxDisplays(sheetElement, options2);
+    if (step)
+      step.options = shared;
     return moved;
   }
   function pageRecorders(sheet = opt.sheet()) {
@@ -22747,19 +22777,24 @@ function createPageRuntime(options) {
   } });
   const startScreen = createStartScreen({ project: project3, doc: () => opt.doc, look: () => publishIndicatorLook(), persist: () => opt.persist(), render: () => opt.render(), animationWarning, passes: (event) => fullScreen.available() && list(projectNavigation(project3(), library()).keymap?.[FULL_SCREEN_ACTION]).includes(event.code) });
   const updateCheck = createUpdateCheck({ project: project3, doc: () => opt.doc, look: () => publishIndicatorLook(), save: () => opt.persist() });
-  const levels = createLevels({ project: project3, persist: () => opt.persist(), render: () => opt.render(), doc: () => opt.doc });
+  const levels = createLevels({ project: project3, persist: () => opt.persist(), refresh: () => refresh(), doc: () => opt.doc });
   const phone = createPhoneMode({ project: project3 });
-  const tutorial = createTutorial({ project: project3, render: () => opt.render(), slideMs: () => normalizeModDesign(project3()?.design?.modMode).slideMs });
+  const tutorial = createTutorial({ project: project3, render: () => opt.render(), refresh: () => refresh(), slideMs: () => normalizeModDesign(project3()?.design?.modMode).slideMs });
   function pageHooks({ switchPage, applyPalette: applyPalette2, patchRecalled } = {}) {
+    let step = null;
     return {
       redraw: ({ cell, component, geometry }) => {
-        const element = opt.sheetElement();
+        const options2 = step?.component === component ? step.options : null, element = opt.sheetElement();
+        step = null;
         if (element)
-          patchLive(element, cell, component, geometry);
+          patchLive(element, cell, component, geometry, { options: options2 });
       },
-      twins: ({ component }) => followTwinsOnPage(component, opt.sheetElement(), { sound: false }),
+      twins: ({ component }) => {
+        step = { component, options: null };
+        followTwinsOnPage(component, opt.sheetElement(), { sound: false, step });
+      },
       persist: () => opt.persist(),
-      render: () => opt.render(),
+      refresh: () => refresh(),
       page: (pageId, component) => switchPage?.(pressedPage(component, pageId, project3()?.design?.navigation?.cycleSubpages === true)),
       diagram: () => diagram.open(),
       handbook: () => handbook.open(),
@@ -22791,6 +22826,26 @@ function createPageRuntime(options) {
     };
   }
   const frame = createFrame();
+  function refresh() {
+    if (!opt.sheetMarkup || !opt.sheetElement?.())
+      return opt.render();
+    if (!frame.request(redrawInPlace))
+      redrawInPlace();
+  }
+  function redrawInPlace() {
+    const element = opt.sheetElement?.();
+    if (!element)
+      return;
+    const markup = opt.sheetMarkup();
+    if (!markup)
+      return opt.render();
+    publishLookSources();
+    morphPage(element, () => morphRun([element], markup));
+    markTargeted(opt.doc, opt.target.owner);
+    opt.markTargets();
+    opt.refreshed?.();
+    placeSheetGradients(opt.doc, sheetGradientFollowTarget(opt.doc, project3()));
+  }
   const motion2 = createMotion({
     frame,
     project: project3,
@@ -22808,7 +22863,7 @@ function createPageRuntime(options) {
     sheet: () => opt.sheet(),
     sheetElement: () => opt.sheetElement(),
     bandSheet: (id) => opt.bandSheet?.(id) || null,
-    render: () => opt.render(),
+    refresh: () => refresh(),
     persist: () => opt.persist(),
     blocked: () => startScreen.isOpen(),
     runtime: { patchLive, followTwinsOnPage, motionStateFor, sendSound, motion: motion2 }
@@ -22830,12 +22885,12 @@ function createPageRuntime(options) {
   const spectra = createFilterSpectrum({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.filterStandIn || null });
   const waterfall = createWaterfall({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
   const strips = createSpectrumStrips({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
-  const flights = createGapFlights({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, persist: () => opt.persist(), render: () => opt.render() });
+  const flights = createGapFlights({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, persist: () => opt.persist(), refresh: () => refresh() });
   const scopes = createScopes({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.scopeStandIn || null });
   const tuners = createTuners({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
   const pitchKey = createPitchShiftKey({ project: project3, sound: opt.sound });
   const modWheel = createModWheel({ project: project3, library, sound: opt.sound, midiValues: () => midiIn.values });
-  return { renderOptions: renderOptions2, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, tutorial, phone, prescreen, resetPoint, startScreen, updateCheck, fullScreen, animationWarning };
+  return { renderOptions: renderOptions2, refresh, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, tutorial, phone, prescreen, resetPoint, startScreen, updateCheck, fullScreen, animationWarning };
 }
 
 // library/runtime/palette-dialogs.js
@@ -22850,7 +22905,7 @@ function noteToast(message) {
   setTimeout(() => note.remove(), 2400);
 }
 function createPaletteDialogs(ctx, host) {
-  const doc = () => globalThis.document, project3 = () => ctx.project(), render = () => ctx.render(), persist = () => ctx.persist();
+  const doc = () => globalThis.document, project3 = () => ctx.project(), render = () => ctx.render(), refresh = () => ctx.runtime.refresh(), persist = () => ctx.persist();
   const toast = (message) => (ctx.toast || noteToast)(message);
   function editPaletteSwatch(index) {
     doc().getElementById("palette-swatch-input")?.remove();
@@ -22860,14 +22915,14 @@ function createPaletteDialogs(ctx, host) {
     input.addEventListener("input", () => {
       if (setPaletteSlotColor(project3(), index, input.value)) {
         applyPalette(project3());
-        render();
+        refresh();
       }
     });
     input.addEventListener("change", () => {
       if (setPaletteSlotColor(project3(), index, input.value))
         applyPalette(project3());
       persist();
-      render();
+      refresh();
       input.remove();
     });
     input.addEventListener("blur", () => input.remove());
@@ -22956,13 +23011,13 @@ function createPaletteDialogs(ctx, host) {
         setPaletteSlotColor(project3(), field.index, before.color);
       applyPalette(project3());
       persist();
-      render();
+      refresh();
     };
     input.addEventListener("input", () => {
       if (write(input.value)) {
         written = true;
         applyPalette(project3());
-        render();
+        refresh();
       }
     });
     input.addEventListener("keydown", (event) => {
@@ -22987,7 +23042,8 @@ function createPaletteDialogs(ctx, host) {
     const state = ctx.state;
     if (host.modActive() && state.modComponent === componentId && !state.modLeaveAt)
       return;
-    if (!host.modActive() || state.modLeaveAt)
+    const entering = !host.modActive() || Boolean(state.modLeaveAt);
+    if (entering)
       host.enterModMode(componentId);
     else {
       state.modComponent = componentId;
@@ -22996,7 +23052,10 @@ function createPaletteDialogs(ctx, host) {
     state.modSelected = null;
     state.modPicking = null;
     state.palettePage = null;
-    render();
+    if (entering)
+      render();
+    else
+      refresh();
   }
   function managePalettePresets(componentId) {
     if (componentId && host.modActive() && ctx.state.modComponent === componentId && !ctx.state.modLeaveAt)
@@ -23004,10 +23063,10 @@ function createPaletteDialogs(ctx, host) {
     showCard(componentId);
   }
   function pressCardControl(control) {
-    const entry = project3(), library = host.cardPresetLibrary(), changed = (done) => done ? presetsChanged(library) : render();
+    const entry = project3(), library = host.cardPresetLibrary(), changed = (done) => done ? presetsChanged(library) : refresh();
     if (control.control === "pal-page") {
       ctx.state.palettePage = (control.page + control.step + control.pages) % control.pages;
-      return render();
+      return refresh();
     }
     if (control.control === "pal-category")
       return changed(library.chooseCategory(entry, control.category));
@@ -23032,7 +23091,7 @@ function createPaletteDialogs(ctx, host) {
       return exportPresets(library);
     if (control.control === "pal-import")
       return importPresets(library);
-    render();
+    refresh();
   }
   function presetsChanged(library) {
     ctx.state.palettePage = null;
@@ -23041,7 +23100,7 @@ function createPaletteDialogs(ctx, host) {
     else
       applyPalette(project3());
     persist();
-    render();
+    refresh();
   }
   function dropPreset(control, travel) {
     const landed = paletteDropTarget(host.modDrawn?.controls || [], control, travel);
@@ -23053,9 +23112,9 @@ function createPaletteDialogs(ctx, host) {
         ctx.state.palettePage = null;
         persist();
       }
-      return render();
+      return refresh();
     }
-    render();
+    refresh();
     if (drop2?.control === "pal-category-new")
       namePalette({ mode: "category-move", index, value: "" }, paletteCardAnchor(drop2), library);
   }
@@ -23185,7 +23244,7 @@ function createModHost(ctx) {
   const modLabelSize = (entry, sheet) => modTextSize(modTextStyles(entry, sheet));
   const blockInfo = createBlockInfo({ url: () => ctx.blockInfoUrl ? ctx.blockInfoUrl() : BLOCK_INFO_FILE, onLoad: () => {
     if (modActive())
-      ctx.render();
+      ctx.runtime.refresh();
   } });
   const areaOfComponent = (sheet, componentId) => (sheetWithPageAreas(sheet, ctx.project()).frameCells || []).find((cell) => cell.components.some((component) => component.id === componentId)) || null;
   function modEntry(sheet, componentId) {
@@ -23444,7 +23503,7 @@ function createModHost(ctx) {
       if (!backgroundAnimationSetting().enabled)
         ctx.runtime.animationWarning?.open();
     }
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function kfoCardModelFor(component, sheet) {
     if (isMotionRecorder(component)) {
@@ -23606,7 +23665,7 @@ function createModHost(ctx) {
       removeKfoTarget(ctx.runtime.kfoTargets, recorder.id, item.id);
     else
       addKfoTarget(ctx.runtime.kfoTargets, recorder, findHandle(key, pageEntries(sheet).map((entry) => entry.component)), pageRecorders(sheet));
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function kfoModeMarkup(sheet) {
     modDrawn = null;
@@ -23894,7 +23953,7 @@ function createModHost(ctx) {
   }
   function toggleHelp() {
     ctx.state.help = !ctx.state.help;
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function toggleHelpFromAction() {
     if (ctx.state.view !== "layout" || !ctx.state.layout2TestMode || ctx.state.modal)
@@ -23910,13 +23969,13 @@ function createModHost(ctx) {
     if (!ctx.state.layout2TestMode || !ctx.state.help)
       return false;
     ctx.state.help = false;
-    ctx.render();
+    ctx.runtime.refresh();
     return true;
   }
   function pressHelpControl(control) {
     if (control.control === "help-close")
       ctx.state.help = false;
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function pageComponentBounds(sheet, match) {
     const framed2 = sheetWithPageAreas(sheet, ctx.project());
@@ -24029,7 +24088,7 @@ function createModHost(ctx) {
       flushModParam();
     } else if (setBlockValue(control, value))
       ctx.persist();
-    ctx.render();
+    ctx.runtime.refresh();
   }
   let modParamJob = null, modParamFrame = 0, modParamDirty = false;
   function queueModParam(control, value) {
@@ -24068,7 +24127,7 @@ function createModHost(ctx) {
     const changed = id === "edgeLabels" ? setEdgeLabels(project3, !edgeLabelsOn(project3)) : id === "displayAnimation" ? setDisplayAnimation(project3, !displayAnimationOn(project3)) : id === "gradientFollow" ? setGradientFollow(project3, !gradientFollowOn(project3)) : setBackgroundAnimation({ enabled: false }, { project: project3 });
     if (changed)
       ctx.persist();
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function resetComponent2(componentId, sheet = ctx.layout2ForProject()) {
     const entry = modEntry(sheet, componentId);
@@ -24078,7 +24137,7 @@ function createModHost(ctx) {
     followTwinsOnPage(entry.component, globalThis.document?.querySelector("#layout2-sheet"));
     ctx.sound?.update(ctx.soundProject());
     ctx.persist();
-    ctx.render();
+    ctx.runtime.refresh();
     return true;
   }
   function pressModControl(control) {
@@ -24106,17 +24165,17 @@ function createModHost(ctx) {
       ctx.state.modPage = control.page;
       if (control.page === MOD_MORE_PAGE)
         blockInfo.load();
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "more-choice")
       return pressMoreChoice(control);
     if (control.control === "info-page") {
       ctx.state.infoPage = { componentId: control.componentId, instanceId: control.instanceId, page: clamp(control.page + control.step, 0, control.pages - 1) };
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "more-page") {
       ctx.state.morePage = { componentId: control.componentId, page: clamp(control.page + control.step, 0, control.pages - 1) };
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "param-label" || control.control === "param-node")
       return selectModParam(control.param);
@@ -24132,7 +24191,7 @@ function createModHost(ctx) {
       removeRoute(ctx.modRoutes, control.routeId);
       ctx.sound.update(ctx.soundProject());
     }
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function pressKfoControl(control) {
     const sheet = ctx.layout2ForProject(), component = modEntry(sheet, control.componentId)?.component;
@@ -24141,7 +24200,7 @@ function createModHost(ctx) {
     if (control.control === "kfo-more") {
       ctx.state.kfoMore = ctx.state.kfoMore === component.id ? null : component.id;
       ctx.state.kttTriggerList = null;
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "kfo-kind") {
       if (control.ktt === true === isKtt(component))
@@ -24156,18 +24215,18 @@ function createModHost(ctx) {
       ctx.state.kttTriggerList = null;
       ctx.persist();
       ctx.sound.update(ctx.soundProject());
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "kfo-trigger-change") {
       ctx.state.kttTriggerList = ctx.state.kttTriggerList === component.id ? null : component.id;
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     if (control.control === "kfo-trigger") {
       component.motion = normalizeMotion({ ...component.motion, trigger: control.trigger });
       ctx.state.kttTriggerList = null;
       ctx.persist();
       ctx.sound.update(ctx.soundProject());
-      return ctx.render();
+      return ctx.runtime.refresh();
     }
     const recorder = isMotionRecorder(component), runtime = recorder && ctx.runtime.motionStateFor(component), now2 = performance.now() / 1000;
     if (!recorder && ["kfo-record", "kfo-play", "kfo-slot"].includes(control.control)) {
@@ -24201,7 +24260,7 @@ function createModHost(ctx) {
       else
         selectSoloSlot(ctx.runtime.soloStore, component, control.slot);
     }
-    ctx.render();
+    ctx.runtime.refresh();
   }
   function bindModEvents(sheetElement) {
     if (!modActive() || !sheetElement)
@@ -25462,7 +25521,9 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
     modLit: () => modHost.modLit(),
     render: () => draw(),
     persist: () => persist(),
-    markTargets: () => handoff?.markTargets()
+    markTargets: () => handoff?.markTargets(),
+    sheetMarkup: () => sheetMarkup(renderOptions2()),
+    refreshed: () => settle()
   });
   const modHost = createModHost({
     state,
@@ -25486,6 +25547,12 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
     },
     patchRecalled: () => patchRecalled()
   });
+  const renderOptions2 = () => ({ ...runtime.renderOptions(), resolveUrl, editor: false, interactive: true, background: false });
+  function sheetMarkup(options) {
+    const page = sheet(), areas = sheetHasFrame(page, project3);
+    const mod = modHost.modActive() || modHost.tutorialActive();
+    return `<div class="layout2-sheet testing ${mod ? "mod-mode" : ""} ${modHost.modTitleInAreas(page) ? "mod-area-title" : ""} ${areas ? "has-page-areas" : ""}" id="layout2-sheet" data-test-sheet style="width:${page.width}px;height:${page.height}px;${pageAreaMargins(page, project3)}">` + sheetBackgroundLayer(project3, page.surface || {}, sheetFrameBox(page, project3), sheetUnderAreas(page, project3), modHost.modGradientPin(page)) + renderSheetSvg(modHost.pageUnderMod(page), options) + renderPageAreas(page, project3, options) + modHost.renderModOverlay(page) + modHost.renderHelpOverlay(page) + "</div>";
+  }
   function draw() {
     const page = sheet();
     if (!page)
@@ -25493,13 +25560,12 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
     const space = frame();
     fitPageToFrame(project3, page, space.width, space.height, { fill: true });
     runtime.publishLookSources();
-    const options = { ...runtime.renderOptions(), resolveUrl, editor: false, interactive: true, background: false };
-    const areas = sheetHasFrame(page, project3);
-    const mod = modHost.modActive() || modHost.tutorialActive();
-    const animation = holdSheetAnimation(root);
-    root.innerHTML = `<style>${renderFontFaces(project3, options)}</style><div class="layout2-sheet testing ${mod ? "mod-mode" : ""} ${modHost.modTitleInAreas(page) ? "mod-area-title" : ""} ${areas ? "has-page-areas" : ""}" id="layout2-sheet" data-test-sheet style="width:${page.width}px;height:${page.height}px;${pageAreaMargins(page, project3)}">` + sheetBackgroundLayer(project3, page.surface || {}, sheetFrameBox(page, project3), sheetUnderAreas(page, project3), modHost.modGradientPin(page)) + renderSheetSvg(modHost.pageUnderMod(page), options) + renderPageAreas(page, project3, options) + modHost.renderModOverlay(page) + modHost.renderHelpOverlay(page) + "</div>";
-    keepSheetAnimation(root, animation);
-    syncSheetMotion(root);
+    const options = renderOptions2();
+    const markup = `<style>${renderFontFaces(project3, options)}</style>${sheetMarkup(options)}`;
+    morphPage(root, () => morph(root, markup));
+    settle();
+  }
+  function settle() {
     modHost.bindModEvents(sheetElement());
     saveRoutes();
     runtime.publishIndicatorLook();
@@ -25625,35 +25691,105 @@ function connectEngine(node) {
         return reject(new Error(message.message));
       if (message?.type !== "ready")
         return;
-      const params = message.params, byAddress = new Map(params.map((param) => [param.address, param]));
-      resolve({
+      resolve(engineApi(message, send, ask, {
         node,
-        params,
-        players: message.players || [],
-        flights: message.flights || [],
-        watchAddresses: message.watch || [],
-        spectrumAddresses: message.spectra || [],
-        voiceScopeAddresses: message.voiceScopes || [],
-        param: (address) => byAddress.get(address) || null,
-        setParam: (param, value) => send({ type: "param", param, value }),
-        noteOn: (note, velocity = 1) => send({ type: "noteOn", note, velocity }),
-        noteOff: (note) => send({ type: "noteOff", note }),
-        allNotesOff: () => send({ type: "allNotesOff" }),
-        pitchBend: (semitones) => send({ type: "bend", semitones }),
-        midi: (bytes) => send({ type: "midi", bytes: Array.from(bytes) }),
-        wheel: (travel) => send({ type: "wheel", travel }),
-        getState: () => ask({ type: "getState" }),
-        setState: (state) => ask({ type: "setState", state }),
-        scope: (n2 = 1024) => ask({ type: "scope", n: n2 }),
-        setMotion: (player, slot, xy) => send({ type: "motion", player, slot, xy: Array.from(xy) }),
-        setSequence: (flight, numbers) => send({ type: "sequence", flight, numbers: Array.from(numbers) }),
-        flight: (flight, ball) => send({ type: "flight", flight, flying: Boolean(ball?.flying), strike: ball?.strike ?? -1, height: ball?.height ?? 0.5, across: ball?.across ?? 0 }),
-        watch: () => ask({ type: "watch" }),
-        spectrum: (n2 = 2048) => ask({ type: "spectrum", n: n2 }),
-        voices: (n2 = 2048) => ask({ type: "voices", n: n2 })
-      });
+        sampleRate: node.context?.sampleRate,
+        start: () => node.connect(node.context.destination),
+        close: () => node.disconnect()
+      }));
     };
   });
+}
+function decodeNative(value) {
+  if (Array.isArray(value))
+    return value.map(decodeNative);
+  if (!value || typeof value !== "object")
+    return value;
+  if (typeof value.f32 === "string") {
+    const text3 = atob(value.f32), bytes = new Uint8Array(text3.length);
+    for (let i = 0;i < text3.length; i++)
+      bytes[i] = text3.charCodeAt(i);
+    return new Float32Array(bytes.buffer, 0, bytes.length >> 2);
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, decodeNative(entry)]));
+}
+var nextNativeId = 1;
+function connectNativeEngine(host) {
+  const waiting = new Map, stops = [];
+  const ask = (message) => new Promise((resolve) => {
+    const id = nextNativeId++;
+    waiting.set(id, resolve);
+    host.send({ ...message, id });
+  });
+  const send = (message) => host.send(message);
+  const stopListening = () => {
+    for (const stop2 of stops.splice(0))
+      stop2();
+  };
+  let api = null;
+  return new Promise((resolve, reject) => {
+    stops.push(host.on("reply", (message) => {
+      const reply = waiting.get(message.id);
+      if (!reply)
+        return;
+      waiting.delete(message.id);
+      reply(decodeNative(message.value));
+    }));
+    stops.push(host.on("error", (message) => {
+      if (api)
+        return;
+      stopListening();
+      reject(new Error(message.message));
+    }));
+    stops.push(host.on("sampleRate", (message) => {
+      if (api)
+        api.sampleRate = message.value;
+    }));
+    stops.push(host.on("ready", (message) => {
+      if (api)
+        return;
+      api = engineApi(message, send, ask, {
+        host,
+        sampleRate: message.sampleRate,
+        start: () => send({ type: "start" }),
+        close: () => {
+          stopListening();
+          send({ type: "stop" });
+        }
+      });
+      resolve(api);
+    }));
+    send({ type: "connect" });
+  });
+}
+function engineApi(message, send, ask, own) {
+  const params = message.params, byAddress = new Map(params.map((param) => [param.address, param]));
+  return {
+    ...own,
+    params,
+    players: message.players || [],
+    flights: message.flights || [],
+    watchAddresses: message.watch || [],
+    spectrumAddresses: message.spectra || [],
+    voiceScopeAddresses: message.voiceScopes || [],
+    param: (address) => byAddress.get(address) || null,
+    setParam: (param, value) => send({ type: "param", param, value }),
+    noteOn: (note, velocity = 1) => send({ type: "noteOn", note, velocity }),
+    noteOff: (note) => send({ type: "noteOff", note }),
+    allNotesOff: () => send({ type: "allNotesOff" }),
+    pitchBend: (semitones) => send({ type: "bend", semitones }),
+    midi: (bytes) => send({ type: "midi", bytes: Array.from(bytes) }),
+    wheel: (travel) => send({ type: "wheel", travel }),
+    getState: () => ask({ type: "getState" }),
+    setState: (state) => ask({ type: "setState", state: typeof state === "string" ? state : JSON.stringify(state) }),
+    scope: (n2 = 1024) => ask({ type: "scope", n: n2 }),
+    setMotion: (player, slot, xy) => send({ type: "motion", player, slot, xy: Array.from(xy) }),
+    setSequence: (flight, numbers) => send({ type: "sequence", flight, numbers: Array.from(numbers) }),
+    flight: (flight, ball) => send({ type: "flight", flight, flying: Boolean(ball?.flying), strike: ball?.strike ?? -1, height: ball?.height ?? 0.5, across: ball?.across ?? 0 }),
+    watch: () => ask({ type: "watch" }),
+    spectrum: (n2 = 2048, indices = null) => ask({ type: "spectrum", n: n2, ...indices ? { indices: Array.from(indices) } : {} }),
+    voices: (n2 = 2048, indices = null) => ask({ type: "voices", n: n2, ...indices ? { indices: Array.from(indices) } : {} })
+  };
 }
 
 // library/runtime/issues.js
@@ -25673,6 +25809,11 @@ function renderIssueList(issues = []) {
 }
 
 // library/runtime/sound.js
+var ASKED_MS = 500;
+function tracePoints(samples, count, span2) {
+  const window2 = steady(samples, span2);
+  return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
+}
 function steady(samples, count) {
   const last = samples.length - count;
   for (let i = last;i > 1; i--)
@@ -25680,14 +25821,30 @@ function steady(samples, count) {
       return samples.subarray(i, i + count);
   return samples.subarray(Math.max(0, last));
 }
-function createSound({ build, shape = () => "", paramValues, onChange = () => {} }) {
+function webAudioEngines() {
+  let context = null;
+  return {
+    async open() {
+      context = new AudioContext({ latencyHint: "playback" });
+      await context.resume();
+    },
+    create: (result) => createEngine(context, { wasm: result.wasm, worklet: result.worklet }),
+    shutdown() {
+      context?.close();
+      context = null;
+    }
+  };
+}
+function nativeEngines(host) {
+  return { async open() {}, create: () => connectNativeEngine(host), shutdown() {} };
+}
+function createSound({ build, shape = () => "", paramValues, onChange = () => {}, engines = webAudioEngines() }) {
   const sound = {
     on: false,
     status: "off",
     message: "",
     issues: [],
     held: null,
-    context: null,
     engine: null,
     shape: "",
     sent: new Map,
@@ -25698,6 +25855,23 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
   const takes = new Map;
   const sequences = new Map;
   let rebuildTimer = 0, scopeTimer = 0;
+  const asked = new Map;
+  const now2 = () => globalThis.performance?.now?.() ?? Date.now();
+  const made = new WeakMap;
+  function madeOf(samples, key, make) {
+    let byKey = made.get(samples);
+    if (!byKey) {
+      byKey = new Map;
+      made.set(samples, byKey);
+    }
+    if (!byKey.has(key))
+      byKey.set(key, make());
+    return byKey.get(key);
+  }
+  const wanted = (addresses) => {
+    const at2 = now2();
+    return list(addresses).flatMap((address, index) => at2 - (asked.get(address) ?? -Infinity) <= ASKED_MS ? [index] : []);
+  };
   const set = (status, message = "") => {
     sound.status = status;
     sound.message = message;
@@ -25711,9 +25885,9 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       const result = await build(project3);
       if (!sound.on || sound.shape !== current)
         return;
-      const engine = await createEngine(sound.context, { wasm: result.wasm, worklet: result.worklet });
+      const engine = await engines.create(result);
       if (!sound.on || sound.shape !== current) {
-        engine.node.disconnect();
+        engine.close();
         return;
       }
       const old = sound.engine;
@@ -25731,10 +25905,10 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       pushFlights(project3);
       if (sound.held !== null)
         engine.noteOn(sound.held, 0.8);
-      engine.node.connect(sound.context.destination);
+      engine.start();
       if (old) {
         old.allNotesOff();
-        setTimeout(() => old.node.disconnect(), 50);
+        setTimeout(() => old.close(), 50);
       }
       set("on", issueSummary(sound.issues));
     } catch (error) {
@@ -25742,9 +25916,9 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
         set("error", error.message || String(error));
     }
   }
-  function push(addresses = null) {
+  function push(addresses = null, values = undefined) {
     if (sound.engine)
-      pushParams(sound.engine, paramValues(), sound.sent, addresses);
+      pushParams(sound.engine, paramValues(values), sound.sent, addresses);
   }
   function pushFlights(project3) {
     for (const [address, numbers] of flightSequences(project3))
@@ -25755,13 +25929,14 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
     if (!sound.on)
       return;
     const engine = sound.engine;
-    if (engine?.spectrumAddresses?.length)
-      engine.spectrum(2048).then((signals) => {
+    const spectra = wanted(engine?.spectrumAddresses), voiceScopes = wanted(engine?.voiceScopeAddresses);
+    if (spectra.length)
+      engine.spectrum(2048, spectra).then((signals) => {
         if (sound.engine === engine)
           sound.spectra = new Map(engine.spectrumAddresses.map((address, i) => [address, signals[i]]));
       });
-    if (engine?.voiceScopeAddresses?.length)
-      engine.voices(2048).then(({ scopes }) => {
+    if (voiceScopes.length)
+      engine.voices(2048, voiceScopes).then(({ scopes }) => {
         if (sound.engine === engine)
           sound.voiceScopes = new Map(engine.voiceScopeAddresses.map((address, i) => [address, scopes[i]]));
       });
@@ -25782,8 +25957,7 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       if (sound.on)
         return;
       sound.on = true;
-      sound.context = new AudioContext({ latencyHint: "playback" });
-      await sound.context.resume();
+      await engines.open();
       pollScope();
       await load(project3);
     },
@@ -25792,12 +25966,12 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       sound.held = null;
       clearTimeout(rebuildTimer);
       clearTimeout(scopeTimer);
-      sound.engine?.node.disconnect();
-      sound.context?.close();
-      Object.assign(sound, { context: null, engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, voiceScopes: new Map, issues: [] });
+      sound.engine?.close();
+      engines.shutdown();
+      Object.assign(sound, { engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, voiceScopes: new Map, issues: [] });
       set("off");
     },
-    update(project3, { addresses = null, structural = true } = {}) {
+    update(project3, { addresses = null, structural = true, values = undefined } = {}) {
       if (!sound.on)
         return;
       if (structural && shape(project3) !== sound.shape) {
@@ -25805,7 +25979,7 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
         rebuildTimer = setTimeout(() => load(project3), 400);
         return;
       }
-      push(addresses);
+      push(addresses, values);
       if (!addresses)
         pushFlights(project3);
     },
@@ -25852,22 +26026,19 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       sound.engine?.wheel(travel);
     },
     spectrum(address) {
-      const samples = sound.spectra.get(address);
-      return samples?.length ? { left: samples, sampleRate: sound.context?.sampleRate } : null;
+      asked.set(address, now2());
+      const samples = sound.spectra.get(address), sampleRate = sound.engine?.sampleRate;
+      return samples?.length ? madeOf(samples, `spectrum|${sampleRate}`, () => ({ left: samples, sampleRate })) : null;
     },
     scope(address, count = 96, span2 = 1024) {
+      asked.set(address, now2());
       const samples = sound.spectra.get(address);
-      if (!samples?.length)
-        return null;
-      const window2 = steady(samples, span2);
-      return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
+      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
     },
     voiceScope(address, voice, count = 96, span2 = 1024) {
+      asked.set(address, now2());
       const samples = sound.voiceScopes.get(address)?.[voice];
-      if (!samples?.length)
-        return null;
-      const window2 = steady(samples, span2);
-      return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
+      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
     }
   });
   return sound;
@@ -25993,11 +26164,13 @@ var saver = createStateSaver({ project: project3, factory: restored.factory });
 var routes = liveRouteStore(project3);
 var navigation = projectNavigation(project3, library);
 var player = null;
+var host = nativeHost();
 var ENGINE_WASM = "engine.wasm";
-var engineModule = fetch(ENGINE_WASM).then((response) => response.ok ? response.arrayBuffer() : null).then((bytes) => bytes && WebAssembly.compile(bytes)).catch(() => null);
+var engineModule = host ? Promise.resolve(null) : fetch(ENGINE_WASM).then((response) => response.ok ? response.arrayBuffer() : null).then((bytes) => bytes && WebAssembly.compile(bytes)).catch(() => null);
 var sound = createSound({
   build: async () => ({ wasm: await engineModule || ENGINE_WASM, worklet: "worklet.js", issues: issues || [] }),
-  paramValues: () => paramLookup(project3, library, { routes, midiValues: player?.runtime.midi.values, motion: player?.runtime.motion.paramValue(), keyValues: player?.runtime.pitchKey.values() })
+  ...host ? { engines: nativeEngines(host) } : {},
+  paramValues: (values) => paramLookup(project3, library, { values, routes, midiValues: player?.runtime.midi.values, motion: player?.runtime.motion.paramValue(), keyValues: player?.runtime.pitchKey.values() })
 });
 var MARGIN3 = 0;
 player = createPlayer({ root, project: project3, library, sound, startSound, routes, persist: saver.save, frame: () => ({ width: innerWidth - 2 * MARGIN3, height: innerHeight - 2 * MARGIN3 }) });
@@ -26024,13 +26197,16 @@ if (issues?.length) {
   });
 }
 createMusicalKeyboard({ navigation: () => navigation, enabled: () => !!sound.engine, noteOn: (note, velocity) => sound.noteOn(note, velocity), noteOff: (note) => sound.noteOff(note), pitchShift: player.runtime.pitchKey });
-navigator.requestMIDIAccess?.().then((access) => {
-  const listen = () => access.inputs.forEach((input) => {
-    input.onmidimessage = (event) => player.runtime.midi.message(event.data);
-  });
-  access.onstatechange = listen;
-  listen();
-}).catch(() => {});
+if (host)
+  host.on("midi", (message) => player.runtime.midi.message(Uint8Array.from(message.bytes || [])));
+else
+  navigator.requestMIDIAccess?.().then((access) => {
+    const listen = () => access.inputs.forEach((input) => {
+      input.onmidimessage = (event) => player.runtime.midi.message(event.data);
+    });
+    access.onstatechange = listen;
+    listen();
+  }).catch(() => {});
 async function startSound() {
   if (sound.on)
     return Boolean(sound.engine);

@@ -135,18 +135,20 @@ class EngineCore {
     this.wasm.lemnos_scope(this.engine, this.scratchPtr, count);
     return this.heapF32.slice(this.scratchPtr >> 2, (this.scratchPtr >> 2) + count);
   }
-  spectrum(n = 2048) {
-    const count = Math.max(0, Math.min(4096, n | 0));
+  spectrum(n = 2048, indices = null) {
+    const count = Math.max(0, Math.min(4096, n | 0)), asked = indices ? new Set(indices) : null;
     return this.spectrumAddresses.map((_, index) => {
+      if (asked && !asked.has(index))
+        return null;
       this.wasm.lemnos_spectrum(this.engine, index, this.scratchPtr, count);
       return this.heapF32.slice(this.scratchPtr >> 2, (this.scratchPtr >> 2) + count);
     });
   }
-  voices(n = 2048) {
-    const count = Math.max(0, Math.min(2048, n | 0)), at = this.scratchPtr >> 2;
+  voices(n = 2048, indices = null) {
+    const count = Math.max(0, Math.min(2048, n | 0)), at = this.scratchPtr >> 2, asked = indices ? new Set(indices) : null;
     this.wasm.lemnos_voice_active(this.engine, this.scratchPtr);
     const active = this.heapF32.slice(at, at + VOICE_SLOTS);
-    const scopes = this.voiceScopeAddresses.map((_, index) => Array.from({ length: VOICE_SLOTS }, (_2, voice) => {
+    const scopes = this.voiceScopeAddresses.map((_, index) => asked && !asked.has(index) ? null : Array.from({ length: VOICE_SLOTS }, (_2, voice) => {
       if (!active[voice])
         return null;
       this.wasm.lemnos_voice_scope(this.engine, index, voice, this.scratchPtr, count);
@@ -269,20 +271,34 @@ class LemnosEngineProcessor extends AudioWorkletProcessor {
         this.port.postMessage({ type: "reply", id: message.id, value: core.setState(message.state) });
         break;
       case "scope":
-        this.port.postMessage({ type: "reply", id: message.id, value: core.scope(message.n) });
+        this.hand(message.id, core.scope(message.n));
         break;
       case "watch":
-        this.port.postMessage({ type: "reply", id: message.id, value: core.watch() });
+        this.hand(message.id, core.watch());
         break;
       case "spectrum":
-        this.port.postMessage({ type: "reply", id: message.id, value: core.spectrum(message.n) });
+        this.hand(message.id, core.spectrum(message.n, message.indices || null));
         break;
       case "voices":
-        this.port.postMessage({ type: "reply", id: message.id, value: core.voices(message.n) });
+        this.hand(message.id, core.voices(message.n, message.indices || null));
         break;
       default:
         break;
     }
+  }
+  hand(id, value) {
+    const buffers = [];
+    const collect = (item) => {
+      if (ArrayBuffer.isView(item)) {
+        if (item.byteOffset === 0 && item.byteLength === item.buffer.byteLength)
+          buffers.push(item.buffer);
+      } else if (Array.isArray(item))
+        item.forEach(collect);
+      else if (item && typeof item === "object")
+        Object.values(item).forEach(collect);
+    };
+    collect(value);
+    this.port.postMessage({ type: "reply", id, value }, [...new Set(buffers)]);
   }
   process(_inputs, outputs) {
     const out = outputs[0];

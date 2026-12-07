@@ -178,8 +178,8 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 .lemnos-start-about-page p { margin: 0; }
 .lemnos-start-about-text { line-height: 1.55; white-space: pre-line; }
 .lemnos-start-about-link { color: inherit; overflow-wrap: anywhere; }
-/* The version line under the title, and the beta warning under the buttons: its line with Learn more beside it. */
-.lemnos-start-version { margin: -2cqmin 0 2cqmin; }
+/* The beta warning under the buttons: its line with Learn more beside it; and the version line at the bottom. */
+.lemnos-start-version { margin: 2cqmin 0 0; }
 .lemnos-start-beta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2cqmin; margin-top: 2cqmin; }
 .lemnos-start .lemnos-start-beta button { min-width: 0; }
 /* The Start tab's preview: the same screen in the stage's box, over the stage, not the window. */
