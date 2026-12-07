@@ -3,7 +3,7 @@
   "schemaVersion": 104,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-07T02:06:51.663Z",
+  "updatedAt": "2026-12-07T02:56:55.699Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -3094,8 +3094,8 @@
                       "y": 1
                     },
                     "decaySustain": {
-                      "x": 0.49754943688273445,
-                      "y": 0.28704720920314397
+                      "x": 0.45636389914096565,
+                      "y": 0.5127872545892092
                     },
                     "release": {
                       "x": 0.7620421210033832,
@@ -3105,7 +3105,7 @@
                       "x": 1
                     }
                   },
-                  "active": "attack"
+                  "active": "decaySustain"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -3117,10 +3117,10 @@
                 "width": 0.9999999999999998,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.10190329868989045,
+                "valueNormalized": 0.4733601965574423,
                 "gesturePosition": {
-                  "x": 0.10190329868989045,
-                  "y": 0.1875
+                  "x": 0.4733601965574423,
+                  "y": 0.5031968136473023
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -14681,7 +14681,7 @@
       }
     }
   ],
-  "activePageId": "page_mx74tvm8_rzjin",
+  "activePageId": "page_mx6vtiyp_9gri3",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16175,7 +16175,13 @@
   "navigation": {
     "profileId": "hybrid",
     "preferences": {},
-    "tuning": {},
+    "tuning": {
+      "accelerationStart": 0,
+      "accelerationFull": 10,
+      "maximumGain": 1,
+      "gamepadAdjustSpeed": 0.2,
+      "relativePixelsPerPixel": 1
+    },
     "keymap": {
       "tab.prev": [
         "Gamepad:4",
