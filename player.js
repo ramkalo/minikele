@@ -9324,6 +9324,21 @@ function sheetGradientPoint(element) {
   return matrix ? { x: matrix.e, y: matrix.f } : null;
 }
 var LIT_MARKS = "[data-target-owner].layout2-targeted, [data-target-owner].layout2-drawn-targeted";
+var normalizeGradientFollow = (value) => value !== false;
+var gradientFollowOn = (project3) => normalizeGradientFollow(project3?.design?.gradientFollow);
+var sheetGradientFollows = (project3) => {
+  const g = normalizeSheetGradient(project3?.design?.sheetGradient);
+  return g.mode !== "off" && g.motion === "highlight";
+};
+function setGradientFollow(project3, on) {
+  if (!project3)
+    return false;
+  const before = gradientFollowOn(project3);
+  project3.design ||= {};
+  project3.design.gradientFollow = on === true;
+  return before !== project3.design.gradientFollow;
+}
+var sheetGradientFollowTarget = (doc, project3) => gradientFollowOn(project3) ? sheetGradientTarget(doc) : null;
 function sheetGradientTarget(doc) {
   if (!doc?.querySelectorAll)
     return null;
@@ -12292,6 +12307,10 @@ var enabledPageAreas = (pageAreas) => {
   const areas = normalizePageAreas(pageAreas);
   return PAGE_AREA_SIDES.filter((name) => areas[name].enabled);
 };
+var pageButtonAreas = (pageAreas) => {
+  const areas = normalizePageAreas(pageAreas);
+  return PAGE_AREA_SIDES.filter((name) => areas[name].enabled && areas[name].holds === "pages");
+};
 var pageMarginShare = (sheet) => Math.max(0, num(sheet?.labelBand, 0));
 function pageAreaShares(pageAreas, band2 = 0) {
   const areas = normalizePageAreas(pageAreas), room = Math.max(0, num(band2, 0));
@@ -12317,11 +12336,12 @@ function pageAreaRects(sheet, pageAreas) {
   };
   return enabledPageAreas(pageAreas).map((side) => ({ side, ...rect[side] }));
 }
+var pageAreaComponentId = (side) => `page-area-${side}`;
 function pageAreaComponent(side, pageAreas, look = {}) {
   const areas = normalizePageAreas(pageAreas), area = areas[side];
   const component = {
     ...look,
-    id: `page-area-${side}`,
+    id: pageAreaComponentId(side),
     address: `AREA_${side.toUpperCase()}`,
     name: `${PAGE_AREA_NAMES[side]} page area`,
     shape: "quad",
@@ -12764,6 +12784,91 @@ function ownerOfElement(element) {
   return button ? `${id}#${button.getAttribute("data-page-press")}` : id;
 }
 
+// library/ui/level-canvas.js
+var XHTML = "http://www.w3.org/1999/xhtml";
+var fixed = (value) => Math.round(value * 100) / 100;
+function levelBox(polygons) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const polygon of polygons)
+    for (const point of polygon) {
+      if (point.x < left)
+        left = point.x;
+      if (point.x > right)
+        right = point.x;
+      if (point.y < top)
+        top = point.y;
+      if (point.y > bottom)
+        bottom = point.y;
+    }
+  if (!Number.isFinite(left))
+    return { x: 0, y: 0, width: 0, height: 0 };
+  return { x: fixed(left), y: fixed(top), width: fixed(right - left), height: fixed(bottom - top) };
+}
+function levelCanvasMarkup(attribute, id, polygons) {
+  const box = levelBox(polygons);
+  return `<foreignObject class="lm-role-glyph3 lm-amount" ${attribute}="${esc(id)}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"><canvas xmlns="${XHTML}"></canvas></foreignObject>`;
+}
+function paintLevels(canvas, box, polygons, level, scale, color = globalThis.getComputedStyle?.(canvas)?.color) {
+  const ratio = Math.max(1, Number(globalThis.devicePixelRatio) || 1), pixels = Math.max(0.000001, scale * ratio);
+  const width = Math.max(1, Math.ceil(box.width * pixels)), height = Math.max(1, Math.ceil(box.height * pixels));
+  if (canvas.width !== width)
+    canvas.width = width;
+  if (canvas.height !== height)
+    canvas.height = height;
+  const context = canvas.getContext?.("2d");
+  if (!context || !color)
+    return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.setTransform(width / Math.max(0.000001, box.width), 0, 0, height / Math.max(0.000001, box.height), -box.x * width / Math.max(0.000001, box.width), -box.y * height / Math.max(0.000001, box.height));
+  context.fillStyle = color;
+  context.globalCompositeOperation = "lighter";
+  polygons.forEach((polygon, index) => {
+    const amount = Math.min(1, Math.max(0, Number(level(index)) || 0));
+    if (!amount || polygon.length < 3)
+      return;
+    context.globalAlpha = amount;
+    context.beginPath();
+    context.moveTo(polygon[0].x, polygon[0].y);
+    for (let at2 = 1;at2 < polygon.length; at2++)
+      context.lineTo(polygon[at2].x, polygon[at2].y);
+    context.closePath();
+    context.fill();
+  });
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+}
+function createLevelPainter() {
+  const shapes = new WeakMap, painted = new WeakMap;
+  let scales = new WeakMap;
+  globalThis.addEventListener?.("resize", () => {
+    scales = new WeakMap;
+  });
+  return function paint(element, polygonsOf, level, levels) {
+    const canvas = element?.querySelector?.("canvas");
+    if (!canvas)
+      return;
+    const key = ["x", "y", "width", "height"].map((name) => element.getAttribute(name)).join(",");
+    let shape = shapes.get(element);
+    if (!shape || shape.key !== key) {
+      const polygons = polygonsOf();
+      shape = { key, polygons, box: levelBox(polygons) };
+      shapes.set(element, shape);
+    }
+    let scale = scales.get(element);
+    if (scale === undefined) {
+      const rect = element.getBoundingClientRect?.();
+      scale = rect?.width && shape.box.width ? rect.width / shape.box.width : 1;
+      scales.set(element, scale);
+    }
+    const color = globalThis.getComputedStyle?.(canvas)?.color || "", last = painted.get(element);
+    if (last && last.levels === levels && last.shape === shape && last.scale === scale && last.canvas === canvas && last.color === color)
+      return;
+    paintLevels(canvas, shape.box, shape.polygons, level, scale, color);
+    painted.set(element, { levels, shape, scale, canvas, color });
+  };
+}
+
 // library/ui/text-styles.js
 var TEXT_KINDS = Object.freeze([
   { id: "edge", name: "Edge Labels", note: "Every label that is not a glyph: edge labels, free labels, display labels placed on a cell, connection counts, the mod button" },
@@ -12815,7 +12920,7 @@ function styleShadow(shadow2) {
     return token;
   }).join("");
 }
-var fixed = (value) => +Number(value).toFixed(3);
+var fixed2 = (value) => +Number(value).toFixed(3);
 var plain = (value) => String(value ?? "").replace(/["';{}<>]/g, "");
 var TEXT_BASE_SIDE = 500;
 var PAGE_FOLLOW_RANGE = Object.freeze({ min: 0.5, max: 1.25, step: 0.05 });
@@ -12829,7 +12934,7 @@ function scaledLengths(value, k) {
     else if (token === ")")
       depth = Math.max(0, depth - 1);
     else if (!depth && /^-?\d*\.?\d+(px)?$/.test(token))
-      return `${fixed(parseFloat(token) * k)}px`;
+      return `${fixed2(parseFloat(token) * k)}px`;
     return token;
   }).join("");
 }
@@ -12842,7 +12947,7 @@ function pageTextStyles(styles, sheet) {
       ...style,
       fontSize: num(style.fontSize, 12) * by,
       tracking: num(style.tracking) * by,
-      outline: outlined ? `${fixed(outlined.width * by)}px ${outlined.color}` : "none",
+      outline: outlined ? `${fixed2(outlined.width * by)}px ${outlined.color}` : "none",
       shadow: shadowed ? scaledLengths(shadowed, by) : "none"
     };
   });
@@ -12852,17 +12957,17 @@ function kindTextSize(styles, kind) {
 }
 function textFont(style) {
   const px = Math.max(0.000001, num(style?.fontSize, 12));
-  return ` font-family="${esc(textFamily(style))}" font-size="${fixed(px)}" font-weight="${num(style?.weight, 500)}" letter-spacing="${fixed(num(style?.tracking))}"`;
+  return ` font-family="${esc(textFamily(style))}" font-size="${fixed2(px)}" font-weight="${num(style?.weight, 500)}" letter-spacing="${fixed2(num(style?.tracking))}"`;
 }
 function textStroke(style) {
   const outlined = labelOutline(style);
-  return ` stroke="${outlined ? esc(outlined.color) : "none"}" stroke-width="${outlined ? fixed(outlined.width * 2) : 0}" paint-order="stroke"`;
+  return ` stroke="${outlined ? esc(outlined.color) : "none"}" stroke-width="${outlined ? fixed2(outlined.width * 2) : 0}" paint-order="stroke"`;
 }
 function textStyleVariables(styles) {
   const variables = {};
   for (const { id: kind } of TEXT_KINDS) {
     const style = textStyleOf(styles, kind), size = Math.max(0.000001, num(style.fontSize, 12)), outlined = labelOutline(style), shadowed = styleShadow(style.shadow);
-    Object.assign(variables, { [`--lm-${kind}-family`]: plain(textFamily(style)), [`--lm-${kind}-weight`]: String(num(style.weight, 500)), [`--lm-${kind}-size`]: `${fixed(size)}px`, [`--lm-${kind}-tracking`]: `${+(num(style.tracking) / size).toFixed(4)}em` });
+    Object.assign(variables, { [`--lm-${kind}-family`]: plain(textFamily(style)), [`--lm-${kind}-weight`]: String(num(style.weight, 500)), [`--lm-${kind}-size`]: `${fixed2(size)}px`, [`--lm-${kind}-tracking`]: `${+(num(style.tracking) / size).toFixed(4)}em` });
     if (style.transform === "uppercase" || style.transform === "lowercase")
       variables[`--lm-${kind}-case`] = style.transform;
     if (outlined)
@@ -12875,13 +12980,13 @@ function textStyleVariables(styles) {
 }
 var TITLE_MULTIPLE = 8;
 function titleVariables(styles) {
-  return { "--lm-title-size": `${fixed(Math.max(0.000001, num(textStyleOf(styles, "edge").fontSize, 12)) * TITLE_MULTIPLE)}px` };
+  return { "--lm-title-size": `${fixed2(Math.max(0.000001, num(textStyleOf(styles, "edge").fontSize, 12)) * TITLE_MULTIPLE)}px` };
 }
 var TEXT_STYLE_VARIABLES = Object.freeze(TEXT_KINDS.flatMap(({ id: kind }) => ["family", "weight", "size", "tracking", "case", "outline", "outline-width", "shadow"].map((part) => `--lm-${kind}-${part}`)));
 var textStyleVars = (styles) => Object.entries(textStyleVariables(styles)).map(([name, value]) => `${name}:${value}`).join(";");
 var kindClass = (kind) => `lm-text-${textStyleId(kind).slice(5)}`;
 function textFilter(glows = [], shadow2 = "", box = null) {
-  const drop2 = (dx, dy, radius, color) => `<feDropShadow dx="${fixed(dx)}" dy="${fixed(dy)}" stdDeviation="${fixed(Math.max(0, radius) / 2)}" style="flood-color:${plain(color)}"/>`;
+  const drop2 = (dx, dy, radius, color) => `<feDropShadow dx="${fixed2(dx)}" dy="${fixed2(dy)}" stdDeviation="${fixed2(Math.max(0, radius) / 2)}" style="flood-color:${plain(color)}"/>`;
   const parts = glows.filter(([radius]) => radius > 0).map(([radius, color]) => drop2(0, 0, radius, color));
   const shadowed = styleShadow(shadow2);
   if (shadowed) {
@@ -12903,7 +13008,7 @@ function textFilter(glows = [], shadow2 = "", box = null) {
   }
   if (!parts.length)
     return null;
-  const region = box ? `filterUnits="userSpaceOnUse" x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.width)}" height="${fixed(box.height)}"` : `x="-2" y="-2" width="5" height="5"`;
+  const region = box ? `filterUnits="userSpaceOnUse" x="${fixed2(box.x)}" y="${fixed2(box.y)}" width="${fixed2(box.width)}" height="${fixed2(box.height)}"` : `x="-2" y="-2" width="5" height="5"`;
   const body = parts.join(""), key = `${region}${body}`;
   let hash = 5381;
   for (let at2 = 0;at2 < key.length; at2 += 1)
@@ -13568,10 +13673,10 @@ function noisePadDrawing({ component, options, cell, corners, geometry, map, pol
 }
 function notePadDrawing(words, display, className, { options, cell, corners, geometry, map, polygon, steps, gesturePoint, component, dot: dot2 }) {
   const marks = tierMarks()("divider", `<polyline class="lm-role-divider lm-dashed" points="${polygon(sampledRun(portamentoPadDivider(), map, steps))}"></polyline>`);
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   marks("label", words.map((word) => {
     const pose = readableWordPose(word, map, steps);
-    return glowWord(word, pose.point, fixed2, className, { component, geometry, options }, pose);
+    return glowWord(word, pose.point, fixed3, className, { component, geometry, options }, pose);
   }).join(""));
   marks("value", padWordMarks([display], map, steps, "component", "value"));
   if (options.editor)
@@ -13581,13 +13686,13 @@ function notePadDrawing(words, display, className, { options, cell, corners, geo
 var portamentoPadDrawing = (context) => notePadDrawing(portamentoPadWords(context.component), portamentoPadDisplay(context.component), "portamento-pad-word", context);
 var pitchShiftPadDrawing = (context) => notePadDrawing(pitchShiftPadWords(context.component), pitchShiftPadDisplay(context.component), "pitch-shift-pad-word", context);
 function glideShiftPadDrawing({ component, geometry, map, polygon, steps, options, dot: dot2 }) {
-  const pad2 = normalizeGlideShiftPad(component.glideShiftPad), fixed2 = (value) => Number(value).toFixed(2);
+  const pad2 = normalizeGlideShiftPad(component.glideShiftPad), fixed3 = (value) => Number(value).toFixed(2);
   const lines = glideShiftPadLines(component.corners, steps), shortened = glideShiftPadLines(component.corners, steps, NOTE_PAD_LAYOUT.lineEnd);
   const line = (points, dashed) => `<polyline class="lm-role-divider${dashed ? " lm-dashed" : ""}" points="${polygon(points.map((point) => map(point.x, point.y)))}"></polyline>`;
   const marks = tierMarks()("divider", line(lines.divider, false) + line(shortened.glide, true) + line(shortened.shift, true));
   marks("label", glideShiftPadWords(component).map((word) => {
     const pose = readableWordPose(word, map, steps);
-    return glowWord(word, pose.point, fixed2, "glide-shift-pad-word", { component, geometry, options }, pose);
+    return glowWord(word, pose.point, fixed3, "glide-shift-pad-word", { component, geometry, options }, pose);
   }).join(""));
   marks("value", padWordMarks(glideShiftPadDisplays(component), map, steps, "component", "value"));
   const live = GLIDE_SHIFT_PAD_REGIONS.map((name) => {
@@ -13656,10 +13761,10 @@ function wordBaseline(word, along2, map, steps, turned) {
   return { d, id: `lemnos-word-${(hash >>> 0).toString(36)}`, startOffset: +startOffset.toFixed(2) };
 }
 function posedWordMark(pose, head, tail, content) {
-  const fixed2 = (value) => Number(value).toFixed(2), { point, angle, path } = pose;
+  const fixed3 = (value) => Number(value).toFixed(2), { point, angle, path } = pose;
   if (path)
     return `<path class="pad-word-path" id="${path.id}" d="${path.d}" fill="none" stroke="none"></path>${textMark(`${head}${tail}`, `<textPath href="#${path.id}" startOffset="${path.startOffset}">${content}</textPath>`)}`;
-  return textMark(`${head} x="${fixed2(point.x)}" y="${fixed2(point.y)}"${tail} transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, content);
+  return textMark(`${head} x="${fixed3(point.x)}" y="${fixed3(point.y)}"${tail} transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, content);
 }
 function padWordMarks(words, map, steps, kind, tier = "label", attributes = "") {
   return words.map((word) => {
@@ -13700,10 +13805,10 @@ var chorusWavesPoints = (component, at2) => {
   return chorusPadWaves(component, chorusWaveSteps(component, wanted)).map((points) => pointsAttribute(points, at2));
 };
 function pabfoPadDrawing({ component, geometry, map, steps, options, dot: dot2 }) {
-  const pad2 = normalizePabfoPad(component.pabfoPad), shape = pabfoPadGeometry(component), fixed2 = (value) => Number(value).toFixed(2);
+  const pad2 = normalizePabfoPad(component.pabfoPad), shape = pabfoPadGeometry(component), fixed3 = (value) => Number(value).toFixed(2);
   const marks = tierMarks()("label", shape.ratioWords.map((word) => {
     const pose = readableWordPose(word, map, steps);
-    return glowWord(word, pose.point, fixed2, "pabfo-pad-ratio-word", { component, geometry, options }, pose);
+    return glowWord(word, pose.point, fixed3, "pabfo-pad-ratio-word", { component, geometry, options }, pose);
   }).join(""));
   marks("label", padWordMarks(shape.words, map, steps, "component"));
   const clock = (options.pabfoPadClocks || PABFO_PAD_CLOCKS).get(component.id) || createPabfoPadClock();
@@ -13760,14 +13865,8 @@ function legacyDrawing({ component, options, map, polygon, ring, kind, dot: dot2
   return { marks: tierMarks()("well", `<polygon class="component-track lm-role-well" points="${ring([[0.18, 0.43], [0.82, 0.43], [0.82, 0.57], [0.18, 0.57]])}"></polygon>`), live: indicatorMark(component, point, dot2 * 0.8, "component-live lm-role-indicator") };
 }
 var scopeTraceMark = (component, geometry, options, polygon) => `<polyline class="display-stroke lm-role-glyph3 scope-trace" data-scope-trace="${esc(component.id)}" points="${polygon(scopeTracePoints(component, geometry, options.scopeSignals?.get?.(component.id)))}"></polyline>`;
-var waterfallMark = (component, geometry, options, polygon) => {
-  const rows = options.waterfallLevels?.get?.(component.id);
-  return `<g data-waterfall="${esc(component.id)}">${waterfallCells(component, geometry).map((cells, row) => cells.map((cell, column) => `<polygon class="lm-role-glyph3 lm-amount" style="--lm-amount:${waterfallLevel(rows, row, column)}" points="${polygon(cell)}"></polygon>`).join("")).join("")}</g>`;
-};
-var spectrumStripMark = (component, geometry, options, polygon, steps) => {
-  const levels = options.spectrumStripLevels?.get?.(component.id);
-  return `<g data-spectrum-strip="${esc(component.id)}">${spectrumStripBands(component, geometry, steps).map((band2, index) => `<polygon class="lm-role-glyph3 lm-amount" style="--lm-amount:${spectrumStripLevel(levels, index)}" points="${polygon(band2)}"></polygon>`).join("")}</g>`;
-};
+var waterfallMark = (component, geometry) => levelCanvasMarkup("data-waterfall", component.id, waterfallCells(component, geometry).flat());
+var spectrumStripMark = (component, geometry, steps) => levelCanvasMarkup("data-spectrum-strip", component.id, spectrumStripBands(component, geometry, steps));
 var COMPONENT_DRAWINGS = Object.freeze({
   scope: ({ component, geometry, options, polygon, map, steps, dot: dot2 }) => {
     const marks = tierMarks();
@@ -13824,18 +13923,18 @@ var COMPONENT_DRAWINGS = Object.freeze({
   ravaScope: ({ component, geometry, options, polygon }) => ({ marks: tierMarks()("glyph3", scopeTraceMark(component, geometry, options, polygon)) }),
   scopeTrace: ({ component, geometry, options, polygon }) => ({ marks: tierMarks()("glyph3", scopeTraceMark(component, geometry, options, polygon)) }),
   waterfall: ({ component, geometry, options, polygon, map }) => {
-    const fixed2 = (value) => Number(value).toFixed(2), scale = waterfallScale(component);
+    const fixed3 = (value) => Number(value).toFixed(2), scale = waterfallScale(component);
     const ticks = scale.map((mark) => {
       const a = map(mark.from.x, mark.from.y), b = map(mark.to.x, mark.to.y);
-      return `<line class="lm-role-guide" x1="${fixed2(a.x)}" y1="${fixed2(a.y)}" x2="${fixed2(b.x)}" y2="${fixed2(b.y)}"></line>`;
+      return `<line class="lm-role-guide" x1="${fixed3(a.x)}" y1="${fixed3(a.y)}" x2="${fixed3(b.x)}" y2="${fixed3(b.y)}"></line>`;
     }).join("");
     const words = scale.map((mark) => {
       const point = map(mark.x, mark.y);
-      return textMark(` class="lm-role-label ${kindClass("component")}" data-waterfall-mark="${mark.hz}" x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="middle" dominant-baseline="central"`, esc(mark.text));
+      return textMark(` class="lm-role-label ${kindClass("component")}" data-waterfall-mark="${mark.hz}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="middle" dominant-baseline="central"`, esc(mark.text));
     }).join("");
-    return { marks: tierMarks()("glyph3", waterfallMark(component, geometry, options, polygon))("guide", ticks)("label", words) };
+    return { marks: tierMarks()("glyph3", waterfallMark(component, geometry))("guide", ticks)("label", words) };
   },
-  spectrumStrip: ({ component, geometry, options, polygon, steps }) => ({ marks: tierMarks()("glyph3", spectrumStripMark(component, geometry, options, polygon, steps)) }),
+  spectrumStrip: ({ component, geometry, steps }) => ({ marks: tierMarks()("glyph3", spectrumStripMark(component, geometry, steps)) }),
   tuner: ({ component, map, options }) => {
     const words = options?.tunerReadouts?.get?.(component.id) || tunerReadouts(null), lines = tunerLines(component);
     return { marks: tierMarks()("value", lines.map((line) => flatText(map, { ...line, text: words[line.id] }, "middle", "lm-role-value", "component", ` data-tuner="${esc(component.id)}" data-tuner-readout="${line.id}"`)).join("")) };
@@ -13939,13 +14038,13 @@ function padPercentText(component, axis) {
 }
 function adsrPadParts(component, map, polygon, options, sizes, dot2) {
   const pad2 = normalizeAdsrPad(component.adsrPad), shape = adsrPadGeometry(component), line = (points) => polygon(points.map((point) => map(point.x, point.y)));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const marks = tierMarks()("glyph1", `<polyline class="display-stroke lm-role-glyph1 adsr-pad-attack" points="${line(shape.attackRamp.points)}"></polyline>`);
   marks("glyph1", `<polyline class="display-stroke lm-role-glyph1 adsr-pad-decay" points="${line(shape.decayLine.points)}"></polyline>`);
   marks("glyph1", `<polyline class="display-stroke lm-role-glyph1 adsr-pad-release" points="${line(shape.releaseRamp.points)}"></polyline>`);
   marks("value", shape.words.map((word) => {
     const point = map(word.x, word.y);
-    return textMark(` class="adsr-pad-word lm-role-value ${kindClass("component")}" data-adsr-word="${word.axis}" x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${word.anchor}" dominant-baseline="central"`, esc(`${word.text} ${padNumberText(component, word.axis)}`));
+    return textMark(` class="adsr-pad-word lm-role-value ${kindClass("component")}" data-adsr-word="${word.axis}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${word.anchor}" dominant-baseline="central"`, esc(`${word.text} ${padNumberText(component, word.axis)}`));
   }).join(""));
   marks("value", turnedText(map, { ...shape.intensityReadout, text: `${shape.intensityReadout.text} ${padPercentText(component, shape.intensityReadout.axis)}` }, "adsr-pad-readout lm-role-value", "component", ` data-adsr-readout="intensity"`));
   marks("glyph3", `<g class="adsr-pad-motion" data-adsr-motion="${esc(component.id)}">${adsrMotionMarkup(component, adsrPadClock(component, options), map, sizes.markRadius)}</g>`);
@@ -14005,10 +14104,10 @@ function filterPadsParts(component, map, polygon, steps, options, dot2) {
 function delayQuadPadParts(component, map, polygon, options, sizes, dot2) {
   const pads = normalizeDelayQuadPad(component.delayQuadPad), at2 = (x, y) => map(x, y);
   const shape = delayQuadPadGeometry(component), line = (points) => polygon(points.map((point) => at2(point.x, point.y)));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const segment = (x, top, bottom, attrs) => {
     const a = at2(x, top), b = at2(x, bottom);
-    return `<line ${attrs} x1="${fixed2(a.x)}" y1="${fixed2(a.y)}" x2="${fixed2(b.x)}" y2="${fixed2(b.y)}"></line>`;
+    return `<line ${attrs} x1="${fixed3(a.x)}" y1="${fixed3(a.y)}" x2="${fixed3(b.x)}" y2="${fixed3(b.y)}"></line>`;
   };
   const readout = (item, attributes) => item.turn ? turnedText(map, item, "delay-quad-pad-readout lm-role-value", "component", attributes) : flatText(map, item, item.anchor, "delay-quad-pad-readout lm-role-value", "component", attributes);
   const marks = tierMarks()("value", readout(shape.mixReadout, ` data-delay-readout="mix"`));
@@ -14020,7 +14119,7 @@ function delayQuadPadParts(component, map, polygon, options, sizes, dot2) {
   for (const word of shape.walls) {
     const point = at2(word.x, word.y), a = at2(word.x, word.y - 0.02), b = at2(word.x, word.y + 0.02);
     const down2 = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, angle = word.side === "left" ? down2 - 180 : down2, pong = word.text === "pong";
-    marks(pong ? "glyph2" : "label", textMark(` class="delay-quad-pad-word ${pong ? "delay-quad-pad-word-pong lm-role-glyph2" : "lm-role-label"} ${kindClass("component")}" x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, word.text));
+    marks(pong ? "glyph2" : "label", textMark(` class="delay-quad-pad-word ${pong ? "delay-quad-pad-word-pong lm-role-glyph2" : "lm-role-label"} ${kindClass("component")}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, word.text));
   }
   if (options.editor)
     marks("divider", shape.seams.map((seam, index) => `<polyline class="component-guide lm-role-divider delay-quad-pad-divider layout2-editor-only" data-delay-seam="${index}" points="${line(seam)}"></polyline>`).join(""));
@@ -14037,10 +14136,10 @@ function delayQuadPadParts(component, map, polygon, options, sizes, dot2) {
 function roomReverbPadParts(component, map, polygon, options, dot2, steps = 1) {
   const pads = normalizeRoomReverbPad(component.roomReverbPad), at2 = (x, y) => map(x, y);
   const shape = roomReverbPadGeometry(component), line = (points) => polygon(points.map((point) => at2(point.x, point.y)));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const segment = (item, attrs) => {
     const a = at2(item.x1, item.y1), b = at2(item.x2, item.y2);
-    return `<line ${attrs} x1="${fixed2(a.x)}" y1="${fixed2(a.y)}" x2="${fixed2(b.x)}" y2="${fixed2(b.y)}"></line>`;
+    return `<line ${attrs} x1="${fixed3(a.x)}" y1="${fixed3(a.y)}" x2="${fixed3(b.x)}" y2="${fixed3(b.y)}"></line>`;
   };
   const readout = (item) => {
     const attributes = ` data-room-readout="${item.end || "mix"}"`;
@@ -14059,7 +14158,7 @@ function roomReverbPadParts(component, map, polygon, options, dot2, steps = 1) {
   marks("glyph1", `<polygon class="room-reverb-pad-fill lm-role-glyph1 lm-solid" points="${line(tone.fill)}"></polygon>` + `<polyline class="room-reverb-pad-strip lm-role-glyph1 lm-fine" points="${line(tone.stripLine)}"></polyline>` + `<polyline class="room-reverb-pad-curve lm-role-glyph1 lm-fine" points="${line(tone.curveLine)}"></polyline>`);
   const corner = (point) => {
     const p = at2(point.x, point.y);
-    return `${fixed2(p.x)} ${fixed2(p.y)}`;
+    return `${fixed3(p.x)} ${fixed3(p.y)}`;
   };
   const { front, back } = room.cube, face = (corners) => `M${corners.map(corner).join("L")}Z`;
   marks("glyph1", `<path class="room-reverb-pad-cube lm-role-glyph1" d="${face(front)}${face(back)}${front.map((point, i) => `M${corner(point)}L${corner(back[i])}`).join("")}"></path>`);
@@ -14122,21 +14221,21 @@ function rotaryPadParts(component, map, polygon, options, dot2) {
   const held = options.rotaryHeld?.componentId === component.id && ROTARY_PAD_REGIONS.includes(options.rotaryHeld.region) ? ` data-rotary-held="${options.rotaryHeld.region}"` : "";
   return { marks, live: `<g class="rotary-pad-hover"${held}>${hover}${dots}</g>` };
 }
-function glowWord(word, point, fixed2, className, { component, geometry, options }, pose = null) {
+function glowWord(word, point, fixed3, className, { component, geometry, options }, pose = null) {
   const level = clamp(num(word.level), 0, 1), colour = "var(--lm-label-color)", size = roleSizes(componentUnit(component, geometry)).glow * level;
   const glow = level > 0.01 ? textFilter([[size * 0.75, colour], [size * 1.75, colour]], textStyleOf(renderOptions(options).labelStyles, "glyph").shadow) : null;
   const head = `${wordAttributes(`${className} lm-role-label`, "glyph", glow)} data-lit-word="${word.text.toLowerCase()}"`;
-  const tail = ` text-anchor="${pose?.anchor || word.anchor}" dominant-baseline="central" opacity="${fixed2(0.5 + 0.5 * level)}"`;
+  const tail = ` text-anchor="${pose?.anchor || word.anchor}" dominant-baseline="central" opacity="${fixed3(0.5 + 0.5 * level)}"`;
   if (pose)
     return `${glow ? glow.markup : ""}${posedWordMark(pose, head, tail, word.text)}`;
-  return `${glow ? glow.markup : ""}${textMark(`${head} x="${fixed2(point.x)}" y="${fixed2(point.y)}"${tail}`, word.text)}`;
+  return `${glow ? glow.markup : ""}${textMark(`${head} x="${fixed3(point.x)}" y="${fixed3(point.y)}"${tail}`, word.text)}`;
 }
 function lfoPadParts(component, map, polygon, options, sizes, dot2) {
   const pad2 = normalizeLfoPad(component.lfoPad), shape = lfoPadGeometry(), window2 = lfoPadWindow(component), line = (points) => polygon(points.map((point) => map(point.x, point.y)));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const word = (item, tier, attribute = "") => {
     const point = map(item.x, item.y), angle = lfoWordAngle(item, map);
-    return textMark(` class="lfo-pad-word lm-role-${tier} ${kindClass("component")}"${attribute} x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${item.anchor || "middle"}" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, item.text);
+    return textMark(` class="lfo-pad-word lm-role-${tier} ${kindClass("component")}"${attribute} x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${item.anchor || "middle"}" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, item.text);
   };
   const marks = tierMarks()("guide", `<polyline class="lm-role-guide lm-dashed" data-lfo-center="" points="${line(window2.centerLine)}"></polyline>`);
   marks("glyph2", window2.lines.map((item) => `<polyline class="lm-role-glyph2 lm-fine" data-lfo-line="${item.edge}" points="${line(item.points)}"></polyline>`).join(""));
@@ -14528,7 +14627,7 @@ function controlsDrawing(layout, component, map, polygon, steps, options, dot2, 
   const seam = (index) => `<polyline class="${options.editor ? "component-guide lm-role-divider layout2-editor-only" : "controls-seam lm-role-divider lm-seam"}" data-control-seam="${index}" points="${line(layout.dividers[index])}"></polyline>`;
   if (options.editor && layout.dividers.length)
     marks("divider", layout.dividers.map((_, index) => seam(index)).join(""));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const turned = (item, tier, attributes = "") => marks(tier, turnedText(map, item, `lm-role-${tier}`, "component", attributes));
   for (const control of shape) {
     if (control.as === "buttons") {
@@ -14544,7 +14643,7 @@ function controlsDrawing(layout, component, map, polygon, steps, options, dot2, 
     if (control.as === "choice") {
       if (control.lines.length)
         marks("divider", control.lines.map((divider) => `<polyline class="lm-role-divider lm-dashed" points="${line(divider)}"></polyline>`).join(""));
-      marks("label", control.parts.map((part) => glowWord(part.word, null, fixed2, "control-choice-word", { component, geometry, options }, turnedPose(map, part.word))).join(""));
+      marks("label", control.parts.map((part) => glowWord(part.word, null, fixed3, "control-choice-word", { component, geometry, options }, turnedPose(map, part.word))).join(""));
       if (control.name)
         turned(control.name, "label");
       continue;
@@ -14734,13 +14833,13 @@ function turnedPose(map, item) {
   return { point, angle: item.turn === "down" ? down2 : down2 - 180, anchor: item.anchor || "middle", path: null };
 }
 function turnedText(map, item, className, kind, attributes = "") {
-  const fixed2 = (value) => Number(value).toFixed(2), { point, angle } = turnedPose(map, item);
-  return textMark(`${wordAttributes(className, kind)}${attributes} x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${item.anchor || "middle"}" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, esc(item.text));
+  const fixed3 = (value) => Number(value).toFixed(2), { point, angle } = turnedPose(map, item);
+  return textMark(`${wordAttributes(className, kind)}${attributes} x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${item.anchor || "middle"}" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, esc(item.text));
 }
 function flatText(map, item, anchor, className, kind, attributes = "") {
-  const fixed2 = (value) => Number(value).toFixed(2), point = map(item.x, item.y), a = map(item.x - 0.02, item.y), b = map(item.x + 0.02, item.y);
+  const fixed3 = (value) => Number(value).toFixed(2), point = map(item.x, item.y), a = map(item.x - 0.02, item.y), b = map(item.x + 0.02, item.y);
   const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-  return textMark(`${wordAttributes(className, kind)}${attributes} x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${anchor}" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, esc(item.text));
+  return textMark(`${wordAttributes(className, kind)}${attributes} x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${anchor}" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, esc(item.text));
 }
 function stepSeqGridParts(shape, map, line, box) {
   const now = shape.playhead?.step ?? -1;
@@ -14806,15 +14905,15 @@ function placeFlatText(element, map, item) {
     element.textContent = words;
   if (!words)
     return;
-  const fixed2 = (value) => Number(value).toFixed(2), point = map(item.x, item.y), a = map(item.x - 0.02, item.y), b = map(item.x + 0.02, item.y);
-  element.setAttribute("x", fixed2(point.x));
-  element.setAttribute("y", fixed2(point.y));
-  element.setAttribute("transform", `rotate(${fixed2(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI)} ${fixed2(point.x)} ${fixed2(point.y)})`);
+  const fixed3 = (value) => Number(value).toFixed(2), point = map(item.x, item.y), a = map(item.x - 0.02, item.y), b = map(item.x + 0.02, item.y);
+  element.setAttribute("x", fixed3(point.x));
+  element.setAttribute("y", fixed3(point.y));
+  element.setAttribute("transform", `rotate(${fixed3(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI)} ${fixed3(point.x)} ${fixed3(point.y)})`);
 }
 var lfoPadClock = (component, options = {}) => (options.lfoPadClocks || LFO_PAD_CLOCKS).get(component.id) || createLfoPadClock();
 function lfoWaveGlow(level) {
-  const fixed2 = (value) => Number(value).toFixed(2);
-  return { curve: fixed2(0.5 + 0.5 * level), halo: fixed2(level) };
+  const fixed3 = (value) => Number(value).toFixed(2);
+  return { curve: fixed3(0.5 + 0.5 * level), halo: fixed3(level) };
 }
 function lfoWordAngle(item, at2) {
   const a = item.side ? at2(item.x, item.y - 0.02) : at2(item.x - 0.02, item.y), b = item.side ? at2(item.x, item.y + 0.02) : at2(item.x + 0.02, item.y);
@@ -14822,10 +14921,10 @@ function lfoWordAngle(item, at2) {
   return item.side === "left" ? along2 - 180 : along2;
 }
 function lfoWaveParts(component, clock, at2) {
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const word = (attribute, item, kind) => {
     const point = at2(item.x, item.y), angle = lfoWordAngle(item, at2);
-    return textMark(` class="lfo-pad-word lm-role-value ${kindClass(kind)}" ${attribute}="${item.end}" x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${item.anchor}" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, item.text);
+    return textMark(` class="lfo-pad-word lm-role-value ${kindClass(kind)}" ${attribute}="${item.end}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${item.anchor}" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, item.text);
   };
   const words = lfoPadReadouts(component).map((item) => word("data-lfo-readout", item, "component")).join("");
   return { curve: lfoWaveCurve(lfoWaveDrawn(component), clock, at2), words };
@@ -14838,20 +14937,20 @@ function lfoWaveDrawn(component) {
   return { points: () => lfoWaveGeometry(component).points, glow: (phase) => lfoPadGlow(component, phase), key: Object.values(lfoPadValues(component)).join(",") };
 }
 function lfoWaveCurve(drawn, clock, at2) {
-  const glow = lfoWaveGlow(drawn.glow(clock?.phase)), fixed2 = (value) => Number(value).toFixed(2);
+  const glow = lfoWaveGlow(drawn.glow(clock?.phase)), fixed3 = (value) => Number(value).toFixed(2);
   const points = drawn.points().map((point) => {
     const p = at2(point.x, point.y);
-    return `${fixed2(p.x)},${fixed2(p.y)}`;
+    return `${fixed3(p.x)},${fixed3(p.y)}`;
   }).join(" ");
   const halo = `<polyline class="lfo-pad-halo lm-role-glyph3" data-lfo-halo="" points="${points}" opacity="${glow.halo}"></polyline>`;
   return `${halo}<polyline class="lfo-pad-curve lm-role-glyph3" data-lfo-curve="" points="${points}" opacity="${glow.curve}"></polyline>`;
 }
 function randomPadDrawing({ component, map, polygon, steps, options, dot: dot2 }) {
-  const pad2 = normalizeRandomPad(component.randomPad), shape = randomPadGeometry(component), fixed2 = (value) => Number(value).toFixed(2);
+  const pad2 = normalizeRandomPad(component.randomPad), shape = randomPadGeometry(component), fixed3 = (value) => Number(value).toFixed(2);
   const line = (points) => polygon(points.slice(1).flatMap((point, index) => sampledRun([points[index], point], map, steps).slice(index ? 1 : 0)));
   const word = (item, tier, attribute = "") => {
     const point = map(item.x, item.y), angle = lfoWordAngle(item, map);
-    return textMark(` class="random-pad-word lm-role-${tier} ${kindClass("component")}"${attribute} x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${item.anchor}" dominant-baseline="central" transform="rotate(${fixed2(angle)} ${fixed2(point.x)} ${fixed2(point.y)})"`, esc(item.text));
+    return textMark(` class="random-pad-word lm-role-${tier} ${kindClass("component")}"${attribute} x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${item.anchor}" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, esc(item.text));
   };
   const marks = tierMarks()("divider", `<polyline class="lm-role-divider random-pad-band" points="${line(shape.band)}"></polyline>`);
   marks("glyph1", [shape.step, ...shape.edges].map((points) => `<polyline class="display-stroke lm-role-glyph1 random-pad-line" points="${line(points)}"></polyline>`).join(""));
@@ -14878,11 +14977,11 @@ function placeRandomTrace(group, component, clock, at2) {
 }
 function duckPadDrawing({ component, map, polygon, steps, options, sizes, dot: dot2 }) {
   const pad2 = normalizeDuckPad(component.duckPad), shape = duckPadGeometry(component), line = (points) => polygon(points.map((point) => map(point.x, point.y)));
-  const fixed2 = (value) => Number(value).toFixed(2);
+  const fixed3 = (value) => Number(value).toFixed(2);
   const marks = tierMarks()("glyph1", `<polyline class="display-stroke lm-role-glyph1 duck-pad-dip" points="${line(shape.dip.points)}"></polyline>`);
   marks("value", shape.words.map((word) => {
     const point = map(word.x, word.y);
-    return textMark(` class="duck-pad-word lm-role-value ${kindClass("component")}" data-duck-word="${word.axis}" x="${fixed2(point.x)}" y="${fixed2(point.y)}" text-anchor="${word.anchor}" dominant-baseline="central"`, esc(`${word.text} ${padNumberText(component, word.axis)}`));
+    return textMark(` class="duck-pad-word lm-role-value ${kindClass("component")}" data-duck-word="${word.axis}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="${word.anchor}" dominant-baseline="central"`, esc(`${word.text} ${padNumberText(component, word.axis)}`));
   }).join(""));
   for (const slider2 of shape.sliders) {
     marks("guide", `<polyline class="lm-role-guide" data-duck-slider="${slider2.region}" points="${line(slider2.track)}"></polyline>`);
@@ -14926,9 +15025,9 @@ function keyTrackingDrawing({ component, map, polygon, steps, options, dot: dot2
   return { marks, live: `<g class="key-tracking-hover"${held}>${hover}${dots}</g>` };
 }
 function duckMotionMarkup(component, clock, at2, radius) {
-  const motion2 = duckPadMotion(component, clock), fixed2 = (value) => Number(value).toFixed(2);
+  const motion2 = duckPadMotion(component, clock), fixed3 = (value) => Number(value).toFixed(2);
   const ball = at2(motion2.ball?.x ?? 0, motion2.ball?.y ?? 0);
-  return `<circle class="duck-pad-ball lm-role-glyph3 lm-solid" data-duck-ball=""${motion2.ball ? "" : ' data-off=""'} cx="${fixed2(ball.x)}" cy="${fixed2(ball.y)}" r="${fixed2(radius)}"></circle>`;
+  return `<circle class="duck-pad-ball lm-role-glyph3 lm-solid" data-duck-ball=""${motion2.ball ? "" : ' data-off=""'} cx="${fixed3(ball.x)}" cy="${fixed3(ball.y)}" r="${fixed3(radius)}"></circle>`;
 }
 function placeDuckMotion(group, component, clock, at2) {
   const motion2 = duckPadMotion(component, clock), ball = group.querySelector("[data-duck-ball]");
@@ -14941,13 +15040,13 @@ function placeDuckMotion(group, component, clock, at2) {
 }
 var adsrPadClock = (component, options = {}) => (options.adsrPadClocks || ADSR_PAD_CLOCKS).get(component.id) || createAdsrPadClock();
 function adsrMotionMarkup(component, clock, at2, radius = roleSizes(REFERENCE_UNIT).markRadius) {
-  const motion2 = adsrPadMotion(component, clock), fixed2 = (value) => Number(value).toFixed(2);
+  const motion2 = adsrPadMotion(component, clock), fixed3 = (value) => Number(value).toFixed(2);
   const sustain = motion2.sustain.map((point) => {
     const p = at2(point.x, point.y);
-    return `${fixed2(p.x)},${fixed2(p.y)}`;
+    return `${fixed3(p.x)},${fixed3(p.y)}`;
   }).join(" ");
   const ball = motion2.ball ? at2(motion2.ball.x, motion2.ball.y) : at2(motion2.sustain[0].x, motion2.sustain[0].y);
-  return `<polyline class="display-stroke lm-role-glyph3 adsr-pad-sustain" data-adsr-sustain=""${motion2.sustainLit ? ' data-lit=""' : ""} points="${sustain}"></polyline>` + `<circle class="adsr-pad-ball lm-role-glyph3 lm-solid" data-adsr-ball=""${motion2.ball ? "" : ' data-off=""'} cx="${fixed2(ball.x)}" cy="${fixed2(ball.y)}" r="${fixed2(radius)}"></circle>`;
+  return `<polyline class="display-stroke lm-role-glyph3 adsr-pad-sustain" data-adsr-sustain=""${motion2.sustainLit ? ' data-lit=""' : ""} points="${sustain}"></polyline>` + `<circle class="adsr-pad-ball lm-role-glyph3 lm-solid" data-adsr-ball=""${motion2.ball ? "" : ' data-off=""'} cx="${fixed3(ball.x)}" cy="${fixed3(ball.y)}" r="${fixed3(radius)}"></circle>`;
 }
 function placeAdsrMotion(group, component, clock, at2) {
   const motion2 = adsrPadMotion(component, clock), sustain = group.querySelector("[data-adsr-sustain]"), ball = group.querySelector("[data-adsr-ball]");
@@ -15211,12 +15310,17 @@ function renderUnveilRings(sheet, options) {
   const opened = new Set(options.unveiledCells || []);
   if (!opened.size || !options.interactive || options.editor)
     return "";
+  const rings = sheet.cells.filter((cell) => opened.has(cell.id)).map((cell) => unveilRingMarks(cell, layout2CellGeometry(sheet, cell), options)).join("");
+  return rings ? `<g class="layout2-unveil-rings" aria-hidden="true">${rings}</g>` : "";
+}
+function unveilRingMarks(cell, geometry, options) {
   const delay = +Math.max(0, Number(options.unveilElapsed) || 0).toFixed(3);
-  const rings = sheet.cells.filter((cell) => opened.has(cell.id)).flatMap((cell) => {
-    const geometry = layout2CellGeometry(sheet, cell);
-    return geometry ? cell.components.map((component) => `<g class="layout2-unveil" data-unveil-cell="${esc(cell.id)}" style="${componentStyle(component, options, geometry, cell)}"><polygon class="layout2-unveil-ring lm-role-highlight" points="${componentOutline(component, geometry).map((point) => `${+point.x.toFixed(2)},${+point.y.toFixed(2)}`).join(" ")}" style="animation-duration:${UNVEIL_RING_SECONDS}s;animation-delay:-${delay}s"></polygon></g>`) : [];
-  });
-  return rings.length ? `<g class="layout2-unveil-rings" aria-hidden="true">${rings.join("")}</g>` : "";
+  return geometry ? cell.components.map((component) => `<g class="layout2-unveil" data-unveil-cell="${esc(cell.id)}" style="${componentStyle(component, options, geometry, cell)}"><polygon class="layout2-unveil-ring lm-role-highlight" points="${componentOutline(component, geometry).map((point) => `${+point.x.toFixed(2)},${+point.y.toFixed(2)}`).join(" ")}" style="animation-duration:${UNVEIL_RING_SECONDS}s;animation-delay:-${delay}s"></polygon></g>`).join("") : "";
+}
+function renderAreaUnveilRing(cell, options) {
+  if (!(options.unveiledCells || []).includes(cell.id) || !options.interactive || options.editor)
+    return "";
+  return `<g class="layout2-unveil-rings" aria-hidden="true">${unveilRingMarks(cell, cell.geometry, options)}</g>`;
 }
 function renderFontFaces(project3, options) {
   return fontFaces(project3, renderOptions(options).resolveUrl);
@@ -16527,10 +16631,10 @@ var PATTERN_NUMBER = 0.22;
 var PATTERN_ROTATE = 0.3;
 function kfoPatternLayout(rect, rotateSide = null) {
   const r = { x: num(rect?.x), y: num(rect?.y), width: Math.max(0, num(rect?.width)), height: Math.max(0, num(rect?.height)) };
-  const fixed2 = Number.isFinite(rotateSide) && rotateSide > 0 ? Math.min(rotateSide, r.width * 0.5) : null;
+  const fixed3 = Number.isFinite(rotateSide) && rotateSide > 0 ? Math.min(rotateSide, r.width * 0.5) : null;
   const down2 = r.height / (3 + 2 * PATTERN_GAP);
-  const side = Math.max(0.001, fixed2 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down2) : Math.min((r.width - fixed2) / (1 + PATTERN_GAP), down2));
-  const gap = side * PATTERN_GAP, pad2 = side * PATTERN_PAD, corner = side * PATTERN_NUMBER, turn = fixed2 === null ? side * PATTERN_ROTATE : fixed2, wide = side + gap + turn, tall = 3 * side + 2 * gap;
+  const side = Math.max(0.001, fixed3 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down2) : Math.min((r.width - fixed3) / (1 + PATTERN_GAP), down2));
+  const gap = side * PATTERN_GAP, pad2 = side * PATTERN_PAD, corner = side * PATTERN_NUMBER, turn = fixed3 === null ? side * PATTERN_ROTATE : fixed3, wide = side + gap + turn, tall = 3 * side + 2 * gap;
   const x = r.x + (r.width - wide) / 2, y0 = r.y + (r.height - tall) / 2;
   const cards = [0, 1, 2].map((index) => {
     const y = y0 + index * (side + gap);
@@ -17140,7 +17244,7 @@ function helpCardModel({ actions = [], keymap = {}, rules = {}, inputName = Stri
 }
 function wrapWords(words, fits) {
   const lines = [];
-  for (const word of String(words ?? "").split(/\s+/).filter(Boolean)) {
+  for (const word of String(words ?? "").split(/\s+/).filter(Boolean).flatMap((item) => wordPieces(item, fits))) {
     const last = lines.length - 1;
     if (last >= 0 && (lines[last] + " " + word).length <= fits)
       lines[last] += ` ${word}`;
@@ -17148,6 +17252,24 @@ function wrapWords(words, fits) {
       lines.push(word);
   }
   return lines;
+}
+function wordPieces(word, fits) {
+  const pieces = [];
+  let rest = word, lead = "";
+  while (lead.length + rest.length > fits) {
+    const room = fits - lead.length, head = rest.slice(0, room), at2 = Math.max(head.lastIndexOf("-"), head.lastIndexOf("/"));
+    if (at2 > 0) {
+      pieces.push(lead + rest.slice(0, at2 + 1));
+      rest = rest.slice(at2 + 1);
+      lead = "";
+      continue;
+    }
+    const hyphen = fits >= 3, cut = hyphen ? room - 1 : room;
+    pieces.push(lead + rest.slice(0, cut) + (hyphen ? "-" : ""));
+    rest = rest.slice(cut);
+    lead = hyphen ? "-" : "";
+  }
+  return rest ? [...pieces, lead + rest] : pieces;
 }
 var helpControlRows = (model) => list(model?.groups).reduce((sum, group) => sum + HELP_ROWS.heading + group.rows.length * HELP_ROWS.action, 0);
 function helpCardSize(model, sheet, { labelSize = 14, scale = 1 } = {}) {
@@ -18240,7 +18362,7 @@ var modBandPortCells = (layout) => bandCells(layout, true);
 function sourcePort(column, slot, strip = null) {
   const h = strip ? Math.max(0.001, num(strip.height)) : slot.height * MOD_PORT_STRIP, y = strip ? num(strip.y) : slot.y, pad2 = h * 0.12;
   const x = num(column?.x) + pad2, width = Math.max(0.001, num(column?.width) - 2 * pad2);
-  const fixed2 = h * (MOD_PORT_LABEL + MOD_PORT_TEXT + 3 * MOD_PORT_GAP + 0.12 + MOD_PORT_REMOVE + 0.6), k = clamp((width - h * MOD_PORT_MIN_SLIDER) / fixed2, 0, 1);
+  const fixed3 = h * (MOD_PORT_LABEL + MOD_PORT_TEXT + 3 * MOD_PORT_GAP + 0.12 + MOD_PORT_REMOVE + 0.6), k = clamp((width - h * MOD_PORT_MIN_SLIDER) / fixed3, 0, 1);
   const gap = h * MOD_PORT_GAP * k, r = h * 0.3 * k, text2 = h * MOD_PORT_TEXT * k, side = h * MOD_PORT_REMOVE * k;
   const node = { x: round7(x + width - r), y: round7(y + h / 2), r: round7(r) };
   const remove = box2(node.x - r - gap - side, y + (h - side) / 2, side, side), readout = box2(remove.x - gap - text2, y + h * 0.2, text2, h * 0.6);
@@ -18248,9 +18370,9 @@ function sourcePort(column, slot, strip = null) {
   const name = box2(x, label.y, Math.max(0.001, remove.x - gap - x), label.height);
   return { box: box2(num(column?.x), y, Math.max(0.001, num(column?.width)), h), label, name, slider: box2(from, y + h * 0.3, Math.max(0.001, readout.x - h * 0.12 * k - from), h * 0.4), readout, remove, node, slot: box2(slot.x, slot.y, slot.width, slot.height) };
 }
-function modSurfaceModel({ params = [], sources = [], store, selected = null, picking = null, page = null, presets = false, solo = true, more = true, sourcePages = [], edgeLabels = true } = {}) {
+function modSurfaceModel({ params = [], sources = [], store, selected = null, picking = null, page = null, presets = false, solo = true, more = true, sourcePages = [], edgeLabels = true, backgroundAnimation = false, displayAnimation = true, gradientFollow = true } = {}) {
   if (presets)
-    return { params: [], sources: [], cables: [], selected: null, picking: null, page: null, pages: [], edgeLabels: edgeLabels !== false };
+    return { params: [], sources: [], cables: [], selected: null, picking: null, page: null, pages: [], edgeLabels: edgeLabels !== false, backgroundAnimation: backgroundAnimation === true, displayAnimation: displayAnimation !== false, gradientFollow: gradientFollow !== false };
   const pageIds = list(sourcePages).map((item) => item.id), ids = modPageButtons(pageIds), open = (id) => (id !== MOD_SOLO_PAGE || solo) && (id !== MOD_MORE_PAGE || more);
   const shown = ids.includes(page) && open(page) ? page : pageIds[0] || (solo ? MOD_SOLO_PAGE : null);
   const kinds = new Map(list(sources).map((source) => [source.id, source.kind])), pageOf = new Map(list(sources).map((source) => [source.id, source.page]));
@@ -18291,14 +18413,51 @@ function cablePath(from, to, curve = MOD_DESIGN_DEFAULTS.cableCurve) {
   const length = Math.hypot(to.x - from.x, to.y - from.y), drop2 = clamp(num(curve), 0, 1) * length;
   return `M${round7(from.x)} ${round7(from.y)}Q${round7((from.x + to.x) / 2)} ${round7((from.y + to.y) / 2 + drop2)} ${round7(to.x)} ${round7(to.y)}`;
 }
-var MOD_EDGE_LABELS_LABEL = "Edge Labels";
-function modLabelsBox(bounds3, exit, { bottom, margin, gap, left }) {
-  const { width: w, height: h } = exit, y = bounds3.y + bounds3.height + margin;
-  if (y + h <= bottom - margin)
-    return box2(bounds3.x + (bounds3.width - w) / 2, y, w, h);
-  return box2(Math.max(left, exit.x - gap - w), exit.y, w, h);
+var MOD_SWITCH_WORDS = Object.freeze({ edgeLabels: "Edge Labels", backgroundAnimation: "Background Animations", displayAnimation: "Display Animations", gradientFollow: "Gradient Follow", on: "On", off: "Off" });
+var MOD_SWITCHES = Object.freeze([
+  { id: "edgeLabels", control: "mod-edge-labels" },
+  { id: "backgroundAnimation", control: "mod-background-animation" },
+  { id: "displayAnimation", control: "mod-display-animation" },
+  { id: "gradientFollow", control: "mod-gradient-follow" }
+]);
+function modSwitchParts(x, y, h, words, textSize) {
+  const char = num(textSize, 12) * TEXT_CHAR_WIDTH, pad2 = h * 0.2, gap = h * 0.2, pillWidth = h, pillHeight = h * 0.5;
+  const wordsWidth = words.length * char, stateWidth = Math.max(MOD_SWITCH_WORDS.on.length, MOD_SWITCH_WORDS.off.length) * char;
+  const width = pad2 + wordsWidth + gap + pillWidth + gap + stateWidth + pad2, mid = y + h / 2;
+  const pill = box2(x + pad2 + wordsWidth + gap, mid - pillHeight / 2, pillWidth, pillHeight), r = pillHeight * 0.35;
+  return {
+    box: box2(x, y, width, h),
+    words: box2(x + pad2, y, wordsWidth, h),
+    pill,
+    knob: { off: { x: round7(pill.x + pillHeight / 2), y: round7(mid) }, on: { x: round7(pill.x + pillWidth - pillHeight / 2), y: round7(mid) }, r: round7(r) },
+    state: box2(pill.x + pillWidth + gap, y, stateWidth, h)
+  };
 }
-function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], frame = null, presets = false, labels = false, page: shown = null, pages = [], radius = 0, textSize = 12 } = {}) {
+function modSwitchRows(ids, { x = 0, y = 0, width, h, gap, textSize }) {
+  const shown = MOD_SWITCHES.filter((item) => list(ids).includes(item.id));
+  if (!shown.length)
+    return { switches: [], height: 0 };
+  const items = shown.map((item) => ({ item, width: modSwitchParts(0, 0, h, MOD_SWITCH_WORDS[item.id], textSize).box.width }));
+  const rows = [];
+  for (const entry of items) {
+    const row = rows.at(-1), used = row ? row.reduce((sum, item) => sum + item.width + gap, 0) : 0;
+    if (row && used + entry.width <= width)
+      row.push(entry);
+    else
+      rows.push([entry]);
+  }
+  const switches = rows.flatMap((row, index) => {
+    const total = row.reduce((sum, item) => sum + item.width, 0) + gap * (row.length - 1);
+    let left = x + (width - total) / 2;
+    return row.map(({ item, width: w }) => {
+      const parts = modSwitchParts(left, y + index * (h + gap), h, MOD_SWITCH_WORDS[item.id], textSize);
+      left += w + gap;
+      return { ...item, ...parts };
+    });
+  });
+  return { switches, height: round7(rows.length * h + (rows.length - 1) * gap) };
+}
+function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], frame = null, presets = false, page: shown = null, pages = [], radius = 0, textSize = 12 } = {}) {
   const points = list(outline), xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   const bounds3 = points.length ? { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) } : { x: 0, y: 0, width: 0, height: 0 };
   const band2 = componentBand(bounds3, sheet), bands = modBandRects(sheet, band2), order = modBandOrder(band2), unit = modSurfaceUnit(sheet);
@@ -18319,11 +18478,10 @@ function modSurfaceLayout({ sheet, outline = [], paramCount = 0, ports = [], fra
   const plan = presets ? null : modBandPlan(clear, componentRect, { count, button: metrics.height, size, margin: bandMargin, pages: pageIds, textSize });
   const params = presets ? presetSpans(modParamLayout(0, around, { x: 0, y: 0, width: sheetWidth, height: pageHeight }, { reserve: inArea ? 0 : metrics.strip, size }), bounds3, sheetWidth, pageHeight, { reserve: inArea ? 0 : metrics.strip, size }) : ownPage(shown) ? { ...plan.params, rows: [], zones: [], ...noted ? { note: null } : {} } : noted ? { ...plan.params, rows: [], zones: [], note: plan.params.rows[0]?.box || null } : plan.params;
   const row = presets ? { pages: [], exit: box2(rowSpan.x + rowSpan.width - exitWidth, rowY, exitWidth, buttonHeight) } : { pages: plan.pages, exit: plan.exit };
-  const labelsBox = presets && labels ? modLabelsBox(bounds3, row.exit, { bottom: inArea ? pageHeight : rowY - rowMargin, margin: bandMargin, gap: rowMargin, left: rowSpan.x }) : null;
   const veil = modPickVeil(componentRect, window2);
   const page = { width: sheetWidth, height: pageHeight }, covered = frame ? { x: num(frame.x), y: num(frame.y), width: num(frame.width, page.width), height: num(frame.height, page.height) } : { x: 0, y: 0, ...page };
   const places = shown === MOD_MORE_PAGE && plan ? auxPlaces(aux, { margin: bandMargin, reserve: inArea ? 0 : metrics.strip }) : null;
-  return { sheet: page, frame: covered, outline: points, bounds: bounds3, bands, band: band2, order, unit, window: window2, cutout: modCutoutPath(sheet, window2, covered), params, exit: row.exit, labels: labelsBox, pages: row.pages, rowMargin: round7(rowMargin), ports: portOf, veil, soloRect: modSoloColumn(bounds3, page), more: places, info: places, infoMargin: round7(bandMargin) };
+  return { sheet: page, frame: covered, outline: points, bounds: bounds3, bands, band: band2, order, unit, window: window2, cutout: modCutoutPath(sheet, window2, covered), params, exit: row.exit, switches: [], pages: row.pages, rowMargin: round7(rowMargin), ports: portOf, veil, soloRect: modSoloColumn(bounds3, page), more: places, info: places, infoMargin: round7(bandMargin) };
 }
 function auxPlaces(bands, { margin, reserve = 0 }) {
   return list(bands).map((band2) => box2(band2.x + margin, band2.y + margin, band2.width - 2 * margin, band2.height - 2 * margin - num(reserve)));
@@ -18502,15 +18660,15 @@ function modSurfaceControls(model, layout) {
   pages();
   if (layout.exit)
     press("mod-exit", "mod-exit", layout.exit);
-  if (layout.labels)
-    press("mod-edge-labels", "mod-edge-labels", layout.labels);
+  for (const item of list(layout.switches))
+    press(item.control, item.control, item.box, { switch: item.id });
   return out;
 }
 var modSurfaceZones = (layout, picking = null) => {
   const sourcePages = list(layout.pages).filter((page) => !ownPage(page.id)).map((page) => page.box).filter(Boolean);
   if (picking)
     return [layout.veil.box, ...Object.values(layout.ports).map((port) => port.slot), ...sourcePages];
-  const buttons = [...list(layout.pages).map((page) => page.box), layout.exit, layout.labels].filter(Boolean);
+  const buttons = [...list(layout.pages).map((page) => page.box), layout.exit, ...list(layout.switches).map((item) => item.box)].filter(Boolean);
   return [...layout.params.zones, ...buttons, ...Object.values(layout.ports).map((port) => port.box)];
 };
 var MOD_EXIT_LABEL = "EXIT";
@@ -18596,7 +18754,13 @@ function renderModSurfaceSvg(model, layout, options = {}) {
   const veil = picking ? `<g class="mod-pick-veil"><rect class="lm-role-surface" x="${layout.veil.box.x}" y="${layout.veil.box.y}" width="${layout.veil.box.width}" height="${layout.veil.box.height}"/>${lines(MOD_PICK_LINES, layout.veil.words, "paramLabel")}${say(count, layout.veil.count, "readout", { anchor: "middle", attributes: "data-mod-pick-count" })}${framed2(controls.get("pick-done"), MOD_PICK_DONE)}</g>` : "";
   const exit = controls.get("mod-exit"), exitWords = options.noParams ? MOD_PRESETS_EXIT_LABEL : MOD_EXIT_LABEL;
   const exitMark = exit ? `<g class="mod-control mod-button mod-exit" ${attributes(exit)} role="button" aria-label="${escOrBlank(exitWords)}">${hit(exit.box)}<rect class="lm-role-recording" x="${exit.box.x}" y="${exit.box.y}" width="${exit.box.width}" height="${exit.box.height}" ${roundCorners(options.radius, exit.box)}${look.paint("frames")}/>${say(exitWords, inset(exit.box), "buttonText", { anchor: "middle", tier: "recording" })}</g>` : "";
-  const labelsMark = button(controls.get("mod-edge-labels"), MOD_EDGE_LABELS_LABEL, model?.edgeLabels !== false);
+  const switchMarks = list(layout.switches).map((item) => {
+    const control = controls.get(item.control), on = model?.[item.id] === true, words = MOD_SWITCH_WORDS[item.id], p = item.pill, knob = on ? item.knob.on : item.knob.off;
+    if (!control)
+      return "";
+    const pill = `<rect class="lm-role-press${on ? " lm-on" : ""}" x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="${round7(p.height / 2)}"/><rect class="lm-role-divider" x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" rx="${round7(p.height / 2)}"${look.paint("frames")}/>`;
+    return `<g class="mod-control mod-button mod-switch${on ? " lit" : ""}" ${attributes(control)} role="switch" aria-checked="${on}" aria-label="${escOrBlank(words)}">${hit(control.box)}${frame(control.box)}${say(words, item.words, "buttonText")}${pill}<circle class="lm-role-indicator" cx="${knob.x}" cy="${knob.y}" r="${item.knob.r}"/>${say(on ? MOD_SWITCH_WORDS.on : MOD_SWITCH_WORDS.off, item.state, "buttonText")}</g>`;
+  }).join("");
   const title = options.soloTitle?.box && !picking ? `<g class="mod-solo-title" aria-hidden="true">${say(MOD_SOLO_TITLE, options.soloTitle.box, "paramLabel", { anchor: "middle", kind: "paragraph" })}</g>` : "";
   const pageTitle = options.pageTitle?.box && options.pageTitle.words && !picking ? `<g class="mod-page-title" aria-hidden="true">${say(options.pageTitle.words, options.pageTitle.box, "paramLabel", { anchor: "middle", kind: "paragraph" })}</g>` : "";
   const pageMarks = list(model?.pages).map((page) => {
@@ -18609,7 +18773,7 @@ function renderModSurfaceSvg(model, layout, options = {}) {
     const button2 = modPageButtonMarks(b, { words, current: page.current }, { look, styles, radius: options.radius });
     return `<g class="mod-control mod-button mod-page${page.current ? " current" : ""}" ${attributes(control)} data-mod-page="${escOrBlank(page.id)}" role="button" aria-pressed="${page.current}" aria-label="${escOrBlank(words)}">${hit(b)}${button2.press}${button2.frame}${button2.text}</g>`;
   }).join("");
-  return `<svg class="mod-card mod-surface" id="layout2-mod-surface" viewBox="0 0 ${round7(width)} ${round7(height)}" width="${round7(width)}" height="${round7(height)}">${roleRoot(options, unit)}${recordingRing}${options.noParams ? "" : params + note}${veil}${options.noParams ? "" : pickedRow}${title}${pageTitle}${ports}<g class="mod-cables">${cables}</g>${pageMarks}${exitMark}${labelsMark}</g></svg>`;
+  return `<svg class="mod-card mod-surface" id="layout2-mod-surface" viewBox="0 0 ${round7(width)} ${round7(height)}" width="${round7(width)}" height="${round7(height)}">${roleRoot(options, unit)}${recordingRing}${options.noParams ? "" : params + note}${veil}${options.noParams ? "" : pickedRow}${title}${pageTitle}${ports}<g class="mod-cables">${cables}</g>${pageMarks}${exitMark}${switchMarks}</g></svg>`;
 }
 function renderModKfoVeilSvg(veils, options = {}) {
   const look = modLook(normalizeModDesign(options.design)), w = look.words("paramLabel"), unit = num(options.unit, REFERENCE_UNIT);
@@ -18665,6 +18829,244 @@ function modPageButtonMarks(b, { words, current = false } = {}, { look, styles =
 }
 var inset = (b) => box2(b.x + b.height * 0.15, b.y, Math.max(0.001, b.width - b.height * 0.3), b.height);
 var roundCorners = (radius, b) => `rx="${round7(Math.max(0, Math.min(num(radius, 0), b.width / 2, b.height / 2)))}"`;
+
+// library/ui/tutorial.js
+var round8 = (value) => Math.round(value * 100) / 100;
+var box3 = (x, y, width, height) => ({ x: round8(x), y: round8(y), width: round8(Math.max(0.001, width)), height: round8(Math.max(0.001, height)) });
+var centre6 = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+var text2 = (value) => typeof value === "string" ? value : "";
+var TUTORIAL_WINDOW_WIDTH = 0.6;
+var AREA_COMPONENT_IDS = PAGE_AREA_SIDES.map(pageAreaComponentId);
+var TUTORIAL_WORDS = Object.freeze({ back: "Back", next: "Next" });
+function tutorialWindow(bounds3, sheet, rowTop, radius = 0) {
+  if (!bounds3)
+    return null;
+  const width = num(sheet?.width, 900), m = num(sheetLabelBand(sheet), 0), top = m, bottom = Math.max(top, num(rowTop) - m);
+  const r = width * TUTORIAL_WINDOW_WIDTH / 2, ry = Math.max(0.001, (bottom - top) / 2), across3 = num(bounds3.x) + num(bounds3.width) / 2;
+  const x = width >= 2 * (r + m) ? clamp(across3, m + r, width - m - r) : width / 2;
+  return { x: round8(x), y: round8((top + bottom) / 2), r: round8(r), ry: round8(ry), radius: round8(clamp(num(radius), 0, Math.min(r, ry))) };
+}
+function tutorialColumn(window2, sheet, margin, rowTop) {
+  const width = num(sheet?.width, 900), m = num(margin, 0), y = m, h = Math.max(0.001, num(rowTop) - 2 * m);
+  if (!window2) {
+    const w = width * TUTORIAL_WINDOW_WIDTH;
+    return box3((width - w) / 2, y, w, h);
+  }
+  const left = window2.x - window2.r - 2 * m, right = width - (window2.x + window2.r) - 2 * m;
+  return left > right ? box3(m, y, left, h) : box3(window2.x + window2.r + m, y, right, h);
+}
+function tutorialButtons(area, sheet, margin, row) {
+  const across3 = [buttonWidth("page"), buttonWidth("page"), buttonWidth("exit")], span2 = across3.reduce((sum, w) => sum + w, 0) + 2 * BUTTON_GAP3;
+  const down2 = area && (area.side === "left" || area.side === "right");
+  const room = area || { x: 0, y: num(sheet?.height, 520) - margin - row, width: num(sheet?.width, 900), height: row };
+  const h = down2 ? Math.min(row, room.width / buttonWidth("page"), room.height / (3 + 2 * BUTTON_GAP3)) : Math.min(row, room.height, room.width / span2);
+  const [back, next, exit] = across3.map((w) => w * h);
+  if (down2) {
+    const x = room.x + room.width / 2, top = room.y + (room.height - (3 + 2 * BUTTON_GAP3) * h) / 2, at2 = (i, w) => box3(x - w / 2, top + i * (1 + BUTTON_GAP3) * h, w, h);
+    return { back: at2(0, back), next: at2(1, next), exit: at2(2, exit) };
+  }
+  const left = room.x + (room.width - span2 * h) / 2, y = room.y + (room.height - h) / 2, gap = BUTTON_GAP3 * h;
+  return { back: box3(left, y, back, h), next: box3(left + back + gap, y, next, h), exit: box3(left + back + next + 2 * gap, y, exit, h) };
+}
+function tutorialAreaLayout(area, sheet, margin, row, radius) {
+  const width = num(sheet?.width, 900), height = num(sheet?.height, 520), m = num(sheetLabelBand(sheet), 0), side = area.side;
+  const grown = side === "top" ? box3(area.x, area.y, area.width, area.height + m) : side === "bottom" ? box3(area.x, area.y - m, area.width, area.height + m) : side === "left" ? box3(area.x, area.y, area.width + m, area.height) : box3(area.x - m, area.y, area.width + m, area.height);
+  const r = grown.width / 2, ry = grown.height / 2;
+  const window2 = { x: round8(grown.x + r), y: round8(grown.y + ry), r: round8(r), ry: round8(ry), radius: round8(clamp(num(radius), 0, Math.min(r, ry))) };
+  if (side === "left" || side === "right") {
+    const column2 = tutorialColumn(window2, sheet, margin, height);
+    const buttons2 = tutorialButtons({ side: "bottom", x: column2.x, y: column2.y + column2.height - row, width: column2.width, height: row }, sheet, margin, row);
+    return { window: window2, column: column2, buttons: buttons2, rect: box3(column2.x, column2.y, column2.width, column2.height - row - margin) };
+  }
+  const textWidth = width * TUTORIAL_WINDOW_WIDTH, textX = (width - textWidth) / 2;
+  if (side === "bottom") {
+    const rowY2 = grown.y - m - row, buttons2 = tutorialButtons({ side, x: 0, y: rowY2, width, height: row }, sheet, margin, row);
+    const column2 = box3(textX, margin, textWidth, rowY2 - 2 * margin);
+    return { window: window2, column: column2, buttons: buttons2, rect: column2 };
+  }
+  const rowY = grown.y + grown.height + m, buttons = tutorialButtons({ side, x: 0, y: rowY, width, height: row }, sheet, margin, row);
+  const top = rowY + row + margin, column = box3(textX, top, textWidth, height - margin - top);
+  return { window: window2, column, buttons, rect: column };
+}
+function tutorialLayout({ sheet, steps = [], index = 0, bounds: bounds3 = null, buttonArea = null, targetArea = null, styles = [], labelSize = 14, radius = 0, textPage = 0 } = {}) {
+  const { margin, height: row } = modRowMetrics(sheet), count = list(steps).length, step = list(steps)[index] || null;
+  let window2, column, buttons, rect2;
+  if (targetArea)
+    ({ window: window2, column, buttons, rect: rect2 } = tutorialAreaLayout(targetArea, sheet, margin, row, radius));
+  else {
+    buttons = tutorialButtons(buttonArea, sheet, margin, row);
+    const rowTop = buttonArea ? num(sheet?.height, 520) : buttons.back.y;
+    window2 = tutorialWindow(bounds3, sheet, rowTop, radius);
+    column = tutorialColumn(window2, sheet, margin, rowTop);
+    rect2 = column;
+  }
+  const size = infoCardSize(rect2, { labelSize, scale: 1, styles });
+  const paragraphs = text2(step?.text).replace(/\r\n?/g, `
+`).split(`
+`).map((line) => line.trim()).filter(Boolean);
+  const model = infoCardModel({ componentId: "tutorial", instanceId: step?.id ?? null, name: `${index + 1} / ${count}`, paragraphs, page: textPage }, size);
+  const layout = infoCardLayout(model, rect2, size);
+  const press = (id, control, b, extra = {}) => ({ id, control, action: "press", box: b, point: centre6(b), ...extra });
+  const pages = infoCardControls(model, layout).map((control) => ({ ...control, control: "tut-page" }));
+  const controls = [
+    ...pages,
+    ...index > 0 ? [press("tut-back", "tut-back", buttons.back)] : [],
+    ...index < count - 1 ? [press("tut-next", "tut-next", buttons.next)] : [],
+    press("tut-exit", "tut-exit", buttons.exit)
+  ];
+  return { window: window2, column, card: { size, model, layout }, buttons, controls, zones: [rect2, buttons.back, buttons.next, buttons.exit] };
+}
+function renderTutorialSvg(drawn, options = {}) {
+  const design = normalizeModDesign(options.design), styles = options.labelStyles || [], look = modLook(design), unit = num(options.unit, REFERENCE_UNIT);
+  const controls = new Map(drawn.controls.map((control) => [control.id, control])), at2 = (r) => `style="left:${r.x}px;top:${r.y}px"`;
+  const card = renderInfoCardSvg(drawn.card.model, drawn.card.layout, { ...options, design, unit: drawn.card.size.unit, attributes: at2(drawn.card.layout.rect) });
+  const corners = (b) => `rx="${round8(Math.max(0, Math.min(num(options.radius, 0), b.width / 2, b.height / 2)))}"`;
+  const button = (id, words) => {
+    const b = drawn.buttons[id.slice(4)], control = controls.get(id), w = look.words("buttonText");
+    const frame = `<rect class="${control ? "lm-role-divider" : "lm-role-guide"}" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" ${corners(b)}${look.paint("frames")}/>`;
+    const label = text(words, b, styles, w.kind, { anchor: "middle", tier: control ? w.tier : "guide" });
+    const hit2 = `<rect class="mod-hit" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="transparent"/>`;
+    return control ? `<g class="mod-control mod-button" data-mod-control="${escOrBlank(control.control)}" data-mod-id="${escOrBlank(control.id)}" role="button" aria-label="${escOrBlank(words)}">${hit2}${frame}${label}</g>` : `<g class="tutorial-quiet" aria-disabled="true">${frame}${label}</g>`;
+  };
+  const { back, next } = drawn.buttons, x0 = Math.min(back.x, next.x), y0 = Math.min(back.y, next.y);
+  const span2 = box3(x0, y0, Math.max(back.x + back.width, next.x + next.width) - x0, Math.max(back.y + back.height, next.y + next.height) - y0);
+  const row = `<svg class="mod-card tutorial-buttons" id="layout2-tutorial-buttons" viewBox="${round8(span2.x)} ${round8(span2.y)} ${round8(span2.width)} ${round8(span2.height)}" width="${round8(span2.width)}" height="${round8(span2.height)}" ${at2(span2)}>${roleRoot(options, unit)}${button("tut-back", TUTORIAL_WORDS.back)}${button("tut-next", TUTORIAL_WORDS.next)}</g></svg>`;
+  const exit = renderModKfoExitSvg(drawn.buttons.exit, controls.get("tut-exit"), { ...options, design, unit, body: true, attributes: at2(drawn.buttons.exit) });
+  return card + row + exit;
+}
+
+// library/ui/display-animation.js
+var normalizeDisplayAnimation = (value) => value !== false;
+var displayAnimationOn = (project3) => normalizeDisplayAnimation(project3?.design?.displayAnimation);
+function setDisplayAnimation(project3, on) {
+  if (!project3)
+    return false;
+  const before = displayAnimationOn(project3);
+  project3.design ||= {};
+  project3.design.displayAnimation = on === true;
+  return before !== project3.design.displayAnimation;
+}
+
+// library/ui/edge-labels.js
+var normalizeEdgeLabels = (value) => value !== false;
+var edgeLabelsOn = (project3) => normalizeEdgeLabels(project3?.design?.showEdgeLabels);
+function setEdgeLabels(project3, on) {
+  if (!project3)
+    return false;
+  const before = edgeLabelsOn(project3);
+  project3.design ||= {};
+  project3.design.showEdgeLabels = on === true;
+  return before !== project3.design.showEdgeLabels;
+}
+
+// library/ui/morph.js
+var shown = new WeakMap;
+var parsers = new WeakMap;
+function parserFor(like) {
+  const doc = like.ownerDocument;
+  let byNamespace = parsers.get(doc);
+  if (!byNamespace) {
+    byNamespace = new Map;
+    parsers.set(doc, byNamespace);
+  }
+  const key = `${like.namespaceURI}|${like.localName}`;
+  if (!byNamespace.has(key))
+    byNamespace.set(key, like.namespaceURI ? doc.createElementNS(like.namespaceURI, like.localName) : doc.createElement(like.localName));
+  return byNamespace.get(key);
+}
+function parse(like, markup) {
+  const parser = parserFor(like);
+  parser.innerHTML = markup;
+  const nodes = [...parser.childNodes];
+  parser.replaceChildren();
+  return nodes;
+}
+var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI);
+function morphAttributes(from, to) {
+  let changed = false;
+  for (const name of to.getAttributeNames()) {
+    const value = to.getAttribute(name);
+    if (from.getAttribute(name) === value)
+      continue;
+    from.setAttribute(name, value);
+    changed = true;
+  }
+  for (const name of from.getAttributeNames())
+    if (!to.hasAttribute(name)) {
+      from.removeAttribute(name);
+      changed = true;
+    }
+  return changed;
+}
+function morphNode(from, to, result) {
+  if (from.nodeType !== 1) {
+    if (from.textContent !== to.textContent) {
+      from.textContent = to.textContent;
+      result.changed = true;
+    }
+    return;
+  }
+  if (morphAttributes(from, to))
+    result.changed = true;
+  morphChildren(from, [...to.childNodes], result);
+}
+function morphChildren(parent, nodes, result) {
+  const old = [...parent.childNodes];
+  nodes.forEach((node, index) => {
+    const at2 = old[index];
+    if (!at2) {
+      parent.appendChild(node);
+      result.changed = result.structural = true;
+      return;
+    }
+    if (!sameKind(at2, node)) {
+      at2.replaceWith(node);
+      result.changed = result.structural = true;
+      return;
+    }
+    morphNode(at2, node, result);
+  });
+  for (let index = nodes.length;index < old.length; index++) {
+    old[index].remove();
+    result.changed = result.structural = true;
+  }
+}
+function morph(host, markup) {
+  const result = { changed: false, structural: false };
+  if (!host)
+    return result;
+  if (shown.get(host) === markup)
+    return result;
+  morphChildren(host, parse(host, markup), result);
+  shown.set(host, markup);
+  return result;
+}
+function morphRun(nodes, markup) {
+  const result = { nodes: [], changed: false, structural: false };
+  const run2 = nodes.filter(Boolean), last = run2[run2.length - 1];
+  if (!last?.parentNode)
+    return result;
+  const parent = last.parentNode, siblings = [...parent.childNodes], after = siblings[siblings.indexOf(last) + 1] || null, fresh = parse(parent, markup);
+  fresh.forEach((node, index) => {
+    const at2 = run2[index];
+    if (at2 && sameKind(at2, node)) {
+      morphNode(at2, node, result);
+      result.nodes.push(at2);
+      return;
+    }
+    if (at2)
+      at2.replaceWith(node);
+    else
+      parent.insertBefore(node, after);
+    result.changed = result.structural = true;
+    result.nodes.push(node);
+  });
+  for (let index = fresh.length;index < run2.length; index++) {
+    run2[index].remove();
+    result.changed = result.structural = true;
+  }
+  return result;
+}
 
 // library/runtime/phone-mode.js
 function createPhoneMode({ project: project3 }) {
@@ -18814,23 +19216,95 @@ function createLevels({ project: project3, persist = () => {}, render = () => {}
   return { publish, enter, back, next, openList, closeList, listCard, pressCard, unveiled };
 }
 
+// library/runtime/tutorial.js
+function createTutorial({ project: project3, render = () => {}, slideMs = () => 320 }) {
+  const now = () => globalThis.performance?.now?.() ?? Date.now();
+  const steps = () => list(project3()?.tutorial?.steps);
+  let on = null, host = {};
+  function go(index) {
+    const step = steps()[index];
+    if (!on || !step)
+      return false;
+    on.index = index;
+    on.textPage = 0;
+    on.stepAt = now();
+    const switches = Boolean(step.pageId && host.switchPage && project3().activePageId !== step.pageId);
+    if (switches)
+      host.switchPage(step.pageId);
+    else
+      render();
+    return true;
+  }
+  function start(nextHost = {}, index = 0) {
+    if (!steps().length)
+      return false;
+    host = nextHost;
+    on = { index: 0, textPage: 0, enterAt: now(), leaveAt: 0 };
+    return go(Math.max(0, Math.min(steps().length - 1, index)));
+  }
+  const back = () => on && !on.leaveAt ? go(on.index - 1) : false;
+  const next = () => on && !on.leaveAt ? go(on.index + 1) : false;
+  function exit() {
+    if (!on)
+      return false;
+    if (on.leaveAt)
+      return true;
+    const stamp = on.leaveAt = now();
+    setTimeout(() => {
+      if (on?.leaveAt !== stamp)
+        return;
+      on = null;
+      render();
+    }, 1.5 * slideMs());
+    render();
+    return true;
+  }
+  function press(control) {
+    if (!on || on.leaveAt)
+      return;
+    if (control.control === "tut-back")
+      back();
+    else if (control.control === "tut-next")
+      next();
+    else if (control.control === "tut-exit")
+      exit();
+    else if (control.control === "tut-page") {
+      on.textPage = Math.max(0, Math.min(control.pages - 1, control.page + control.step));
+      render();
+    }
+  }
+  function shown2() {
+    const all = steps(), step = on && all[on.index];
+    if (!step) {
+      on = null;
+      return null;
+    }
+    return { steps: all, index: on.index, step, textPage: on.textPage, enterAt: on.enterAt, leaveAt: on.leaveAt };
+  }
+  function flashed() {
+    const step = on && !on.leaveAt && steps()[on.index], elapsed = step ? (now() - on.stepAt) / 1000 : Infinity;
+    return step?.targets?.length && elapsed < UNVEIL_RING_SECONDS ? { targets: step.targets, elapsed } : null;
+  }
+  return { start, back, next, exit, press, shown: shown2, flashed };
+}
+
 // library/navigation/navigation.js
 var num3 = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 var clamp3 = (value, min, max) => Math.max(min, Math.min(max, value));
 function parseInputAddress(address) {
-  const text2 = String(address || "");
-  let match = text2.match(/^Mouse:([0-4])$/);
+  const text3 = String(address || "");
+  let match = text3.match(/^Mouse:([0-4])$/);
   if (match)
     return { device: "mouse", button: Number(match[1]) };
-  match = text2.match(/^Gamepad:(\d{1,2})$/);
+  match = text3.match(/^Gamepad:(\d{1,2})$/);
   if (match)
     return Number(match[1]) <= 16 ? { device: "gamepad", button: Number(match[1]) } : null;
-  match = text2.match(/^MIDI:(note|cc):(\d{1,3})(?:@(\d{1,2}))?$/);
+  match = text3.match(/^MIDI:(note|cc):(\d{1,3})(?:@(\d{1,2}))?$/);
   if (match) {
     const number = Number(match[2]), channel = match[3] === undefined ? null : Number(match[3]);
     return number <= 127 && (channel === null || channel >= 1 && channel <= 16) ? { device: "midi", type: match[1], number, channel } : null;
   }
-  return /^[A-Z][A-Za-z0-9]+$/.test(text2) ? { device: "keyboard", code: text2 } : null;
+  return /^[A-Z][A-Za-z0-9]+$/.test(text3) ? { device: "keyboard", code: text3 } : null;
 }
 var gamepadInputAddress = (button) => `Gamepad:${Math.round(num3(button))}`;
 function profileKeymap(profile) {
@@ -18903,12 +19377,12 @@ function nextGroupedItem(items, currentId, direction, options = {}) {
   const shapeOf = (item) => item.outline?.length ? item.outline : [{ x: num3(item.x), y: num3(item.y) }];
   const along2 = (point) => sign * (horizontal ? point.x : point.y), across3 = (point) => horizontal ? point.y : point.x;
   const span2 = (points, axis) => [Math.min(...points.map(axis)), Math.max(...points.map(axis))];
-  const shape = shapeOf(current), centre6 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3), [alongLo, alongHi] = span2(shape, along2);
-  const goal = horizontal ? centre6.y : num3(options.goalX, centre6.x), slope = Math.tan(REGION_CONE * Math.PI / 180);
+  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3), [alongLo, alongHi] = span2(shape, along2);
+  const goal = horizontal ? centre7.y : num3(options.goalX, centre7.x), slope = Math.tan(REGION_CONE * Math.PI / 180);
   const groupOf = (item) => item.group ?? item.id;
   const candidates = items.filter((item) => item.id !== current.id).map((item) => {
     const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
-    const ahead = along2(middle2) - along2(centre6), sideways = Math.abs(across3(middle2) - across3(centre6));
+    const ahead = along2(middle2) - along2(centre7), sideways = Math.abs(across3(middle2) - across3(centre7));
     const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
     const linedUp = overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1;
     return { item, points, ahead, wayOn: linedUp >= LINED_UP_WAY || sideways <= ahead * slope, linedUp, offset: Math.abs(across3(middle2) - goal) };
@@ -18957,8 +19431,8 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
   const across3 = (point) => horizontal ? point.y : point.x, along2 = (point) => sign * (horizontal ? point.x : point.y);
   const shapeOf = (item) => item.outline?.length ? item.outline : [{ x: num3(item.x), y: num3(item.y) }];
   const span2 = (points, axis) => [Math.min(...points.map(axis)), Math.max(...points.map(axis))];
-  const shape = shapeOf(current), centre6 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3);
-  const position = horizontal ? centre6.y : num3(options.goalX, centre6.x);
+  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3);
+  const position = horizontal ? centre7.y : num3(options.goalX, centre7.x);
   const offAcross = ([lo, hi]) => Math.max(0, lo - position, position - hi);
   const walls = new Map([...cellById.values()].map((cell2) => [cell2.id, cellWalls(cell2)]));
   const allWalls = [...walls.values()].flat();
@@ -18992,7 +19466,7 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
   const scored = landing.map((item) => {
     const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
     const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
-    return { item, linedUp: overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1, offset: Math.abs(across3(middle2) - position), ahead: along2(middle2) - along2(centre6) };
+    return { item, linedUp: overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1, offset: Math.abs(across3(middle2) - position), ahead: along2(middle2) - along2(centre7) };
   });
   const most = Math.max(...scored.map((entry) => entry.linedUp)), level = scored.filter((entry) => entry.linedUp >= most - LINED_UP_TOLERANCE);
   return level.reduce((best, entry) => entry.offset < best.offset || entry.offset === best.offset && entry.ahead < best.ahead ? entry : best).item;
@@ -19132,6 +19606,73 @@ function routeCanPlay(stages, sourceId, key) {
   return !from || !to || STAGE_IDS.indexOf(from) <= STAGE_IDS.indexOf(to);
 }
 
+// library/runtime/frame.js
+function createFrame({ raf = null } = {}) {
+  const schedule = () => raf || (typeof globalThis.requestAnimationFrame === "function" ? (run3) => globalThis.requestAnimationFrame(run3) : null);
+  let pending = 0, generation = 0;
+  let waiting = new Set;
+  const found = new WeakMap;
+  function watch(root) {
+    const Observer = globalThis.MutationObserver;
+    if (typeof Observer !== "function")
+      return false;
+    try {
+      new Observer(invalidate).observe(root, { childList: true, subtree: true });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function run2(time) {
+    pending = 0;
+    const now = waiting;
+    waiting = new Set;
+    for (const tick of now) {
+      try {
+        tick(time);
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
+  }
+  function request(tick) {
+    const next = schedule();
+    if (!next)
+      return false;
+    waiting.add(tick);
+    if (!pending)
+      pending = next(run2) || 1;
+    return true;
+  }
+  function cancel(tick) {
+    waiting.delete(tick);
+  }
+  function query(root, selector) {
+    if (!root?.querySelectorAll)
+      return [];
+    let bySelector = found.get(root);
+    if (!bySelector) {
+      bySelector = new Map;
+      bySelector.watched = watch(root);
+      found.set(root, bySelector);
+    }
+    if (!bySelector.watched)
+      return [...root.querySelectorAll(selector)];
+    const kept = bySelector.get(selector);
+    if (kept && kept.generation === generation && kept.list.every((element) => element.isConnected !== false))
+      return kept.list;
+    const list4 = [...root.querySelectorAll(selector)];
+    bySelector.set(selector, { generation, list: list4 });
+    return list4;
+  }
+  function invalidate() {
+    generation++;
+  }
+  return { request, cancel, query, invalidate };
+}
+
 // src/shared/kfo-tables.js
 var KFO_PREFIX = "KFO";
 var SOLO_PREFIX = "SOLO";
@@ -19223,7 +19764,7 @@ var now = () => globalThis.performance?.now?.() ?? Date.now();
 var entriesOf = (sheet) => list(sheet?.cells).flatMap((cell) => list(cell.components).map((component) => ({ cell, component })));
 function createMotion(options) {
   const opt = { sound: null, active: () => true, persist: () => {}, ...options };
-  const { runtime } = opt;
+  const { runtime } = opt, loop = opt.frame || createFrame();
   let cards = () => {}, frame = 0, moving = false;
   const sent = new Map;
   const recorderState = (component) => runtime.motionStateFor(component);
@@ -19307,7 +19848,7 @@ function createMotion(options) {
       return;
     const sheet = opt.sheet(), sheetElement = opt.sheetElement(), seconds = time / 1000, entry = opt.project();
     if (!sheet || !entry) {
-      frame = requestAnimationFrame(tick);
+      frame = loop.request(tick) ? 1 : 0;
       return;
     }
     let changedCards = false, driven = false;
@@ -19336,7 +19877,7 @@ function createMotion(options) {
     }
     const watch = (address) => opt.sound?.watch?.(address);
     if (opt.sound?.engine) {
-      const onPage = new Set(entriesOf(sheet).map(({ component }) => component));
+      const onPage = displayAnimationOn(entry) ? new Set(entriesOf(sheet).map(({ component }) => component)) : new Set;
       for (const player of motionPlayers(entry)) {
         const state = runtime.motionRuntime.get(player.component.id) || (watch(`${player.address}.playing`) >= 0.5 ? recorderState(player.component) : null);
         if (state && mirrorPlaying(state, watch(`${player.address}.playing`)))
@@ -19370,12 +19911,12 @@ function createMotion(options) {
     if (moving && !driven)
       opt.persist();
     moving = driven;
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (frame || !opt.active() || typeof requestAnimationFrame !== "function")
+    if (frame || !opt.active())
       return;
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function stop2() {
     for (const state of runtime.motionRuntime.values()) {
@@ -19390,8 +19931,7 @@ function createMotion(options) {
       disarm(state);
       state.playing = false;
     }
-    if (frame)
-      cancelAnimationFrame(frame);
+    loop.cancel(tick);
     frame = 0;
     syncTakes();
   }
@@ -20011,16 +20551,18 @@ var PADS = [
     set: (clock, watch, address) => pushRandomPadSample(clock, globalThis.performance?.now?.() ?? Date.now(), address ? watch(`${RND_WATCH}.${address}.value`) : -1)
   }
 ];
-function createPadMotion({ project: project3, sound = null, root = globalThis.document, host, still = null }) {
+function createPadMotion({ project: project3, sound = null, root = globalThis.document, host, still = null, frame: loop = createFrame() }) {
   let frame = 0;
   const watch = (address) => sound?.watch(address);
   function tick() {
     frame = 0;
+    if (!displayAnimationOn(project3()))
+      return;
     const entry = project3(), stands = still?.();
     let drawn = 0;
     for (const pad2 of PADS) {
       const done = new Set;
-      for (const group of root?.querySelectorAll?.(pad2.selector) || []) {
+      for (const group of loop.query(root, pad2.selector)) {
         drawn++;
         if (stands?.(group, pad2.id(group)))
           continue;
@@ -20039,24 +20581,31 @@ function createPadMotion({ project: project3, sound = null, root = globalThis.do
       }
     }
     if (drawn)
-      frame = requestAnimationFrame(tick);
+      frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame && displayAnimationOn(project3()))
+      frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop };
 }
 
 // library/runtime/filter-spectrum.js
-function createFilterSpectrum({ project: project3, sound = null, root = globalThis.document, host, standIn = null }) {
+function createFilterSpectrum({ project: project3, sound = null, root = globalThis.document, host, standIn = null, frame: loop = createFrame() }) {
   let frame = 0;
+  const drawn = new Map;
   function signal(component, seconds, entry = project3()) {
-    return sound?.on ? sound.spectrum?.(spectrumAddress(padBlock(entry, component))) : standIn?.(component, seconds);
+    if (!displayAnimationOn(entry) && drawn.has(component.id))
+      return drawn.get(component.id);
+    const now2 = sound?.on ? sound.spectrum?.(spectrumAddress(padBlock(entry, component))) : standIn?.(component, seconds);
+    drawn.set(component.id, now2);
+    return now2;
   }
   function tick(time) {
     frame = 0;
-    const traces = root?.querySelectorAll?.("[data-filter-spectrum]") || [];
+    if (!displayAnimationOn(project3()))
+      return;
+    const traces = loop.query(root, "[data-filter-spectrum]");
     if (!traces.length)
       return;
     const entry = project3(), seconds = time / 1000;
@@ -20068,75 +20617,63 @@ function createFilterSpectrum({ project: project3, sound = null, root = globalTh
       const points = (isRavaFilter(component) ? ravaFilterSpectrumPoints : filterSpectrumPoints)(component, geometry, signal(component, seconds, entry));
       element.setAttribute("points", points ? points.map((point) => `${point.x},${point.y}`).join(" ") : "");
     }
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame && displayAnimationOn(project3()))
+      frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop, signal };
 }
 
 // library/runtime/waterfall.js
-function createWaterfall({ project: project3, sound = null, root = globalThis.document, host }) {
+function createWaterfall({ project: project3, sound = null, root = globalThis.document, host, frame: loop = createFrame(), paint = createLevelPainter() }) {
   let frame = 0, last = null;
   const kept = new Map;
-  const painted = new WeakMap;
   function advance(component, entry) {
     const signal = sound?.on ? sound.spectrum?.(spectrumAddress(padBlock(entry, component))) : null;
     const rows = waterfallPush(kept.get(component.id), waterfallRow(signal, undefined, component));
     kept.set(component.id, rows);
     return rows;
   }
-  function paint(group, rows) {
-    const cells = group.children || [];
-    let shown = painted.get(group);
-    if (!shown) {
-      shown = new Float32Array(WATERFALL_ROWS * WATERFALL_COLUMNS).fill(-1);
-      painted.set(group, shown);
-    }
-    for (let row = 0;row < WATERFALL_ROWS; row++)
-      for (let column = 0;column < WATERFALL_COLUMNS; column++) {
-        const index = row * WATERFALL_COLUMNS + column, level = waterfallLevel(rows, row, column);
-        if (shown[index] === Math.fround(level) || !cells[index])
-          continue;
-        shown[index] = level;
-        cells[index].style.setProperty("--lm-amount", String(level));
-      }
-  }
   function tick(time) {
     frame = 0;
-    const groups = root?.querySelectorAll?.("[data-waterfall]") || [];
+    const groups = loop.query(root, "[data-waterfall]");
     if (!groups.length)
       return;
-    if (last === null || time - last >= WATERFALL_ROW_MS) {
+    const entry = project3(), moving = displayAnimationOn(entry), step = moving && (last === null || time - last >= WATERFALL_ROW_MS);
+    if (step) {
       if (last !== null && time - last > WATERFALL_ROW_MS * WATERFALL_ROWS)
         kept.clear();
       last = time;
-      const entry = project3(), stepped = new Set;
-      for (const group of groups) {
-        const component = host(group, group.dataset.waterfall)?.component;
-        if (!component)
-          continue;
-        const rows = stepped.has(component.id) ? kept.get(component.id) : advance(component, entry);
-        stepped.add(component.id);
-        paint(group, rows);
-      }
     }
-    frame = requestAnimationFrame(tick);
+    const stepped = new Set;
+    for (const group of groups) {
+      const found = host(group, group.dataset.waterfall);
+      if (!found)
+        continue;
+      const { component, geometry } = found;
+      if (step && !stepped.has(component.id)) {
+        advance(component, entry);
+        stepped.add(component.id);
+      }
+      const rows = kept.get(component.id) || null;
+      paint(group, () => waterfallCells(component, geometry).flat(), (index) => waterfallLevel(rows, Math.floor(index / WATERFALL_COLUMNS), index % WATERFALL_COLUMNS), rows);
+    }
+    if (moving)
+      frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame)
+      frame = loop.request(tick) ? 1 : 0;
   }
-  return { ensureLoop, rows: (id) => kept.get(id) || null };
+  return { ensureLoop };
 }
 
 // library/runtime/spectrum-strip.js
-function createSpectrumStrips({ project: project3, sound = null, root = globalThis.document, host }) {
+function createSpectrumStrips({ project: project3, sound = null, root = globalThis.document, host, frame: loop = createFrame(), paint = createLevelPainter() }) {
   let frame = 0;
   const kept = new Map;
-  const painted = new WeakMap;
   function read(component, entry) {
     const signal = sound?.on ? sound.spectrum?.(spectrumAddress(padBlock(entry, component))) : null;
     const samples = signal?.left || null, last = kept.get(component.id);
@@ -20146,45 +20683,33 @@ function createSpectrumStrips({ project: project3, sound = null, root = globalTh
     kept.set(component.id, { samples, levels });
     return levels;
   }
-  function paint(group, levels) {
-    const bands = group.children || [];
-    let shown = painted.get(group);
-    if (!shown) {
-      shown = new Float32Array(SPECTRUM_STRIP_BANDS).fill(-1);
-      painted.set(group, shown);
-    }
-    for (let band2 = 0;band2 < SPECTRUM_STRIP_BANDS; band2++) {
-      const level = spectrumStripLevel(levels, band2);
-      if (shown[band2] === Math.fround(level) || !bands[band2])
-        continue;
-      shown[band2] = level;
-      bands[band2].style.setProperty("--lm-amount", String(level));
-    }
-  }
   function tick() {
     frame = 0;
-    const groups = root?.querySelectorAll?.("[data-spectrum-strip]") || [];
+    const groups = loop.query(root, "[data-spectrum-strip]");
     if (!groups.length) {
       kept.clear();
       return;
     }
-    const entry = project3();
+    const entry = project3(), moving = displayAnimationOn(entry);
     for (const group of groups) {
-      const component = host(group, group.dataset.spectrumStrip)?.component;
-      if (component)
-        paint(group, read(component, entry));
+      const found = host(group, group.dataset.spectrumStrip);
+      if (!found)
+        continue;
+      const { component, geometry } = found, levels = moving ? read(component, entry) : kept.get(component.id)?.levels || null;
+      paint(group, () => spectrumStripBands(component, geometry, componentEdgeSteps(geometry)), (band2) => spectrumStripLevel(levels, band2), levels);
     }
-    frame = requestAnimationFrame(tick);
+    if (moving)
+      frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame)
+      frame = loop.request(tick) ? 1 : 0;
   }
-  return { ensureLoop, levels: (id) => kept.get(id)?.levels || null };
+  return { ensureLoop };
 }
 
 // library/runtime/gap-flight.js
-function createGapFlights({ project: project3 = () => null, sound = null, root = globalThis.document, host, persist = () => {}, render = () => {} }) {
+function createGapFlights({ project: project3 = () => null, sound = null, root = globalThis.document, host, persist = () => {}, render = () => {}, frame: loop = createFrame() }) {
   let frame = 0, last = null;
   const flying = new Map;
   function land(id) {
@@ -20223,7 +20748,7 @@ function createGapFlights({ project: project3 = () => null, sound = null, root =
   }
   function tick(time) {
     frame = 0;
-    const groups = root?.querySelectorAll?.("[data-gap-flight]") || [];
+    const groups = loop.query(root, "[data-gap-flight]");
     if (!groups.length) {
       for (const id of [...flying.keys()])
         land(id);
@@ -20251,24 +20776,31 @@ function createGapFlights({ project: project3 = () => null, sound = null, root =
       persist();
       render();
     }
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame)
+      frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop };
 }
 
 // library/runtime/scope.js
-function createScopes({ project: project3, sound = null, root = globalThis.document, host, standIn = null }) {
+function createScopes({ project: project3, sound = null, root = globalThis.document, host, standIn = null, frame: loop = createFrame() }) {
   let frame = 0;
+  const drawn = new Map;
   function signal(component, seconds, entry = project3()) {
-    return sound?.on ? sound.scope?.(spectrumAddress(padBlock(entry, component))) : standIn?.(component, seconds);
+    if (!displayAnimationOn(entry) && drawn.has(component.id))
+      return drawn.get(component.id);
+    const now2 = sound?.on ? sound.scope?.(spectrumAddress(padBlock(entry, component))) : standIn?.(component, seconds);
+    drawn.set(component.id, now2);
+    return now2;
   }
   function tick(time) {
     frame = 0;
-    const traces = root?.querySelectorAll?.("[data-scope-trace]") || [];
+    if (!displayAnimationOn(project3()))
+      return;
+    const traces = loop.query(root, "[data-scope-trace]");
     if (!traces.length)
       return;
     const entry = project3(), seconds = time / 1000;
@@ -20279,18 +20811,18 @@ function createScopes({ project: project3, sound = null, root = globalThis.docum
       const { component, geometry } = found;
       element.setAttribute("points", scopeTracePoints(component, geometry, signal(component, seconds, entry)).map((point) => `${point.x},${point.y}`).join(" "));
     }
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame && displayAnimationOn(project3()))
+      frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop, signal };
 }
 
 // library/runtime/tuner.js
 var TUNING_PART = "voice.tuning";
-function createTuners({ project: project3, sound = null, root = globalThis.document, host }) {
+function createTuners({ project: project3, sound = null, root = globalThis.document, host, frame: loop = createFrame() }) {
   let frame = 0, last = null;
   const kept = new Map;
   function referenceA4(entry) {
@@ -20308,7 +20840,9 @@ function createTuners({ project: project3, sound = null, root = globalThis.docum
   }
   function tick(time) {
     frame = 0;
-    const lines = root?.querySelectorAll?.("[data-tuner-readout]") || [];
+    if (!displayAnimationOn(project3()))
+      return;
+    const lines = loop.query(root, "[data-tuner-readout]");
     if (!lines.length)
       return;
     if (last === null || time - last >= TUNER_UPDATE_MS) {
@@ -20323,24 +20857,24 @@ function createTuners({ project: project3, sound = null, root = globalThis.docum
           continue;
         if (!read.has(component.id))
           read.set(component.id, advance(component, entry, a4));
-        const text2 = read.get(component.id)[line.dataset.tunerReadout] ?? "";
-        if (line.textContent !== text2)
-          line.textContent = text2;
+        const text3 = read.get(component.id)[line.dataset.tunerReadout] ?? "";
+        if (line.textContent !== text3)
+          line.textContent = text3;
       }
     }
-    frame = requestAnimationFrame(tick);
+    frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
-    if (!frame && globalThis.requestAnimationFrame)
-      frame = requestAnimationFrame(tick);
+    if (!frame && displayAnimationOn(project3()))
+      frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop, readouts: (id) => kept.get(id)?.words || null };
 }
 
 // src/shared/architecture-diagram.js
 var clip = (value, max) => {
-  const text2 = String(value || "");
-  return text2.length > max ? `${text2.slice(0, max - 1)}…` : text2;
+  const text3 = String(value || "");
+  return text3.length > max ? `${text3.slice(0, max - 1)}…` : text3;
 };
 var PAD = 40;
 var STANDALONE_STYLE = `
@@ -20512,7 +21046,7 @@ function prescreenColors(project3) {
 }
 function createPrescreen({ project: project3, doc = () => globalThis.document, look = () => {}, screen = () => globalThis.screen, storage = () => globalThis.sessionStorage }) {
   let overlay = null, onKey = null;
-  function shown() {
+  function shown2() {
     try {
       return storage()?.getItem(sessionKey(project3())) === "1";
     } catch {
@@ -20557,7 +21091,7 @@ function createPrescreen({ project: project3, doc = () => globalThis.document, l
     overlay.querySelector?.("[data-prescreen]")?.focus?.();
   }
   function show() {
-    if (!normalizePrescreen(project3()?.design?.prescreen).enabled || !smallScreen(screen()) || shown())
+    if (!normalizePrescreen(project3()?.design?.prescreen).enabled || !smallScreen(screen()) || shown2())
       return false;
     markShown();
     open();
@@ -20652,19 +21186,19 @@ ${line}`;
         intro.push(line);
       continue;
     }
-    let term = [...bold[1].matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1].trim()).join(" "), text2 = bold[2].trim();
+    let term = [...bold[1].matchAll(/\*\*([^*]+)\*\*/g)].map((match) => match[1].trim()).join(" "), text3 = bold[2].trim();
     if (/\s[-–—]$/.test(term))
       term = term.replace(/\s[-–—]$/, "");
     else {
-      const cut = text2.match(SEPARATOR);
+      const cut = text3.match(SEPARATOR);
       if (cut && cut.index <= TERM_TAIL) {
-        const tail = text2.slice(0, cut.index).trim();
+        const tail = text3.slice(0, cut.index).trim();
         term += (/^[\w(]/.test(tail) ? " " : "") + tail;
-        text2 = text2.slice(cut.index + cut[0].length).trim();
+        text3 = text3.slice(cut.index + cut[0].length).trim();
       }
     }
     if (term)
-      entries.push({ term, text: text2 });
+      entries.push({ term, text: text3 });
   }
   for (const entry of entries) {
     entry.letter = /^[a-z]/i.test(entry.term) ? entry.term[0].toUpperCase() : "#";
@@ -20696,8 +21230,8 @@ function searchHandbook(entries, query) {
   const named = (entry) => words.every((word) => entry.termKey.includes(word));
   return [...found.filter(named), ...found.filter((entry) => !named(entry))];
 }
-var inline = (text2) => esc(text2).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-var paragraphs = (text2, className = "") => String(text2).split(`
+var inline = (text3) => esc(text3).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+var paragraphs = (text3, className = "") => String(text3).split(`
 `).filter(Boolean).map((line) => `<p${className ? ` class="${className}"` : ""}>${inline(line)}</p>`).join("");
 function handbookColors(project3) {
   const design = project3?.design, palette = project3?.palette, group = (id) => slotCss(palette, groupSlot(design, id));
@@ -20734,8 +21268,8 @@ function createHandbookDialog({ project: project3, url = () => HANDBOOK_FILE, do
   function load() {
     if (!loading) {
       failed = false;
-      loading = Promise.resolve().then(() => read(url())).then((text2) => {
-        book = parseHandbook(text2);
+      loading = Promise.resolve().then(() => read(url())).then((text3) => {
+        book = parseHandbook(text3);
         search(query);
       }, () => {
         loading = null;
@@ -20744,8 +21278,8 @@ function createHandbookDialog({ project: project3, url = () => HANDBOOK_FILE, do
     }
     return loading;
   }
-  function search(text2) {
-    query = String(text2 ?? "");
+  function search(text3) {
+    query = String(text3 ?? "");
     pages = book ? handbookPages(searchHandbook(book.entries, query), HANDBOOK_PAGE_CHARS, !query.trim()) : [];
     page = 0;
   }
@@ -20753,17 +21287,17 @@ function createHandbookDialog({ project: project3, url = () => HANDBOOK_FILE, do
   function draw() {
     if (!overlay)
       return;
-    const shown = pages[page] || [], searching = Boolean(query.trim());
-    const letters = new Set((book?.entries || []).map((entry) => entry.letter)), current = searching ? null : shown[0]?.letter;
+    const shown2 = pages[page] || [], searching = Boolean(query.trim());
+    const letters = new Set((book?.entries || []).map((entry) => entry.letter)), current = searching ? null : shown2[0]?.letter;
     part("letters").innerHTML = HANDBOOK_LETTERS.map((letter) => `<button type="button" data-handbook-letter="${letter}"${letters.has(letter) ? "" : " disabled"}${letter === current ? ' aria-current="true"' : ""} aria-label="Go to ${letter === "#" ? "numbers" : letter}">${letter}</button>`).join("");
     const body = part("body");
     if (!book)
       body.innerHTML = `<p class="lemnos-handbook-note">${failed ? "The handbook could not be read." : "Reading the handbook…"}</p>`;
-    else if (!shown.length)
+    else if (!shown2.length)
       body.innerHTML = `<p class="lemnos-handbook-note">No entry holds “${esc(query.trim())}”.</p>`;
     else
       body.innerHTML = (page === 0 && !searching ? paragraphs(book.intro.join(`
-`), "lemnos-handbook-note") : "") + shown.map((entry) => `<article class="lemnos-handbook-entry" data-letter="${entry.letter}"><h3>${esc(entry.term)}</h3>${paragraphs(entry.text)}</article>`).join("");
+`), "lemnos-handbook-note") : "") + shown2.map((entry) => `<article class="lemnos-handbook-entry" data-letter="${entry.letter}"><h3>${esc(entry.term)}</h3>${paragraphs(entry.text)}</article>`).join("");
     body.scrollTop = 0;
     syncScroll();
     const count = pages.length;
@@ -20895,7 +21429,7 @@ function createFullScreen({ doc = () => globalThis.document, changed = () => {} 
 var OVERLAY_ID5 = "lemnos-start";
 var START_TEXT = "Start sound";
 var START_BUSY_TEXT = "Starting…";
-var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: "Background Animations", about: "About", back: "Back" });
+var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: MOD_SWITCH_WORDS.backgroundAnimation, displayAnimation: MOD_SWITCH_WORDS.displayAnimation, about: "About", back: "Back" });
 var words = (value) => typeof value === "string" ? value : "";
 function webAddress(value) {
   const typed = words(value).trim(), url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(typed) ? `https://${typed}` : typed;
@@ -20916,33 +21450,33 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
     onKey = null;
     sync = () => {};
   }
-  function open({ start = () => true, phone: enterPhone = () => {} } = {}) {
+  function open({ start = () => true, phone: enterPhone = () => {}, tutorial: startTutorial = () => {} } = {}) {
     const document2 = doc();
     if (!document2?.body)
       return;
     close();
     look();
     const entry = project3(), menuDesign = normalizeStartMenu(entry?.design?.startMenu), name = words(entry?.name);
-    const make = (tag, className, text2) => {
+    const make = (tag, className, text3) => {
       const node = document2.createElement(tag);
       if (className)
         node.className = className;
-      if (text2 != null)
-        node.textContent = text2;
+      if (text3 != null)
+        node.textContent = text3;
       return node;
     };
-    const button = (id, text2, className = "") => {
-      const node = make("button", className, text2);
+    const button = (id, text3, className = "") => {
+      const node = make("button", className, text3);
       node.setAttribute("type", "button");
       node.setAttribute("data-start", id);
       return node;
     };
-    const shown = make("div");
-    overlay = shown;
-    shown.id = OVERLAY_ID5;
-    shown.setAttribute("aria-label", name || "Start");
+    const shown2 = make("div");
+    overlay = shown2;
+    shown2.id = OVERLAY_ID5;
+    shown2.setAttribute("aria-label", name || "Start");
     for (const [variable, value] of Object.entries(prescreenColors(entry)))
-      shown.style.setProperty(variable, value);
+      shown2.style.setProperty(variable, value);
     const menu = make("div", "lemnos-start-menu");
     let title;
     if (menuDesign.logoUrl) {
@@ -20951,13 +21485,16 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       title.setAttribute("alt", name);
     } else
       title = make("h1", "lemnos-start-title", name);
-    const sound = button("sound", START_TEXT, "lemnos-start-sound"), phone = phoneAvailable(entry) ? button("phone", START_MENU_WORDS.phone) : null, tutorial = button("tutorial", START_MENU_WORDS.tutorial);
-    const animation = button("animation", null, "lemnos-start-switch"), about = button("about", START_MENU_WORDS.about);
-    animation.setAttribute("role", "switch");
-    const pill = make("span", "lemnos-start-pill"), state = make("span", "lemnos-start-state");
-    pill.append(make("span", "lemnos-start-knob"));
-    animation.append(make("span", "", START_MENU_WORDS.animation), pill, state);
-    const buttons = [sound, phone, tutorial, animation, about].filter(Boolean);
+    const sound = button("sound", START_TEXT, "lemnos-start-sound"), phone = phoneAvailable(entry) ? button("phone", START_MENU_WORDS.phone) : null, tutorial = entry?.tutorial?.steps?.length ? button("tutorial", START_MENU_WORDS.tutorial) : null;
+    const toggle2 = (id) => {
+      const node = button(id, null, "lemnos-start-switch"), pill = make("span", "lemnos-start-pill"), state2 = make("span", "lemnos-start-state");
+      node.setAttribute("role", "switch");
+      pill.append(make("span", "lemnos-start-knob"));
+      node.append(make("span", "", START_MENU_WORDS[id]), pill, state2);
+      return { node, state: state2 };
+    };
+    const { node: animation, state } = toggle2("animation"), { node: displays, state: displayState } = toggle2("displayAnimation"), about = button("about", START_MENU_WORDS.about);
+    const buttons = [sound, phone, tutorial, animation, displays, about].filter(Boolean);
     menu.append(title, ...buttons);
     const aboutPage = make("div", "lemnos-start-about-page"), back = button("back", START_MENU_WORDS.back);
     if (menuDesign.about.text.trim())
@@ -20971,11 +21508,11 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       aboutPage.append(link);
     }
     aboutPage.append(back);
-    shown.append(menu, aboutPage);
+    shown2.append(menu, aboutPage);
     let starting = false, page = "menu";
     const draw = () => {
-      shown.className = ["lemnos-start", starting && "lemnos-starting", page === "about" && "lemnos-start-about"].filter(Boolean).join(" ");
-      shown.setAttribute("aria-busy", String(starting));
+      shown2.className = ["lemnos-start", starting && "lemnos-starting", page === "about" && "lemnos-start-about"].filter(Boolean).join(" ");
+      shown2.setAttribute("aria-busy", String(starting));
       sound.textContent = starting ? START_BUSY_TEXT : START_TEXT;
       menu.inert = page === "about";
       aboutPage.inert = page !== "about";
@@ -20989,6 +21526,9 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       const on = sheetAnimationOn(project3()?.design?.sheetAnimation);
       animation.setAttribute("aria-checked", String(on));
       state.textContent = on ? "On" : "Off";
+      const moving = displayAnimationOn(project3());
+      displays.setAttribute("aria-checked", String(moving));
+      displayState.textContent = moving ? "On" : "Off";
     };
     draw();
     sync();
@@ -21002,16 +21542,17 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
         started = await start() !== false;
       } finally {
         starting = false;
-        if (!started && overlay === shown)
+        if (!started && overlay === shown2)
           draw();
       }
-      if (started && overlay === shown) {
+      if (started && overlay === shown2) {
         then();
         close();
       }
     };
     sound.addEventListener("click", () => press());
     phone?.addEventListener("click", () => press(enterPhone));
+    tutorial?.addEventListener("click", () => press(startTutorial));
     animation.addEventListener("click", () => {
       if (!sheetAnimationOn(project3()?.design?.sheetAnimation)) {
         animationWarning?.open();
@@ -21022,9 +21563,15 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       render();
       sync();
     });
+    displays.addEventListener("click", () => {
+      if (setDisplayAnimation(project3(), !displayAnimationOn(project3())))
+        persist();
+      render();
+      sync();
+    });
     about.addEventListener("click", () => turn("about", back));
     back.addEventListener("click", () => turn("menu", about));
-    shown.addEventListener("pointerdown", (event) => event.stopPropagation());
+    shown2.addEventListener("pointerdown", (event) => event.stopPropagation());
     onKey = (event) => {
       if (event.target?.closest?.('[role="dialog"], [role="alertdialog"]') || passes(event))
         return;
@@ -21036,7 +21583,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         event.preventDefault?.();
         list4[at2 < 0 ? 0 : (at2 + (event.key === "ArrowUp" ? list4.length - 1 : 1)) % list4.length].focus?.();
-      } else if ((event.key === "Enter" || event.key === " ") && !shown.contains?.(document2.activeElement)) {
+      } else if ((event.key === "Enter" || event.key === " ") && !shown2.contains?.(document2.activeElement)) {
         event.preventDefault?.();
         if (page === "about")
           turn("menu", about);
@@ -21045,7 +21592,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       }
     };
     globalThis.addEventListener?.("keydown", onKey, true);
-    document2.body.append(shown);
+    document2.body.append(shown2);
     sound.focus?.();
   }
   return { open, close, sync: () => sync(), isOpen: () => overlay !== null };
@@ -21224,19 +21771,19 @@ function renderPageAreas(sheet, project3, options, { interactive = true, extra =
   return border + cells.map((cell) => renderPageAreaSvg(cell, project3, options, interactive) + extra(cell)).join("");
 }
 function renderPageAreaSvg(cell, project3, options, interactive = true) {
-  const { x, y, width, height } = cell.geometry.outerBounds, box3 = `${+x.toFixed(2)} ${+y.toFixed(2)} ${+width.toFixed(2)} ${+height.toFixed(2)}`;
-  return `<svg class="page-area" data-page-area="${cell.side}" viewBox="${box3}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px;--lm-highlight-intensity:${normalizeHighlight(project3.design?.highlight).intensity}" aria-label="${esc(PAGE_AREA_NAMES[cell.side])} page area"${interactive ? ` data-hover-motion="${normalizeReveal(project3.design?.reveal).motion}"` : ""}>${cell.components.map((component) => renderComponent(cell, component, cell.geometry, options)).join("")}${renderCellLiveLayer(cell, cell.geometry, options)}</svg>`;
+  const { x, y, width, height } = cell.geometry.outerBounds, box5 = `${+x.toFixed(2)} ${+y.toFixed(2)} ${+width.toFixed(2)} ${+height.toFixed(2)}`;
+  return `<svg class="page-area" data-page-area="${cell.side}" viewBox="${box5}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px;--lm-highlight-intensity:${normalizeHighlight(project3.design?.highlight).intensity}" aria-label="${esc(PAGE_AREA_NAMES[cell.side])} page area"${interactive ? ` data-hover-motion="${normalizeReveal(project3.design?.reveal).motion}"` : ""}>${cell.components.map((component) => renderComponent(cell, component, cell.geometry, options)).join("")}${renderCellLiveLayer(cell, cell.geometry, options)}${interactive ? renderAreaUnveilRing(cell, options) : ""}</svg>`;
 }
 function surfaceCss(surface) {
   const image = surface.imageUrl ? `url(&quot;${esc(surface.imageUrl)}&quot;)` : "none";
   return `background-color:${surface.color};background-image:${image};background-size:${surface.imageFit === "repeat" ? "auto" : surface.imageFit};background-repeat:${surface.imageFit === "repeat" ? "repeat" : surface.imageRepeat};background-position:${surface.imagePosition};opacity:${surface.opacity}`;
 }
-function sheetBackgroundLayer(project3, surface, box3, extraStyle = "", pin = null) {
+function sheetBackgroundLayer(project3, surface, box5, extraStyle = "", pin = null) {
   const gradient = project3?.design?.sheetGradient, animation = phoneHidesAnimation(project3) ? null : project3?.design?.sheetAnimation;
   if (!sheetGradientOn(gradient) && !sheetAnimationOn(animation))
     return `<div class="layout2-sheet-background" style="${surfaceCss(surface)}${extraStyle ? `;${extraStyle}` : ""}"></div>`;
-  const gradientLayer = sheetGradientOn(gradient) ? renderSheetGradientLayer(box3, gradient, "layout2-", { pin }) : "";
-  const animationLayer = renderSheetAnimationLayer(box3, animation, "layout2-");
+  const gradientLayer = sheetGradientOn(gradient) ? renderSheetGradientLayer(box5, gradient, "layout2-", { pin }) : "";
+  const animationLayer = renderSheetAnimationLayer(box5, animation, "layout2-");
   const image = surface.imageUrl ? `<div class="layout2-sheet-layer" style="${surfaceCss({ ...surface, color: "transparent" })}"></div>` : "";
   return `<div class="layout2-sheet-background" style="${extraStyle}"><div class="layout2-sheet-layer" style="background-color:${surface.color};opacity:${surface.opacity}"></div>${gradientLayer}${animationLayer}${image}</div>`;
 }
@@ -21352,11 +21899,6 @@ function createPageRuntime(options) {
   };
   const motionStores = { kfoTargets, soloStore, motionRuntime };
   let motionLoadedFor;
-  let edgeLabelsShown = true;
-  const edgeLabels = { shown: () => edgeLabelsShown, toggle: () => {
-    edgeLabelsShown = !edgeLabelsShown;
-    return edgeLabelsShown;
-  } };
   setPatchMotionSource({
     snapshot: () => hasPatchPicker(project3()) ? motionSnapshot(motionStores, projectCells2(project3()).flatMap((cell) => list(cell.components))) : null,
     restore: (saved) => {
@@ -21364,8 +21906,13 @@ function createPageRuntime(options) {
         restoreMotion(motionStores, saved);
     }
   });
+  function tutorialFlash(sheet) {
+    const flash = tutorial.flashed(), targets = new Set(flash?.targets || []), framed2 = flash && sheet ? sheetWithPageAreas(sheet, project3()) : null;
+    const cells = framed2 ? [...list(framed2.cells), ...list(framed2.frameCells)].filter((cell) => list(cell.components).some((component) => targets.has(component.id))).map((cell) => cell.id) : [];
+    return cells.length ? { cells, elapsed: flash.elapsed } : null;
+  }
   function renderOptions2() {
-    const entry = project3(), sheet = opt.sheet(), midi = midiIn.values, unveiled = levels.unveiled();
+    const entry = project3(), sheet = opt.sheet(), midi = midiIn.values, unveiled = tutorialFlash(sheet) || levels.unveiled();
     const held = Object.fromEntries(HELD_REGION_KEYS.filter((key) => key !== "scopeHeld").map((key) => [key, opt.held[key] || null]));
     return {
       pages: switcherPages2(entry),
@@ -21396,13 +21943,11 @@ function createPageRuntime(options) {
       unveiledCells: unveiled?.cells || [],
       unveilElapsed: unveiled?.elapsed || 0,
       modConnections: (cell) => cellConnectionCount(cell, entry.blocks, opt.routes),
-      edgeLabels: edgeLabelsShown,
+      edgeLabels: edgeLabelsOn(entry),
       filterSignals: { get: (id) => {
         const component = componentById(sheet, entry, id);
         return component ? spectra.signal(component, performance.now() / 1000, entry) : null;
       } },
-      waterfallLevels: { get: (id) => waterfall.rows(id) },
-      spectrumStripLevels: { get: (id) => strips.levels(id) },
       scopeSignals: { get: (id) => {
         const component = componentById(sheet, entry, id);
         return component ? scopes.signal(component, performance.now() / 1000, entry) : null;
@@ -21430,23 +21975,23 @@ function createPageRuntime(options) {
     const renderOpts = { ...renderOptions2(), interactive: true };
     const host = element || sheetElement.querySelector(`.layout2-component[data-product-component-id="${cssEscape(component.id)}"]`);
     let replacedPresses = false;
-    if (body && host) {
-      host.innerHTML = renderComponentContent(component, geometry, { ...renderOpts, liveLayer: true }, cell);
+    if (body && host && morph(host, renderComponentContent(component, geometry, { ...renderOpts, liveLayer: true }, cell)).changed) {
       replacedPresses = (ACTION_KINDS[componentKind(component)] || ACTION_KINDS.other).press !== "none";
     }
     const live = sheetElement.querySelector(`[data-live-component-id="${cssEscape(component.id)}"]`);
     if (live)
-      live.innerHTML = renderComponentLive(component, geometry, renderOpts, cell);
+      morph(live, renderComponentLive(component, geometry, renderOpts, cell));
     const follows = (label) => label.source || Object.values(label.glyph?.params || {}).some((binding) => binding.source);
     const replace = (label, labelOptions) => {
       const previous = sheetElement.querySelector(`[data-label-id="${cssEscape(label.id)}"]`);
       if (!previous)
         return;
       const own = (element2) => Boolean(element2) && (element2.classList.contains("layout2-edge-label-path") || element2.classList.contains("layout2-filters") || element2.tagName === "filter");
-      while (own(previous.previousElementSibling))
-        previous.previousElementSibling.remove();
-      previous.outerHTML = renderCellLabel(label, geometry, cell, labelOptions);
-      replacedPresses = true;
+      const run2 = [previous];
+      while (own(run2[0].previousElementSibling))
+        run2.unshift(run2[0].previousElementSibling);
+      if (morphRun(run2, renderCellLabel(label, geometry, cell, labelOptions)).changed)
+        replacedPresses = true;
     };
     for (const label of [...list(cell.componentLabels), ...list(cell.edgeLabels)])
       if ((label.mode === "display" || label.mode === "glyph") && follows(label))
@@ -21477,7 +22022,7 @@ function createPageRuntime(options) {
         continue;
       const content = renderComponentContent(component, layout2CellGeometry(sheet, cell), renderOpts, cell);
       hosts.forEach((host) => {
-        host.innerHTML = content;
+        morph(host, content);
       });
     }
   }
@@ -21577,7 +22122,7 @@ function createPageRuntime(options) {
     targetedOn = element;
     markTargeted(opt.doc, opt.target.owner);
     if (gradient)
-      placeSheetGradients(opt.doc, sheetGradientTarget(opt.doc));
+      placeSheetGradients(opt.doc, sheetGradientFollowTarget(opt.doc, project3()));
     return true;
   }
   const diagram = createDiagramDialog({ project: project3, library, doc: () => opt.doc });
@@ -21595,6 +22140,7 @@ function createPageRuntime(options) {
   const updateCheck = createUpdateCheck({ project: project3, doc: () => opt.doc, look: () => publishIndicatorLook(), save: () => opt.persist() });
   const levels = createLevels({ project: project3, persist: () => opt.persist(), render: () => opt.render(), doc: () => opt.doc });
   const phone = createPhoneMode({ project: project3 });
+  const tutorial = createTutorial({ project: project3, render: () => opt.render(), slideMs: () => normalizeModDesign(project3()?.design?.modMode).slideMs });
   function pageHooks({ switchPage, applyPalette: applyPalette2, patchRecalled } = {}) {
     return {
       redraw: ({ cell, component, geometry }) => {
@@ -21622,7 +22168,7 @@ function createPageRuntime(options) {
       fullScreen: () => fullScreen.toggle(),
       menu: () => {
         opt.sound?.stop();
-        startScreen.open({ start: () => opt.startSound?.() ?? true, phone: () => phone.enter({ switchPage }) });
+        startScreen.open({ start: () => opt.startSound?.() ?? true, phone: () => phone.enter({ switchPage }), tutorial: () => tutorial.start({ switchPage }) });
       },
       palette: () => applyPalette2?.(project3()),
       patch: () => patchRecalled?.(),
@@ -21635,7 +22181,9 @@ function createPageRuntime(options) {
       }
     };
   }
+  const frame = createFrame();
   const motion2 = createMotion({
+    frame,
     project: project3,
     sound: opt.sound,
     sheet: () => opt.sheet(),
@@ -21669,16 +22217,16 @@ function createPageRuntime(options) {
     const lit = opt.modLit?.();
     return lit ? (group, id) => !lit.has(id) && !group.closest?.("[data-mod-band-sheet]") && Boolean(group.closest?.("#layout2-sheet")) : null;
   }
-  const pads = createPadMotion({ project: project3, sound: opt.sound, root: opt.doc, host: padHost, still: padsStill });
-  const spectra = createFilterSpectrum({ project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.filterStandIn || null });
-  const waterfall = createWaterfall({ project: project3, sound: opt.sound, root: opt.doc, host: padHost });
-  const strips = createSpectrumStrips({ project: project3, sound: opt.sound, root: opt.doc, host: padHost });
-  const flights = createGapFlights({ project: project3, sound: opt.sound, root: opt.doc, host: padHost, persist: () => opt.persist(), render: () => opt.render() });
-  const scopes = createScopes({ project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.scopeStandIn || null });
-  const tuners = createTuners({ project: project3, sound: opt.sound, root: opt.doc, host: padHost });
+  const pads = createPadMotion({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, still: padsStill });
+  const spectra = createFilterSpectrum({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.filterStandIn || null });
+  const waterfall = createWaterfall({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
+  const strips = createSpectrumStrips({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
+  const flights = createGapFlights({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, persist: () => opt.persist(), render: () => opt.render() });
+  const scopes = createScopes({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.scopeStandIn || null });
+  const tuners = createTuners({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
   const pitchKey = createPitchShiftKey({ project: project3, sound: opt.sound });
   const modWheel = createModWheel({ project: project3, library, sound: opt.sound, midiValues: () => midiIn.values });
-  return { renderOptions: renderOptions2, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, phone, edgeLabels, prescreen, startScreen, updateCheck, fullScreen, animationWarning };
+  return { renderOptions: renderOptions2, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, pitchKey, modWheel, levels, tutorial, phone, prescreen, startScreen, updateCheck, fullScreen, animationWarning };
 }
 
 // library/runtime/palette-dialogs.js
@@ -21786,7 +22334,7 @@ function createPaletteDialogs(ctx, host) {
     input.setAttribute("aria-label", "Hex color");
     Object.assign(input.style, { left: `${rect2.left}px`, top: `${rect2.top}px`, width: `${Math.max(rect2.width, 64)}px`, height: `${Math.max(rect2.height, 22)}px` });
     const before = slotEntry(project3().palette, field.index + 1);
-    const write = (text2) => setPaletteSlotColor(project3(), field.index, text2);
+    const write = (text3) => setPaletteSlotColor(project3(), field.index, text3);
     let done = false, written = false;
     const close = (keep) => {
       if (done)
@@ -21932,9 +22480,9 @@ function createPaletteDialogs(ctx, host) {
     });
     input.click();
   }
-  async function copyPalette(text2) {
+  async function copyPalette(text3) {
     try {
-      await navigator.clipboard.writeText(text2);
+      await navigator.clipboard.writeText(text3);
       toast("Copied the 8 palette colors.");
     } catch {
       toast("Could not copy the palette colors.");
@@ -21988,8 +22536,8 @@ function createBlockInfo({ url = () => BLOCK_INFO_FILE, read = readText2, onLoad
   function load() {
     if (!loading) {
       failed = false;
-      loading = Promise.resolve().then(() => read(url())).then((text2) => {
-        entries = parseBlockInfo(text2);
+      loading = Promise.resolve().then(() => read(url())).then((text3) => {
+        entries = parseBlockInfo(text3);
         onLoad();
       }, () => {
         loading = null;
@@ -22022,7 +22570,8 @@ function createModHost(ctx) {
   const followTwinsOnPage = (component, sheetElement) => ctx.runtime.followTwinsOnPage(component, sheetElement);
   const sheetRenderOptions = () => ctx.runtime.renderOptions();
   const modDesignFor = (entry = ctx.project()) => normalizeModDesign(entry.design?.modMode);
-  const modActive = () => Boolean(ctx.state.modMode && ctx.state.layout2TestMode && ctx.state.view === "layout");
+  const tutorialActive = () => Boolean(ctx.state.layout2TestMode && ctx.state.view === "layout" && ctx.runtime.tutorial?.shown());
+  const modActive = () => Boolean(ctx.state.modMode && ctx.state.layout2TestMode && ctx.state.view === "layout" && !tutorialActive());
   const modTextStyles = (entry = ctx.project(), sheet = ctx.layout2ForProject(entry)) => pageTextStyles(entry.labelStyles, sheet);
   const modLabelSize = (entry, sheet) => modTextSize(modTextStyles(entry, sheet));
   const blockInfo = createBlockInfo({ url: () => ctx.blockInfoUrl ? ctx.blockInfoUrl() : BLOCK_INFO_FILE, onLoad: () => {
@@ -22098,6 +22647,7 @@ function createModHost(ctx) {
   }
   const hasMoreSettings = (component) => Boolean(component) && !showsCard(component) && drivenBlockIds(component).length > 0;
   let modDrawn = null;
+  const paletteSwitches = (project3) => MOD_SWITCHES.map((item) => item.id).filter((id) => id !== "gradientFollow" || sheetGradientFollows(project3));
   function modSurface(sheet = ctx.layout2ForProject(), { modFrame = true } = {}) {
     ctx.seedModRoutes();
     const entry = modEntry(sheet, ctx.state.modComponent);
@@ -22106,7 +22656,7 @@ function createModHost(ctx) {
     const projectEntry = ctx.project(), design = modDesignFor(), outline = componentOutline(entry.component, entry.geometry), palette = showsCard(entry.component);
     const pages = palette ? [] : modPages(projectEntry), own = palette ? null : componentSourceBlock(entry.component, projectEntry.blocks);
     const sources = palette ? [] : auxSources(projectEntry).filter((source) => source.id !== own?.id), band2 = componentBand(boundsOfPoints(outline), sheet), order = modBandOrder(band2), rects2 = modBandRects(sheet, band2);
-    const solo = !palette && Boolean(kfoCardModelFor(entry.component, sheet)), shown = palette ? null : shownModPage(entry.component, sheet), pageId = shown?.id || null;
+    const solo = !palette && Boolean(kfoCardModelFor(entry.component, sheet)), shown2 = palette ? null : shownModPage(entry.component, sheet), pageId = shown2?.id || null;
     const slotted = palette ? [] : auxSlots(projectEntry).filter((item) => item.componentId !== entry.component.id && (!item.source || item.source.id !== own?.id));
     const bands = pages.some((page) => page.id === pageId) ? MOD_AUX_BANDS.map((info) => modBand(info, pageId, slotted, sheet, rects2[info.half ? order.right : order.left])) : [];
     const ports = sources.filter((source) => source.page === pageId).map((source) => {
@@ -22117,12 +22667,12 @@ function createModHost(ctx) {
       return { id: source.id, half: source.half, slot: source.slot, column: { x: b.x + band3.rect.x, width: b.width }, strip: { y: b.y + band3.rect.y, height: b.height } };
     }).filter(Boolean);
     const params = palette ? [] : componentParameters(entry.component, projectEntry.blocks, { mainView: true }).params;
-    const model = modSurfaceModel({ params, sources, store: ctx.modRoutes, selected: ctx.state.modSelected, picking: ctx.state.modPicking, page: pageId, presets: palette, solo, more: hasMoreSettings(entry.component), sourcePages: pages, edgeLabels: ctx.runtime.edgeLabels.shown() });
-    const layout = modSurfaceLayout({ sheet, outline, paramCount: model.params.length, ports, frame: modFrame ? sheetFrameBox(sheet, ctx.project()) : null, presets: palette, labels: hasPaletteManager(entry.component), page: pageId, pages: pages.map((page) => page.id), radius: pageCornerRadius(sheet), textSize: modLabelSize(projectEntry, sheet) });
+    const model = modSurfaceModel({ params, sources, store: ctx.modRoutes, selected: ctx.state.modSelected, picking: ctx.state.modPicking, page: pageId, presets: palette, solo, more: hasMoreSettings(entry.component), sourcePages: pages, edgeLabels: edgeLabelsOn(projectEntry), backgroundAnimation: backgroundAnimationSetting({ project: projectEntry }).enabled, displayAnimation: displayAnimationOn(projectEntry), gradientFollow: gradientFollowOn(projectEntry) });
+    const placed2 = modSurfaceLayout({ sheet, outline, paramCount: model.params.length, ports, frame: modFrame ? sheetFrameBox(sheet, ctx.project()) : null, presets: palette, page: pageId, pages: pages.map((page) => page.id), radius: pageCornerRadius(sheet), textSize: modLabelSize(projectEntry, sheet) });
     const scale = cellPageScale(entry.geometry), labelSize = modLabelSize(ctx.project(), sheet);
-    const surface = { entry, design, model, layout, bands, outline, scale, labelSize, unit: layout.unit, controls: modSurfaceControls(model, layout), zones: modSurfaceZones(layout, model.picking), palette: null, animation: null, solo: null, pageLabel: shown?.label || null };
-    if (isPresetPicker(entry.component))
-      surface.palette = paletteOnSurface(entry, layout, design, scale, labelSize);
+    const card = isPresetPicker(entry.component) ? paletteOnSurface(entry, placed2, design, scale, labelSize) : null;
+    const layout = card ? { ...placed2, switches: card.switches } : placed2;
+    const surface = { entry, design, model, layout, bands, outline, scale, labelSize, unit: layout.unit, controls: modSurfaceControls(model, layout), zones: modSurfaceZones(layout, model.picking), palette: card, animation: null, solo: null, pageLabel: shown2?.label || null };
     if (surface.palette) {
       surface.controls.push(...surface.palette.controls);
       surface.zones.push(surface.palette.rect);
@@ -22173,14 +22723,14 @@ function createModHost(ctx) {
     return { model, size, rect: rect2, layout: layoutOf2, controls: moreSettingsCardControls(model, layoutOf2) };
   }
   function infoOnSurface(entry, layout, more, labelSize, scale, sheet) {
-    const shown = more.model.shown, paragraphs2 = shown.partId ? blockInfo.textOf(shown.partId) : null, rect2 = paragraphs2 && modInfoRect(layout, more.rect);
+    const shown2 = more.model.shown, paragraphs2 = shown2.partId ? blockInfo.textOf(shown2.partId) : null, rect2 = paragraphs2 && modInfoRect(layout, more.rect);
     if (!rect2)
       return null;
     const size = infoCardSize(rect2, { labelSize, scale, styles: modTextStyles(ctx.project(), sheet) });
     if (size.room < 1)
       return null;
-    const kept = ctx.state.infoPage, page = kept?.componentId === entry.component.id && kept.instanceId === shown.instanceId ? kept.page : 0;
-    const model = infoCardModel({ componentId: entry.component.id, instanceId: shown.instanceId, name: shown.name, paragraphs: paragraphs2, page }, size);
+    const kept = ctx.state.infoPage, page = kept?.componentId === entry.component.id && kept.instanceId === shown2.instanceId ? kept.page : 0;
+    const model = infoCardModel({ componentId: entry.component.id, instanceId: shown2.instanceId, name: shown2.name, paragraphs: paragraphs2, page }, size);
     const layoutOf2 = infoCardLayout(model, rect2, size);
     return { model, size, rect: rect2, layout: layoutOf2, controls: infoCardControls(model, layoutOf2) };
   }
@@ -22234,7 +22784,15 @@ function createModHost(ctx) {
   const cardPresetLibrary = () => presetLibraryOf(modEntry(ctx.layout2ForProject(), ctx.state.modComponent)?.component);
   function paletteOnSurface(entry, layout, design, scale, labelSize) {
     const library = presetLibraryOf(entry.component), lists = library.presetLists(ctx.project());
-    const sizeIn = (span3) => paletteCardSize({ width: span3.width / MOD_CARD_WIDTH.max, height: span3.height }, { share: MOD_CARD_WIDTH.max, labelSize, scale, room: span3.height });
+    const ids = hasPaletteManager(entry.component) ? paletteSwitches(ctx.project()) : [], gap = layout.rowMargin, h = layout.exit.height;
+    const under = (width2) => {
+      const { height } = modSwitchRows(ids, { width: width2, h, gap, textSize: labelSize });
+      return height > 0 ? height + gap : 0;
+    };
+    const sizeIn = (span3) => {
+      const room = Math.max(0, span3.height - under(span3.width));
+      return paletteCardSize({ width: span3.width / MOD_CARD_WIDTH.max, height: room }, { share: MOD_CARD_WIDTH.max, labelSize, scale, room });
+    };
     const spans = isPatchPicker(entry.component) && layout.params.spans?.length ? layout.params.spans : [layout.params.span];
     const area = (span3) => {
       const size2 = sizeIn(span3);
@@ -22242,10 +22800,11 @@ function createModHost(ctx) {
     };
     const span2 = spans.reduce((best, item) => area(item) > area(best) ? item : best), across3 = span2 !== layout.params.span;
     const model = paletteCardModel({ componentId: entry.component.id, ...lists, page: ctx.state.palettePage, renameCategory: lists.category !== null, deleteCategory: lists.category !== null && library.canDeleteCategory(ctx.project(), lists.category), categoriesFull: library.categoriesFull(ctx.project()) });
-    const size = sizeIn(span2), width = Math.min(span2.width, size.width);
-    const rect2 = { x: across3 ? span2.x + (span2.width - width) / 2 : span2.x, y: span2.y + Math.max(0, (span2.height - size.height) / 2), width, height: size.height };
+    const size = sizeIn(span2), width = Math.min(span2.width, size.width), below = under(width);
+    const rect2 = { x: across3 ? span2.x + (span2.width - width) / 2 : span2.x, y: span2.y + Math.max(0, (span2.height - size.height - below) / 2), width, height: size.height };
     const layoutOf2 = paletteCardLayout(model, rect2, size);
-    return { model, size, rect: rect2, layout: layoutOf2, controls: paletteCardControls(model, layoutOf2) };
+    const { switches } = modSwitchRows(ids, { x: rect2.x, y: rect2.y + rect2.height + gap, width, h, gap, textSize: labelSize });
+    return { model, size, rect: rect2, layout: layoutOf2, controls: paletteCardControls(model, layoutOf2), switches };
   }
   function animationOnSurface(entry, layout, scale, labelSize) {
     const categories = SHEET_ANIMATION_CATEGORIES.map((category) => ({ name: category.name, items: category.kinds.map((kind) => ({ id: kind, name: SHEET_ANIMATION_NAMES[kind] })) }));
@@ -22368,8 +22927,8 @@ function createModHost(ctx) {
     const entry = modEntry(sheet, ctx.state.modComponent);
     if (!entry)
       return null;
-    const b = boundsOfPoints(componentOutline(entry.component, entry.geometry)), centre6 = showsCard(entry.component) ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : modWindow(b, sheet);
-    const to = { x: centre6.x, y: centre6.y }, now2 = performance.now(), held = ctx.state.modGradient;
+    const b = boundsOfPoints(componentOutline(entry.component, entry.geometry)), centre7 = showsCard(entry.component) ? { x: b.x + b.width / 2, y: b.y + b.height / 2 } : modWindow(b, sheet);
+    const to = { x: centre7.x, y: centre7.y }, now2 = performance.now(), held = ctx.state.modGradient;
     if (!held || held.to.x !== to.x || held.to.y !== to.y)
       ctx.state.modGradient = { to, from: sheetGradientPoint(document.querySelector(".layout2-sheet-background")), at: now2 };
     const { from, at: at2 } = ctx.state.modGradient;
@@ -22377,13 +22936,13 @@ function createModHost(ctx) {
   }
   let modWindowShown = null;
   function modWindowShift(surface) {
-    const id = surface.entry.component.id, window2 = surface.layout.window, now2 = performance.now(), shown = modWindowShown;
+    const id = surface.entry.component.id, window2 = surface.layout.window, now2 = performance.now(), shown2 = modWindowShown;
     modWindowShown = { componentId: id, window: window2 };
     const moving = Boolean(ctx.state.modLeaveAt) || Boolean(ctx.state.modEnterAt && now2 - ctx.state.modEnterAt < modMotionSpan());
-    if (moving || shown?.componentId !== id)
+    if (moving || shown2?.componentId !== id)
       ctx.state.modShift = null;
-    else if (JSON.stringify(shown.window) !== JSON.stringify(window2))
-      ctx.state.modShift = { from: shown.window, at: now2 };
+    else if (JSON.stringify(shown2.window) !== JSON.stringify(window2))
+      ctx.state.modShift = { from: shown2.window, at: now2 };
     return ctx.state.modShift && now2 - ctx.state.modShift.at < modDesignFor().slideMs ? { from: ctx.state.modShift.from } : null;
   }
   function kfoModeRecorder(sheet = ctx.layout2ForProject()) {
@@ -22449,6 +23008,8 @@ function createModHost(ctx) {
     return veils + (flight ? "" : renderKfoCardSvg(model, layout, { ...cardOptions, attributes: `style="left:${card.rect.x}px;top:${card.rect.y}px"` })) + renderModKfoExitSvg(exitRect, exit, { ...cardOptions, body: true, attributes: `style="left:${exitRect.x}px;top:${exitRect.y}px"` });
   }
   function renderModOverlay(sheet) {
+    if (tutorialActive())
+      return renderTutorialOverlay(sheet);
     if (connectActive())
       return `<div class="mod-overlay mod-surface-overlay" id="layout2-mod">${connectMarkup(sheet)}</div>`;
     if (!modActive())
@@ -22467,7 +23028,7 @@ function createModHost(ctx) {
     return ctx.state.modShift && now2 - ctx.state.modShift.at < modDesignFor().slideMs ? { phase: "shifting", ago: now2 - ctx.state.modShift.at } : null;
   }
   function enterModMode(componentId) {
-    if (!modModeOn(componentId))
+    if (!modModeOn(componentId) || tutorialActive())
       return;
     ctx.state.modComponent = componentId;
     ctx.state.modMode = true;
@@ -22499,7 +23060,7 @@ function createModHost(ctx) {
       }
     }, modMotionSpan());
   }
-  const connectActive = () => Boolean(ctx.state.modConnect && !ctx.state.modMode && ctx.state.layout2TestMode && ctx.state.view === "layout");
+  const connectActive = () => Boolean(ctx.state.modConnect && !ctx.state.modMode && ctx.state.layout2TestMode && ctx.state.view === "layout" && !tutorialActive());
   const connectEligible = (sheet) => new Set(pageEntries(sheet).filter(({ component }) => !isPageSwitcher(component) && !componentVeiled(component.id) && modModeAt(component)).map(({ component }) => component.id));
   const connectHost = (sheet, sheetElement) => ({ kind: "pick", element: sheetElement, sheetElement, sheet, eligible: connectEligible(sheet), controls: modDrawn?.controls || [], rect: modDrawn?.zones || [] });
   function startConnect() {
@@ -22548,6 +23109,8 @@ function createModHost(ctx) {
     return renderModConnectSvg({ sheet, targets: outlines.filter((item) => offered.has(item.id)).map((item) => item.outline), words: words2, labelStyles: options.labelStyles, design, roleStyle: options.roleStyle, roleFilters: options.roleFilters, unit }) + exits.map((exit) => renderModKfoExitSvg(exit.box, exit, { ...options, design, unit, attributes: `style="left:${exit.box.x}px;top:${exit.box.y}px"` })).join("");
   }
   function modLitIds(sheet = ctx.layout2ForProject()) {
+    if (tutorialActive())
+      return new Set(tutorialEntries(sheet).map((entry) => entry.component.id));
     const recorder = kfoModeRecorder(sheet);
     if (recorder && kfoRecording(recorder))
       return new Set([recorder.id]);
@@ -22555,7 +23118,7 @@ function createModHost(ctx) {
       return new Set([recorder.id, ...[...kfoModeEligible(sheet, recorder)].map((key) => parseHandleKey(key).componentId)]);
     return new Set(ctx.state.modComponent ? [ctx.state.modComponent] : []);
   }
-  const modLit = () => modActive() && !kfoModeRecorder() ? modLitIds() : null;
+  const modLit = () => tutorialActive() || modActive() && !kfoModeRecorder() ? modLitIds() : null;
   function modLitCss(sheet = ctx.layout2ForProject()) {
     const ids = [...modLitIds(sheet)].map((id) => CSS.escape(id));
     const lit = ids.length ? `.layout2-sheet.mod-mode :is(${ids.map((id) => `[data-owner-component-id="${id}"]`).join(", ")}) { filter: none; }` : "";
@@ -22631,14 +23194,39 @@ function createModHost(ctx) {
   }
   const MOUSE_NAMES = ["Click", "Middle click", "Right click", "Mouse back", "Mouse forward"], GAMEPAD_NAMES = { 0: "Controller A", 1: "Controller B", 2: "Controller X", 3: "Controller Y", 4: "Controller LB", 5: "Controller RB", 6: "Controller LT", 7: "Controller RT", 8: "Controller Back", 9: "Controller Start", 10: "Left stick press", 11: "Right stick press", 12: "D-pad up", 13: "D-pad down", 14: "D-pad left", 15: "D-pad right", 16: "Controller Home" };
   const inputName = (code) => {
-    const text2 = String(code), mouse = text2.match(/^Mouse:(\d)$/), pad2 = text2.match(/^Gamepad:(\d+)$/);
+    const text3 = String(code), mouse = text3.match(/^Mouse:(\d)$/), pad2 = text3.match(/^Gamepad:(\d+)$/);
     if (mouse)
-      return MOUSE_NAMES[Number(mouse[1])] || text2;
+      return MOUSE_NAMES[Number(mouse[1])] || text3;
     if (pad2)
       return GAMEPAD_NAMES[Number(pad2[1])] || `Controller button ${pad2[1]}`;
-    return text2.replace(/^Key(?=[A-Z]$)/, "").replace(/^Digit(?=\d$)/, "");
+    return text3.replace(/^Key(?=[A-Z]$)/, "").replace(/^Digit(?=\d$)/, "");
   };
   const modKeyLabel = () => (ctx.projectNavigation().keymap[MOD_ACTION] || []).map(inputName).join(" / ") || "The mod key (unassigned)";
+  const tutorialEntries = (sheet) => list(ctx.runtime.tutorial?.shown()?.step.targets).map((id) => modEntry(sheet, id)).filter((entry) => entry && (entry.cell.frame || sheet.cells.includes(entry.cell)));
+  let tutorialDrawn = null;
+  let tutorialWindowShown = null, tutorialShift = null;
+  function tutorialButtonArea(sheet, entry) {
+    const areas = shownPageAreas(entry), side2 = pageButtonAreas(areas)[0];
+    return side2 ? pageAreaRects(sheet, areas).find((rect2) => rect2.side === side2) || null : null;
+  }
+  function renderTutorialOverlay(sheet) {
+    const entry = ctx.project(), shown2 = ctx.runtime.tutorial.shown(), design = modDesignFor(entry), options = modRenderOptions(entry, design, sheet);
+    const entries = tutorialEntries(sheet), outlines = entries.flatMap((item) => componentOutline(item.component, item.geometry));
+    const area = entries.find((item) => item.cell.frame)?.cell, targetArea = area ? { side: area.side, ...area.geometry.outerBounds } : null;
+    const drawn = tutorialDrawn = tutorialLayout({ sheet, steps: shown2.steps, index: shown2.index, bounds: outlines.length ? boundsOfPoints(outlines) : null, buttonArea: tutorialButtonArea(sheet, entry), targetArea, styles: options.labelStyles, labelSize: modLabelSize(entry, sheet), radius: options.radius, textPage: shown2.textPage });
+    const now2 = performance.now(), span2 = modMotionSpan(), last = tutorialWindowShown;
+    tutorialWindowShown = { index: shown2.index, window: drawn.window };
+    const phase = shown2.leaveAt ? { phase: "leaving", ago: Math.min(now2 - shown2.leaveAt, span2) } : now2 - shown2.enterAt < span2 ? { phase: "entering", ago: now2 - shown2.enterAt } : null;
+    if (phase || !last?.window || !drawn.window)
+      tutorialShift = null;
+    else if (last.index !== shown2.index && (last.window.x !== drawn.window.x || last.window.y !== drawn.window.y))
+      tutorialShift = { from: last.window, at: now2 };
+    const shift = !phase && tutorialShift && now2 - tutorialShift.at < design.slideMs ? { phase: "shifting", ago: now2 - tutorialShift.at } : null, motion2 = phase || shift;
+    const frame = sheetFrameBox(sheet, entry), unit = modSurfaceUnit(sheet);
+    const under = renderModSurfaceUnderSvg({ sheet, frame, window: drawn.window, cutout: modCutoutPath(sheet, drawn.window, frame), unit }, { design, roleStyle: options.backdropStyle, gradient: entry.design?.sheetGradient });
+    const from = shift ? `;--tutorial-from-x:${Math.round(tutorialShift.from.x - drawn.window.x)}px;--tutorial-from-y:${Math.round(tutorialShift.from.y - drawn.window.y)}px` : "";
+    return `<style id="mod-lit-style">${modLitCss(sheet)}</style><div class="mod-overlay mod-surface-overlay tutorial-overlay${motion2 ? ` ${motion2.phase}` : ""}" id="layout2-mod" style="--mod-slide-ms:${design.slideMs}ms;--mod-ago:${motion2 ? Math.round(motion2.ago) : 0}ms${from}">${under}${renderTutorialSvg(drawn, { ...options, design, unit })}</div>`;
+  }
   function toggleHelp() {
     ctx.state.help = !ctx.state.help;
     ctx.render();
@@ -22806,6 +23394,17 @@ function createModHost(ctx) {
       followTwinsOnPage(entry.component, sheetElement);
     }
   }
+  function pressModSwitch(id) {
+    const project3 = ctx.project();
+    if (id === "backgroundAnimation" && !backgroundAnimationSetting({ project: project3 }).enabled) {
+      ctx.runtime.animationWarning?.open();
+      return;
+    }
+    const changed = id === "edgeLabels" ? setEdgeLabels(project3, !edgeLabelsOn(project3)) : id === "displayAnimation" ? setDisplayAnimation(project3, !displayAnimationOn(project3)) : id === "gradientFollow" ? setGradientFollow(project3, !gradientFollowOn(project3)) : setBackgroundAnimation({ enabled: false }, { project: project3 });
+    if (changed)
+      ctx.persist();
+    ctx.render();
+  }
   function pressModControl(control) {
     if (String(control.control).startsWith("kfo-"))
       return pressKfoControl(control);
@@ -22817,14 +23416,14 @@ function createModHost(ctx) {
       return pressHelpControl(control);
     if (String(control.control).startsWith("lvl-"))
       return ctx.runtime.levels.pressCard(control);
+    if (String(control.control).startsWith("tut-"))
+      return ctx.runtime.tutorial.press(control);
     if (control.control === "connect-exit")
       return cancelConnect();
     if (control.control === "mod-exit")
       return toggleModMode();
-    if (control.control === "mod-edge-labels") {
-      ctx.runtime.edgeLabels.toggle();
-      return ctx.render();
-    }
+    if (control.switch)
+      return pressModSwitch(control.switch);
     if (control.control === "mod-page") {
       ctx.state.modPage = control.page;
       if (control.page === MOD_MORE_PAGE)
@@ -22914,6 +23513,12 @@ function createModHost(ctx) {
       const opener = (cell) => cell.components.some((component) => openers.has(component.id));
       return { kind: "mod", card: true, element: sheetElement, sheetElement, sheet: { ...framed2, cells: framed2.cells.filter(opener), frameCells: (framed2.frameCells || []).filter(opener) }, bands: [], controls: locking.flatMap((card) => card.controls), rect: locking.map((card) => card.layout.rect) };
     }
+    if (tutorialActive()) {
+      if (!sheetElement)
+        return null;
+      const lit = new Set(tutorialEntries(sheet).map((entry) => entry.cell.id)), framed2 = sheetWithPageAreas(sheet, ctx.project());
+      return { kind: "mod", element: sheetElement, sheetElement, sheet: { ...sheet, cells: sheet.cells.filter((cell) => lit.has(cell.id)), frameCells: (framed2.frameCells || []).filter((cell) => lit.has(cell.id)) }, bands: [], controls: tutorialDrawn?.controls || [], rect: tutorialDrawn?.zones || [] };
+    }
     if (modActive()) {
       if (!sheetElement)
         return null;
@@ -22931,6 +23536,8 @@ function createModHost(ctx) {
   function modKeyAction(address, event) {
     if (ctx.state.view !== "layout" || !ctx.state.layout2TestMode || ctx.state.modal)
       return false;
+    if (tutorialActive())
+      return true;
     const mouse = String(address).startsWith("Mouse:");
     if (mouse && !event?.target?.closest?.("#layout2-sheet"))
       return false;
@@ -22940,6 +23547,8 @@ function createModHost(ctx) {
   function backOutAction() {
     if (ctx.state.view !== "layout" || !ctx.state.layout2TestMode || ctx.state.modal)
       return false;
+    if (tutorialActive())
+      return ctx.runtime.tutorial.exit();
     if (connectActive())
       return cancelConnect();
     if (!ctx.state.modMode)
@@ -22996,6 +23605,7 @@ function createModHost(ctx) {
     toggleHelpFromAction,
     toggleKfoTarget,
     toggleModMode,
+    tutorialActive,
     get helpDrawn() {
       return helpDrawn;
     },
@@ -23825,7 +24435,7 @@ function createAction(options) {
       ...editor
     };
   }
-  const host = () => modHost.modActive() || modHost.connectActive() || modHost.helpDrawn ? modHost.actionHost(opt.sheetElement()) : opt.host();
+  const host = () => modHost.modActive() || modHost.connectActive() || modHost.tutorialActive() || modHost.helpDrawn ? modHost.actionHost(opt.sheetElement()) : opt.host();
   function ensureHandoff() {
     const navigation = opt.navigation(), next = JSON.stringify([navigation.profileId, navigation.keymap, navigation.tuning, navigation.preferences, navigation.rules]);
     if (handoff && next === key)
@@ -23970,7 +24580,7 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
     runtime.publishLookSources();
     const options = { ...runtime.renderOptions(), resolveUrl, editor: false, interactive: true, background: false };
     const areas = sheetHasFrame(page, project3);
-    const mod = modHost.modActive();
+    const mod = modHost.modActive() || modHost.tutorialActive();
     const animation = holdSheetAnimation(root);
     root.innerHTML = `<style>${renderFontFaces(project3, options)}</style><div class="layout2-sheet testing ${mod ? "mod-mode" : ""} ${modHost.modTitleInAreas(page) ? "mod-area-title" : ""} ${areas ? "has-page-areas" : ""}" id="layout2-sheet" data-test-sheet style="width:${page.width}px;height:${page.height}px;${pageAreaMargins(page, project3)}">` + sheetBackgroundLayer(project3, page.surface || {}, sheetFrameBox(page, project3), sheetUnderAreas(page, project3), modHost.modGradientPin(page)) + renderSheetSvg(modHost.pageUnderMod(page), options) + renderPageAreas(page, project3, options) + modHost.renderModOverlay(page) + modHost.renderHelpOverlay(page) + "</div>";
     keepSheetAnimation(root, animation);
@@ -24385,6 +24995,12 @@ function restoreSavedState(project3, storage = globalThis.localStorage) {
     project3.design ||= {};
     project3.design.sheetAnimation = { ...normalizeSheetAnimation(project3.design.sheetAnimation), enabled: record.backgroundAnimationOn };
   }
+  if (typeof record.displayAnimationOn === "boolean")
+    setDisplayAnimation(project3, record.displayAnimationOn);
+  if (typeof record.edgeLabelsOn === "boolean")
+    setEdgeLabels(project3, record.edgeLabelsOn);
+  if (typeof record.gradientFollowOn === "boolean")
+    setGradientFollow(project3, record.gradientFollowOn);
   if ((project3.pages || []).some((page) => page.id === record.activePageId) && !isPhonePage(project3, record.activePageId))
     project3.activePageId = record.activePageId;
   openStartPage();
@@ -24409,6 +25025,9 @@ function createStateSaver({ project: project3, storage = globalThis.localStorage
     if (isRecord3(project3.design?.navigation))
       record.designNavigation = project3.design.navigation;
     record.backgroundAnimationOn = normalizeSheetAnimation(project3.design?.sheetAnimation).enabled;
+    record.displayAnimationOn = displayAnimationOn(project3);
+    record.edgeLabelsOn = edgeLabelsOn(project3);
+    record.gradientFollowOn = gradientFollowOn(project3);
     try {
       storage?.setItem(storageKey(project3), JSON.stringify(record));
     } catch {
@@ -24450,7 +25069,7 @@ var sound = createSound({
 });
 var MARGIN3 = 0;
 player = createPlayer({ root, project: project3, library, sound, startSound, routes, persist: saver.save, frame: () => ({ width: innerWidth - 2 * MARGIN3, height: innerHeight - 2 * MARGIN3 }) });
-player.runtime.startScreen.open({ start: startSound, phone: () => player.runtime.phone.enter({ switchPage: player.showPage }) });
+player.runtime.startScreen.open({ start: startSound, phone: () => player.runtime.phone.enter({ switchPage: player.showPage }), tutorial: () => player.runtime.tutorial.start({ switchPage: player.showPage }) });
 if (restored.motion) {
   PATCH_MOTION_SOURCE.restore(restored.motion);
   player.draw();

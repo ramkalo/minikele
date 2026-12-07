@@ -120,10 +120,11 @@
 .lm-fine { stroke-width: calc(var(--lm-drawing-stroke) * .5); }
 .lm-solid { fill: currentColor; stroke: none; }
 /* The amount (roles.js `lm-amount`): a display that shows level as how much of a color is there (the spectrum strip,
-   the waterfall graph) fills each band or cell with the glyph3 tier's color at its `--lm-amount`, 0..1, over the component's ground: nothing at 0,
-   so a silent one is the ground. It mixes no colors. No stroke (see-through strokes would double on every seam), and
-   crisp edges so neighbours leave no hairline between them. */
-.lm-role-glyph3.lm-amount { fill: currentColor; fill-opacity: var(--lm-amount, 0); stroke: none; shape-rendering: crispEdges; }
+   the waterfall graph) is one canvas in the glyph3 tier (library/ui/level-canvas.js), which takes the tier's color as
+   its own `color` and fills each band or cell with it at its level, 0..1, over the component's ground: nothing at 0, so
+   a silent one is the ground. It mixes no colors and has no background. The canvas fills its box. */
+.lm-role-glyph3.lm-amount { fill: none; stroke: none; overflow: visible; }
+.lm-role-glyph3.lm-amount > canvas { display: block; width: 100%; height: 100%; }
 /* Text: every word a synth draws is one kind of text (library/ui/text-styles.js TEXT_KINDS) and takes its kind's style:
    the style's font, weight, size, letter spacing, capitalization, outline and shadow, read from the variables around
    it (text-styles.js textStyleVars, the same everywhere). A text's size is its style's: nothing scales it.

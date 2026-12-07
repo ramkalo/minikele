@@ -68,6 +68,10 @@
 .layout2-sheet .mod-surface-overlay.shifting .mod-window-ring.mod-shift-closing { animation-name: mod-shift-close, mod-shift-gone; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-in { animation: mod-shift-in var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-out { animation: mod-shift-out var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
+/* Tutorial mode (library/ui/tutorial.js): between two steps the window's hole and ring slide from where the last step's
+   window was (--tutorial-from-x, --tutorial-from-y, set by the mod host) to the new one, with the entrance's easing and time. */
+.layout2-sheet .tutorial-overlay.shifting > .mod-surface-under .mod-window-hole, .layout2-sheet .tutorial-overlay.shifting > .mod-surface-ring .mod-window-ring { animation: tutorial-window-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
+@keyframes tutorial-window-slide { from { transform: translate(var(--tutorial-from-x, 0px), var(--tutorial-from-y, 0px)); } to { transform: none; } }
 @keyframes mod-shift-close { from { transform: none; } to { transform: scale(0); } }
 @keyframes mod-shift-open { from { transform: scale(0); } to { transform: none; } }
 @keyframes mod-shift-gone { from, 90% { visibility: visible; } to { visibility: hidden; } }

@@ -1642,134 +1642,6 @@ constexpr ParamSpec PARAMS[] = {
     {"ROUTE.DSP003.semitones.7.on", 0, 1, 0},
     {"ROUTE.DSP003.semitones.7.polarity", 0, 1, 0},
     {"ROUTE.DSP003.semitones.7.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.0.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.0.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.0.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.1.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.1.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.1.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.2.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.2.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.2.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.3.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.3.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.3.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.4.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.4.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.4.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.5.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.5.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.5.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.6.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.6.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.6.level", 0, 1, 0},
-    {"ROUTE.DSP071.mix.7.source", -1, 0, -1},
-    {"ROUTE.DSP071.mix.7.on", 0, 1, 0},
-    {"ROUTE.DSP071.mix.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.mix.7.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.0.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.0.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.0.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.1.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.1.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.1.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.2.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.2.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.2.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.3.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.3.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.3.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.4.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.4.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.4.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.5.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.5.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.5.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.6.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.6.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.6.level", 0, 1, 0},
-    {"ROUTE.DSP071.wander.7.source", -1, 0, -1},
-    {"ROUTE.DSP071.wander.7.on", 0, 1, 0},
-    {"ROUTE.DSP071.wander.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.wander.7.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.0.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.0.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.0.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.1.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.1.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.1.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.2.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.2.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.2.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.3.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.3.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.3.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.4.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.4.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.4.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.5.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.5.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.5.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.6.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.6.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.6.level", 0, 1, 0},
-    {"ROUTE.DSP071.depth.7.source", -1, 0, -1},
-    {"ROUTE.DSP071.depth.7.on", 0, 1, 0},
-    {"ROUTE.DSP071.depth.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.depth.7.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.0.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.0.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.0.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.1.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.1.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.1.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.2.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.2.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.2.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.3.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.3.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.3.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.4.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.4.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.4.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.5.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.5.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.5.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.6.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.6.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.6.level", 0, 1, 0},
-    {"ROUTE.DSP071.spread.7.source", -1, 0, -1},
-    {"ROUTE.DSP071.spread.7.on", 0, 1, 0},
-    {"ROUTE.DSP071.spread.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP071.spread.7.level", 0, 1, 0},
     {"ROUTE.DSP030.mix.0.source", -1, 0, -1},
     {"ROUTE.DSP030.mix.0.on", 0, 1, 0},
     {"ROUTE.DSP030.mix.0.polarity", 0, 1, 0},
@@ -1930,6 +1802,134 @@ constexpr ParamSpec PARAMS[] = {
     {"ROUTE.DSP030.size.7.on", 0, 1, 0},
     {"ROUTE.DSP030.size.7.polarity", 0, 1, 0},
     {"ROUTE.DSP030.size.7.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.0.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.0.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.0.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.1.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.1.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.1.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.2.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.2.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.2.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.3.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.3.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.3.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.4.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.4.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.4.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.5.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.5.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.5.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.6.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.6.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.6.level", 0, 1, 0},
+    {"ROUTE.DSP071.mix.7.source", -1, 0, -1},
+    {"ROUTE.DSP071.mix.7.on", 0, 1, 0},
+    {"ROUTE.DSP071.mix.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.mix.7.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.0.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.0.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.0.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.1.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.1.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.1.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.2.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.2.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.2.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.3.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.3.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.3.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.4.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.4.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.4.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.5.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.5.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.5.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.6.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.6.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.6.level", 0, 1, 0},
+    {"ROUTE.DSP071.wander.7.source", -1, 0, -1},
+    {"ROUTE.DSP071.wander.7.on", 0, 1, 0},
+    {"ROUTE.DSP071.wander.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.wander.7.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.0.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.0.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.0.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.1.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.1.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.1.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.2.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.2.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.2.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.3.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.3.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.3.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.4.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.4.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.4.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.5.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.5.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.5.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.6.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.6.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.6.level", 0, 1, 0},
+    {"ROUTE.DSP071.depth.7.source", -1, 0, -1},
+    {"ROUTE.DSP071.depth.7.on", 0, 1, 0},
+    {"ROUTE.DSP071.depth.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.depth.7.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.0.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.0.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.0.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.1.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.1.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.1.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.2.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.2.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.2.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.3.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.3.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.3.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.4.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.4.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.4.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.5.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.5.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.5.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.6.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.6.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.6.level", 0, 1, 0},
+    {"ROUTE.DSP071.spread.7.source", -1, 0, -1},
+    {"ROUTE.DSP071.spread.7.on", 0, 1, 0},
+    {"ROUTE.DSP071.spread.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP071.spread.7.level", 0, 1, 0},
     {"ROUTE.DSP029.mix.0.source", -1, 0, -1},
     {"ROUTE.DSP029.mix.0.on", 0, 1, 0},
     {"ROUTE.DSP029.mix.0.polarity", 0, 1, 0},
@@ -2186,198 +2186,6 @@ constexpr ParamSpec PARAMS[] = {
     {"ROUTE.DSP074.panA2.7.on", 0, 1, 0},
     {"ROUTE.DSP074.panA2.7.polarity", 0, 1, 0},
     {"ROUTE.DSP074.panA2.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.attack.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.attack.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.attack.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.attack.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.shape.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.shape.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.shape.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.shape.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.rate.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.rate.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.rate.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.rate.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.low.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.low.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.low.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.low.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.high.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.high.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.high.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.high.7.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.0.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.0.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.0.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.0.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.1.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.1.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.1.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.1.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.2.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.2.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.2.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.2.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.3.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.3.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.3.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.3.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.4.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.4.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.4.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.4.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.5.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.5.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.5.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.5.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.6.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.6.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.6.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.6.level", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.7.source", -1, 0, -1},
-    {"ROUTE.DSP084.intensity.7.on", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.7.polarity", 0, 1, 0},
-    {"ROUTE.DSP084.intensity.7.level", 0, 1, 0},
     {"ROUTE.DSP090.attack.0.source", -1, 0, -1},
     {"ROUTE.DSP090.attack.0.on", 0, 1, 0},
     {"ROUTE.DSP090.attack.0.polarity", 0, 1, 0},
@@ -2570,6 +2378,198 @@ constexpr ParamSpec PARAMS[] = {
     {"ROUTE.DSP090.intensity.7.on", 0, 1, 0},
     {"ROUTE.DSP090.intensity.7.polarity", 0, 1, 0},
     {"ROUTE.DSP090.intensity.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.attack.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.attack.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.attack.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.attack.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.shape.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.shape.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.shape.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.shape.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.rate.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.rate.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.rate.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.rate.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.low.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.low.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.low.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.low.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.high.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.high.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.high.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.high.7.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.0.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.0.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.0.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.0.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.1.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.1.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.1.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.1.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.2.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.2.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.2.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.2.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.3.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.3.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.3.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.3.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.4.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.4.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.4.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.4.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.5.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.5.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.5.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.5.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.6.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.6.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.6.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.6.level", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.7.source", -1, 0, -1},
+    {"ROUTE.DSP084.intensity.7.on", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.7.polarity", 0, 1, 0},
+    {"ROUTE.DSP084.intensity.7.level", 0, 1, 0},
     {"ROUTE.DSP081.rate.0.source", -1, 0, -1},
     {"ROUTE.DSP081.rate.0.on", 0, 1, 0},
     {"ROUTE.DSP081.rate.0.polarity", 0, 1, 0},
@@ -3146,18 +3146,6 @@ constexpr ParamSpec PARAMS[] = {
     {"SUM.DSP003.semitones.on", 0, 1, 1},
     {"SUM.DSP003.semitones.polarity", 0, 1, 0},
     {"SUM.DSP003.semitones.level", 0, 1, 1},
-    {"SUM.DSP071.mix.on", 0, 1, 1},
-    {"SUM.DSP071.mix.polarity", 0, 1, 0},
-    {"SUM.DSP071.mix.level", 0, 1, 1},
-    {"SUM.DSP071.wander.on", 0, 1, 1},
-    {"SUM.DSP071.wander.polarity", 0, 1, 0},
-    {"SUM.DSP071.wander.level", 0, 1, 1},
-    {"SUM.DSP071.depth.on", 0, 1, 1},
-    {"SUM.DSP071.depth.polarity", 0, 1, 0},
-    {"SUM.DSP071.depth.level", 0, 1, 1},
-    {"SUM.DSP071.spread.on", 0, 1, 1},
-    {"SUM.DSP071.spread.polarity", 0, 1, 0},
-    {"SUM.DSP071.spread.level", 0, 1, 1},
     {"SUM.DSP030.mix.on", 0, 1, 1},
     {"SUM.DSP030.mix.polarity", 0, 1, 0},
     {"SUM.DSP030.mix.level", 0, 1, 1},
@@ -3173,6 +3161,18 @@ constexpr ParamSpec PARAMS[] = {
     {"SUM.DSP030.size.on", 0, 1, 1},
     {"SUM.DSP030.size.polarity", 0, 1, 0},
     {"SUM.DSP030.size.level", 0, 1, 1},
+    {"SUM.DSP071.mix.on", 0, 1, 1},
+    {"SUM.DSP071.mix.polarity", 0, 1, 0},
+    {"SUM.DSP071.mix.level", 0, 1, 1},
+    {"SUM.DSP071.wander.on", 0, 1, 1},
+    {"SUM.DSP071.wander.polarity", 0, 1, 0},
+    {"SUM.DSP071.wander.level", 0, 1, 1},
+    {"SUM.DSP071.depth.on", 0, 1, 1},
+    {"SUM.DSP071.depth.polarity", 0, 1, 0},
+    {"SUM.DSP071.depth.level", 0, 1, 1},
+    {"SUM.DSP071.spread.on", 0, 1, 1},
+    {"SUM.DSP071.spread.polarity", 0, 1, 0},
+    {"SUM.DSP071.spread.level", 0, 1, 1},
     {"SUM.DSP029.mix.on", 0, 1, 1},
     {"SUM.DSP029.mix.polarity", 0, 1, 0},
     {"SUM.DSP029.mix.level", 0, 1, 1},
@@ -3197,24 +3197,6 @@ constexpr ParamSpec PARAMS[] = {
     {"SUM.DSP074.panA2.on", 0, 1, 1},
     {"SUM.DSP074.panA2.polarity", 0, 1, 0},
     {"SUM.DSP074.panA2.level", 0, 1, 1},
-    {"SUM.DSP084.attack.on", 0, 1, 1},
-    {"SUM.DSP084.attack.polarity", 0, 1, 0},
-    {"SUM.DSP084.attack.level", 0, 1, 1},
-    {"SUM.DSP084.shape.on", 0, 1, 1},
-    {"SUM.DSP084.shape.polarity", 0, 1, 0},
-    {"SUM.DSP084.shape.level", 0, 1, 1},
-    {"SUM.DSP084.rate.on", 0, 1, 1},
-    {"SUM.DSP084.rate.polarity", 0, 1, 0},
-    {"SUM.DSP084.rate.level", 0, 1, 1},
-    {"SUM.DSP084.low.on", 0, 1, 1},
-    {"SUM.DSP084.low.polarity", 0, 1, 0},
-    {"SUM.DSP084.low.level", 0, 1, 1},
-    {"SUM.DSP084.high.on", 0, 1, 1},
-    {"SUM.DSP084.high.polarity", 0, 1, 0},
-    {"SUM.DSP084.high.level", 0, 1, 1},
-    {"SUM.DSP084.intensity.on", 0, 1, 1},
-    {"SUM.DSP084.intensity.polarity", 0, 1, 0},
-    {"SUM.DSP084.intensity.level", 0, 1, 1},
     {"SUM.DSP090.attack.on", 0, 1, 1},
     {"SUM.DSP090.attack.polarity", 0, 1, 0},
     {"SUM.DSP090.attack.level", 0, 1, 1},
@@ -3233,6 +3215,24 @@ constexpr ParamSpec PARAMS[] = {
     {"SUM.DSP090.intensity.on", 0, 1, 1},
     {"SUM.DSP090.intensity.polarity", 0, 1, 0},
     {"SUM.DSP090.intensity.level", 0, 1, 1},
+    {"SUM.DSP084.attack.on", 0, 1, 1},
+    {"SUM.DSP084.attack.polarity", 0, 1, 0},
+    {"SUM.DSP084.attack.level", 0, 1, 1},
+    {"SUM.DSP084.shape.on", 0, 1, 1},
+    {"SUM.DSP084.shape.polarity", 0, 1, 0},
+    {"SUM.DSP084.shape.level", 0, 1, 1},
+    {"SUM.DSP084.rate.on", 0, 1, 1},
+    {"SUM.DSP084.rate.polarity", 0, 1, 0},
+    {"SUM.DSP084.rate.level", 0, 1, 1},
+    {"SUM.DSP084.low.on", 0, 1, 1},
+    {"SUM.DSP084.low.polarity", 0, 1, 0},
+    {"SUM.DSP084.low.level", 0, 1, 1},
+    {"SUM.DSP084.high.on", 0, 1, 1},
+    {"SUM.DSP084.high.polarity", 0, 1, 0},
+    {"SUM.DSP084.high.level", 0, 1, 1},
+    {"SUM.DSP084.intensity.on", 0, 1, 1},
+    {"SUM.DSP084.intensity.polarity", 0, 1, 0},
+    {"SUM.DSP084.intensity.level", 0, 1, 1},
     {"SUM.DSP081.rate.on", 0, 1, 1},
     {"SUM.DSP081.rate.polarity", 0, 1, 0},
     {"SUM.DSP081.rate.level", 0, 1, 1},
@@ -3285,132 +3285,122 @@ constexpr ParamSpec PARAMS[] = {
     {"DSP040.depth", 0, 1, 1},
     {"DSP040.phase", 0, 1, 0},
     {"DSP040.play", 0, 1, 0},
-    {"HANDLE.PAGE004.C004.K004.gate.x", 0, 1, 1},
+    {"HANDLE.PAGE004.C004.K004.gate.x", 0, 1, 0.47175913167206035},
     {"HANDLE.PAGE004.C004.K004.gate.y", 0, 1, 0.5},
-    {"HANDLE.PAGE004.C004.K004.steps.x", 0, 1, 1},
+    {"HANDLE.PAGE004.C004.K004.steps.x", 0, 1, 0.5669779206608531},
     {"HANDLE.PAGE004.C004.K004.steps.y", 0, 1, 0.5},
-    {"HANDLE.PAGE004.C009.K014.tempo.x", 0, 1, 0.123347},
+    {"HANDLE.PAGE004.C009.K014.tempo.x", 0, 1, 0.198762},
     {"HANDLE.PAGE004.C009.K014.tempo.y", 0, 1, 0.5},
-    {"HANDLE.PAGE004.C008.K013.x", 0, 1, 0.5},
-    {"HANDLE.PAGE004.C008.K013.y", 0, 1, 0},
-    {"HANDLE.PAGE004.C005.K007.level.x", 0, 1, 1},
+    {"HANDLE.PAGE004.C008.K013.x", 0, 1, 1},
+    {"HANDLE.PAGE004.C008.K013.y", 0, 1, 0.1893297234898379},
+    {"HANDLE.PAGE004.C005.K007.level.x", 0, 1, 0.6992416720801723},
     {"HANDLE.PAGE004.C005.K007.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE003.C009.K006.pad.x", 0, 1, 0.3116384872386929},
-    {"HANDLE.PAGE003.C009.K006.pad.y", 0, 1, 0.39796665372859613},
-    {"HANDLE.PAGE003.C009.K006.slider.x", 0, 1, 0.24359581473858466},
+    {"HANDLE.PAGE003.C009.K006.pad.x", 0, 1, 0.4956466507082935},
+    {"HANDLE.PAGE003.C009.K006.pad.y", 0, 1, 1},
+    {"HANDLE.PAGE003.C009.K006.slider.x", 0, 1, 0.2425046248823119},
     {"HANDLE.PAGE003.C009.K006.slider.y", 0, 1, 0.5},
-    {"HANDLE.PAGE003.C010.K008.attack.x", 0, 1, 0.2591106880403137},
-    {"HANDLE.PAGE003.C010.K008.attack.y", 0, 1, 0.9999999999986255},
-    {"HANDLE.PAGE003.C010.K008.decaySustain.x", 0, 1, 0.26923280033827324},
-    {"HANDLE.PAGE003.C010.K008.decaySustain.y", 0, 1, 0.3407912871808616},
-    {"HANDLE.PAGE003.C010.K008.release.x", 0, 1, 0.6409508987091436},
+    {"HANDLE.PAGE003.C010.K008.attack.x", 0, 1, 0.1157992030566937},
+    {"HANDLE.PAGE003.C010.K008.attack.y", 0, 1, 1},
+    {"HANDLE.PAGE003.C010.K008.decaySustain.x", 0, 1, 0.49754943688273445},
+    {"HANDLE.PAGE003.C010.K008.decaySustain.y", 0, 1, 0.28704720920314397},
+    {"HANDLE.PAGE003.C010.K008.release.x", 0, 1, 0.7620421210033832},
     {"HANDLE.PAGE003.C010.K008.release.y", 0, 1, 1},
     {"HANDLE.PAGE003.C010.K008.intensity.x", 0, 1, 1},
     {"HANDLE.PAGE003.C010.K008.intensity.y", 0, 1, 0.5},
-    {"HANDLE.PAGE003.C011.K007.attack.x", 0, 1, 0.29502899158913076},
-    {"HANDLE.PAGE003.C011.K007.attack.y", 0, 1, 0.9999999999978},
-    {"HANDLE.PAGE003.C011.K007.decaySustain.x", 0, 1, 0.40446932344006753},
-    {"HANDLE.PAGE003.C011.K007.decaySustain.y", 0, 1, 0.31941711578059895},
-    {"HANDLE.PAGE003.C011.K007.release.x", 0, 1, 0.4672344989960101},
+    {"HANDLE.PAGE003.C011.K007.attack.x", 0, 1, 0.1805321919032403},
+    {"HANDLE.PAGE003.C011.K007.attack.y", 0, 1, 1},
+    {"HANDLE.PAGE003.C011.K007.decaySustain.x", 0, 1, 0.5603860020389291},
+    {"HANDLE.PAGE003.C011.K007.decaySustain.y", 0, 1, 0.31941711577735},
+    {"HANDLE.PAGE003.C011.K007.release.x", 0, 1, 0.624993818682634},
     {"HANDLE.PAGE003.C011.K007.release.y", 0, 1, 1},
-    {"HANDLE.PAGE003.C011.K007.intensity.x", 0, 1, 0.6420024951991028},
+    {"HANDLE.PAGE003.C011.K007.intensity.x", 0, 1, 0.5485645282378078},
     {"HANDLE.PAGE003.C011.K007.intensity.y", 0, 1, 0.5},
     {"HANDLE.PAGE003.C013.K019.pad.x", 0, 1, 0},
-    {"HANDLE.PAGE003.C013.K019.pad.y", 0, 1, 0},
-    {"HANDLE.PAGE003.C012.K018.pad.x", 0, 1, 0.3560053077721243},
-    {"HANDLE.PAGE003.C012.K018.pad.y", 0, 1, 0.3323383864653884},
+    {"HANDLE.PAGE003.C013.K019.pad.y", 0, 1, 1},
+    {"HANDLE.PAGE003.C012.K018.pad.x", 0, 1, 0.2778467221509279},
+    {"HANDLE.PAGE003.C012.K018.pad.y", 0, 1, 0.5979080592660688},
     {"HANDLE.PAGE003.C012.K018.strip.x", 0, 1, 0},
     {"HANDLE.PAGE003.C012.K018.strip.y", 0, 1, 0.5},
-    {"HANDLE.PAGE003.C020.K022.x", 0, 1, 0.536364403088884},
-    {"HANDLE.PAGE003.C020.K022.y", 0, 1, 0.5904789699830157},
-    {"HANDLE.PAGE003.C017.K014.x", 0, 1, 0.5},
-    {"HANDLE.PAGE003.C017.K014.y", 0, 1, 0},
-    {"HANDLE.PAGE003.C022.K023.x", 0, 1, 0.6883064576525615},
-    {"HANDLE.PAGE003.C022.K023.y", 0, 1, 1},
-    {"HANDLE.PAGE003.C021.K024.x", 0, 1, 0.3027686771130411},
-    {"HANDLE.PAGE003.C021.K024.y", 0, 1, 0.8029504343940246},
-    {"HANDLE.PAGE003.C005.K021.x", 0, 1, 0.8609006341725761},
-    {"HANDLE.PAGE003.C005.K021.y", 0, 1, 0.5858123717449463},
+    {"HANDLE.PAGE003.C020.K022.x", 0, 1, 0.49678823875844796},
+    {"HANDLE.PAGE003.C020.K022.y", 0, 1, 0.5284401763705877},
+    {"HANDLE.PAGE003.C017.K014.x", 0, 1, 0},
+    {"HANDLE.PAGE003.C017.K014.y", 0, 1, 0.003113075825107392},
+    {"HANDLE.PAGE003.C022.K023.x", 0, 1, 0.6216239154356161},
+    {"HANDLE.PAGE003.C022.K023.y", 0, 1, 0.8181702917588172},
+    {"HANDLE.PAGE003.C021.K024.x", 0, 1, 0.1903717037827963},
+    {"HANDLE.PAGE003.C021.K024.y", 0, 1, 0.5792207124319205},
+    {"HANDLE.PAGE003.C005.K021.x", 0, 1, 0.20438766392507532},
+    {"HANDLE.PAGE003.C005.K021.y", 0, 1, 0.6746401100247097},
+    {"HANDLE.PAGE005.C002.K003.mix.x", 0, 1, 0},
+    {"HANDLE.PAGE005.C002.K003.mix.y", 0, 1, 0.5},
+    {"HANDLE.PAGE005.C002.K003.tone.x", 0, 1, 0.32175667899874977},
+    {"HANDLE.PAGE005.C002.K003.tone.y", 0, 1, 0.3372165162307869},
+    {"HANDLE.PAGE005.C002.K003.room.x", 0, 1, 0.7571293669973939},
+    {"HANDLE.PAGE005.C002.K003.room.y", 0, 1, 0.21819959815753873},
     {"HANDLE.PAGE005.C003.K018.mix.x", 0, 1, 0},
     {"HANDLE.PAGE005.C003.K018.mix.y", 0, 1, 1},
-    {"HANDLE.PAGE005.C003.K018.clocks.x", 0, 1, 0.0026798782856123546},
-    {"HANDLE.PAGE005.C003.K018.clocks.y", 0, 1, 1},
-    {"HANDLE.PAGE005.C002.K003.mix.x", 0, 1, 0.48912665400224964},
-    {"HANDLE.PAGE005.C002.K003.mix.y", 0, 1, 0.5},
-    {"HANDLE.PAGE005.C002.K003.tone.x", 0, 1, 0},
-    {"HANDLE.PAGE005.C002.K003.tone.y", 0, 1, 1},
-    {"HANDLE.PAGE005.C002.K003.room.x", 0, 1, 0.4793432354927063},
-    {"HANDLE.PAGE005.C002.K003.room.y", 0, 1, 0.4383264183998108},
-    {"HANDLE.PAGE005.C004.K002.mix.x", 0, 1, 0.1496427289518123},
+    {"HANDLE.PAGE005.C003.K018.clocks.x", 0, 1, 0.6966482089260742},
+    {"HANDLE.PAGE005.C003.K018.clocks.y", 0, 1, 0.3495751542772326},
+    {"HANDLE.PAGE005.C004.K002.mix.x", 0, 1, 0},
     {"HANDLE.PAGE005.C004.K002.mix.y", 0, 1, 0.5},
-    {"HANDLE.PAGE005.C004.K002.window.x", 0, 1, 0.460444168695784},
-    {"HANDLE.PAGE005.C004.K002.window.y", 0, 1, 1},
-    {"HANDLE.PAGE005.C004.K002.echo.x", 0, 1, 0.7029275324177838},
-    {"HANDLE.PAGE005.C004.K002.echo.y", 0, 1, 0.2417638741732373},
-    {"HANDLE.PAGE005.C005.K017.pad.x", 0, 1, 0.4793432354927063},
-    {"HANDLE.PAGE005.C005.K017.pad.y", 0, 1, 0.4383264183998108},
-    {"HANDLE.PAGE005.C001.K022.levelAttack.x", 0, 1, 0.7},
-    {"HANDLE.PAGE005.C001.K022.levelAttack.y", 0, 1, 0.3},
+    {"HANDLE.PAGE005.C004.K002.window.x", 0, 1, 0.47721824594335405},
+    {"HANDLE.PAGE005.C004.K002.window.y", 0, 1, 0.6159616511319969},
+    {"HANDLE.PAGE005.C004.K002.echo.x", 0, 1, 0.6923226963580367},
+    {"HANDLE.PAGE005.C004.K002.echo.y", 0, 1, 0.2975337671928313},
+    {"HANDLE.PAGE005.C005.K017.pad.x", 0, 1, 0.4988752061223004},
+    {"HANDLE.PAGE005.C005.K017.pad.y", 0, 1, 0.49757927470118635},
+    {"HANDLE.PAGE005.C006.K024.attack.x", 0, 1, 0.2441935555185039},
+    {"HANDLE.PAGE005.C006.K024.attack.y", 0, 1, 0.5},
+    {"HANDLE.PAGE005.C006.K024.shapeRate.x", 0, 1, 0.26884462917446134},
+    {"HANDLE.PAGE005.C006.K024.shapeRate.y", 0, 1, 0.6734690974402835},
+    {"HANDLE.PAGE005.C006.K024.window.x", 0, 1, 0.6860053030979532},
+    {"HANDLE.PAGE005.C006.K024.window.y", 0, 1, 0.4586753653815796},
+    {"HANDLE.PAGE005.C006.K024.intensity.x", 0, 1, 0},
+    {"HANDLE.PAGE005.C006.K024.intensity.y", 0, 1, 0.5},
+    {"HANDLE.PAGE005.C001.K022.attack.x", 0, 1, 0},
+    {"HANDLE.PAGE005.C001.K022.attack.y", 0, 1, 0.5},
     {"HANDLE.PAGE005.C001.K022.shapeRate.x", 0, 1, 0.4793432354927062},
     {"HANDLE.PAGE005.C001.K022.shapeRate.y", 0, 1, 0.43832641839981074},
     {"HANDLE.PAGE005.C001.K022.window.x", 0, 1, 0.41846560176087916},
-    {"HANDLE.PAGE005.C001.K022.window.y", 0, 1, 0.5},
-    {"HANDLE.PAGE005.C006.K024.levelAttack.x", 0, 1, 0.7},
-    {"HANDLE.PAGE005.C006.K024.levelAttack.y", 0, 1, 0.3},
-    {"HANDLE.PAGE005.C006.K024.shapeRate.x", 0, 1, 0.627020610082619},
-    {"HANDLE.PAGE005.C006.K024.shapeRate.y", 0, 1, 0.16803135380057746},
-    {"HANDLE.PAGE005.C006.K024.window.x", 0, 1, 0.6860053030979532},
-    {"HANDLE.PAGE005.C006.K024.window.y", 0, 1, 0.5},
-    {"HANDLE.PAGE005.C010.K012.x", 0, 1, 0.8410986189914292},
-    {"HANDLE.PAGE005.C010.K012.y", 0, 1, 0.19701324294017414},
-    {"HANDLE.PAGE005.C011.K021.level.x", 0, 1, 0},
+    {"HANDLE.PAGE005.C001.K022.window.y", 0, 1, 0.3494530199509019},
+    {"HANDLE.PAGE005.C001.K022.intensity.x", 0, 1, 0},
+    {"HANDLE.PAGE005.C001.K022.intensity.y", 0, 1, 0.5},
+    {"HANDLE.PAGE005.C010.K012.x", 0, 1, 0.9142102233415355},
+    {"HANDLE.PAGE005.C010.K012.y", 0, 1, 0.4327971700820452},
+    {"HANDLE.PAGE005.C011.K021.level.x", 0, 1, 0.1363366460605809},
     {"HANDLE.PAGE005.C011.K021.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE006.C008.K008.split.x", 0, 1, 0.374169},
+    {"HANDLE.PAGE006.C008.K008.split.x", 0, 1, 0.347067},
     {"HANDLE.PAGE006.C008.K008.split.y", 0, 1, 0.5},
-    {"HANDLE.PAGE006.C008.K008.low.x", 0, 1, 0},
+    {"HANDLE.PAGE006.C008.K008.low.x", 0, 1, 0.220684},
     {"HANDLE.PAGE006.C008.K008.low.y", 0, 1, 1},
-    {"HANDLE.PAGE006.C008.K008.high.x", 0, 1, 0.64037},
-    {"HANDLE.PAGE006.C008.K008.high.y", 0, 1, 0.093681},
-    {"HANDLE.PAGE006.C005.K005.direction.x", 0, 1, 0.24449233012117882},
-    {"HANDLE.PAGE006.C005.K005.direction.y", 0, 1, 0.7658777961770447},
+    {"HANDLE.PAGE006.C008.K008.high.x", 0, 1, 0.668813},
+    {"HANDLE.PAGE006.C008.K008.high.y", 0, 1, 0},
+    {"HANDLE.PAGE006.C005.K005.direction.x", 0, 1, 0.11462019921845398},
+    {"HANDLE.PAGE006.C005.K005.direction.y", 0, 1, 0.6485814343732521},
     {"HANDLE.PAGE006.C005.K005.curve.x", 0, 1, 0.5933590105967335},
     {"HANDLE.PAGE006.C005.K005.curve.y", 0, 1, 0.9724561054747338},
-    {"HANDLE.PAGE006.C005.K005.window.x", 0, 1, 0.5035031112708571},
-    {"HANDLE.PAGE006.C005.K005.window.y", 0, 1, 0.7855647041147871},
-    {"HANDLE.PAGE006.C005.K005.intensity.x", 0, 1, 0},
+    {"HANDLE.PAGE006.C005.K005.window.x", 0, 1, 0.5779224048104149},
+    {"HANDLE.PAGE006.C005.K005.window.y", 0, 1, 0.5557495322859903},
+    {"HANDLE.PAGE006.C005.K005.intensity.x", 0, 1, 0.3974175177613246},
     {"HANDLE.PAGE006.C005.K005.intensity.y", 0, 1, 0.5},
-    {"HANDLE.PAGE006.C019.K020.tilt.x", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.detune.x", 0, 1, 0},
+    {"HANDLE.PAGE006.C015.K015.detune.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.unison.x", 0, 1, 0},
+    {"HANDLE.PAGE006.C015.K015.unison.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.polyphony.x", 0, 1, 0},
+    {"HANDLE.PAGE006.C015.K015.polyphony.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.trigger.x", 0, 1, 0.25},
+    {"HANDLE.PAGE006.C015.K015.trigger.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.priority.x", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C015.K015.priority.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C019.K020.tilt.x", 0, 1, 0.34586},
     {"HANDLE.PAGE006.C019.K020.tilt.y", 0, 1, 0.5},
-    {"HANDLE.PAGE007.C015.K013.tempo.x", 0, 1, 0.228861},
-    {"HANDLE.PAGE007.C015.K013.tempo.y", 0, 1, 0.5},
-    {"HANDLE.PAGE007.C014.K012.level.x", 0, 1, 0.301193855000246},
-    {"HANDLE.PAGE007.C014.K012.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE008.C004.K004.pad.x", 0, 1, 0.31163848715323306},
-    {"HANDLE.PAGE008.C004.K004.pad.y", 0, 1, 0.39796665378583834},
-    {"HANDLE.PAGE008.C004.K004.slider.x", 0, 1, 0.24359581471596015},
-    {"HANDLE.PAGE008.C004.K004.slider.y", 0, 1, 0.5},
-    {"HANDLE.PAGE008.C021.K012.level.x", 0, 1, 0},
-    {"HANDLE.PAGE008.C021.K012.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE008.C022.K011.level.x", 0, 1, 0},
-    {"HANDLE.PAGE008.C022.K011.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C030.K015.level.x", 0, 1, 1},
-    {"HANDLE.PAGE010.C030.K015.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C023.K013.level.x", 0, 1, 0.5606063920698767},
-    {"HANDLE.PAGE010.C023.K013.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C025.K012.x", 0, 1, 0.3166135926069107},
-    {"HANDLE.PAGE010.C025.K012.y", 0, 1, 2.6020852139652106e-18},
-    {"HANDLE.PAGE010.C024.K016.level.x", 0, 1, 0.8089548795379097},
-    {"HANDLE.PAGE010.C024.K016.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C004.K014.level.x", 0, 1, 7.885106708985487e-18},
-    {"HANDLE.PAGE010.C004.K014.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C027.K017.level.x", 0, 1, 0.26648546643455695},
-    {"HANDLE.PAGE010.C027.K017.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE010.C026.K011.level.x", 0, 1, 0.6635039046733923},
-    {"HANDLE.PAGE010.C026.K011.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE011.C015.K008.level.x", 0, 1, 0.3244315327209493},
-    {"HANDLE.PAGE011.C015.K008.level.y", 0, 1, 0.5},
-    {"HANDLE.PAGE011.C014.K009.level.x", 0, 1, 0.35695289104589245},
-    {"HANDLE.PAGE011.C014.K009.level.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C018.K016.a4.x", 0, 1, 0.49019607843137253},
+    {"HANDLE.PAGE006.C018.K016.a4.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C018.K016.transpose.x", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C018.K016.transpose.y", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C018.K016.fine.x", 0, 1, 0.5},
+    {"HANDLE.PAGE006.C018.K016.fine.y", 0, 1, 0.5},
     {"KFO.DSP012.play", 0, 1, 0},
     {"KFO.DSP012.slot", 1, 3, 3},
     {"KFO.DSP012.recording", 0, 1, 0},
@@ -3427,16 +3417,16 @@ constexpr ParamSpec PARAMS[] = {
     {"KFO.DSP040.play", 0, 1, 0},
     {"KFO.DSP040.slot", 1, 3, 3},
     {"KFO.DSP040.recording", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C003.K018.mix.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C003.K018.mix.rotation", 0, 3, 0},
-    {"KFO.DSP040.PAGE005.C003.K018.clocks.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C003.K018.clocks.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C002.K003.mix.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C002.K003.mix.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C002.K003.tone.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C002.K003.tone.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C002.K003.room.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C002.K003.room.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C003.K018.mix.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C003.K018.mix.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C003.K018.clocks.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C003.K018.clocks.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C004.K002.mix.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C004.K002.mix.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C004.K002.window.on", 0, 1, 0},
@@ -3445,18 +3435,22 @@ constexpr ParamSpec PARAMS[] = {
     {"KFO.DSP040.PAGE005.C004.K002.echo.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C005.K017.pad.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C005.K017.pad.rotation", 0, 3, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.levelAttack.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.levelAttack.rotation", 0, 3, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.shapeRate.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.shapeRate.rotation", 0, 3, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.window.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C001.K022.window.rotation", 0, 3, 0},
-    {"KFO.DSP040.PAGE005.C006.K024.levelAttack.on", 0, 1, 0},
-    {"KFO.DSP040.PAGE005.C006.K024.levelAttack.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C006.K024.attack.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C006.K024.attack.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C006.K024.shapeRate.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C006.K024.shapeRate.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C006.K024.window.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C006.K024.window.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C006.K024.intensity.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C006.K024.intensity.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.attack.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.attack.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.shapeRate.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.shapeRate.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.window.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.window.rotation", 0, 3, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.intensity.on", 0, 1, 0},
+    {"KFO.DSP040.PAGE005.C001.K022.intensity.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C010.K012.on", 0, 1, 0},
     {"KFO.DSP040.PAGE005.C010.K012.rotation", 0, 3, 0},
     {"KFO.DSP040.PAGE005.C011.K021.level.on", 0, 1, 0},
@@ -3553,14 +3547,6 @@ constexpr ParamSpec PARAMS[] = {
     {"SOLO.PAGE003.C005.K021.slot", 1, 3, 3},
     {"SOLO.PAGE003.C005.K021.recording", 0, 1, 0},
     {"SOLO.PAGE003.C005.K021.rotation", 0, 2, 0},
-    {"SOLO.PAGE005.C003.K018.mix.play", 0, 1, 0},
-    {"SOLO.PAGE005.C003.K018.mix.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C003.K018.mix.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C003.K018.mix.rotation", 0, 3, 0},
-    {"SOLO.PAGE005.C003.K018.clocks.play", 0, 1, 0},
-    {"SOLO.PAGE005.C003.K018.clocks.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C003.K018.clocks.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C003.K018.clocks.rotation", 0, 3, 0},
     {"SOLO.PAGE005.C002.K003.mix.play", 0, 1, 0},
     {"SOLO.PAGE005.C002.K003.mix.slot", 1, 3, 3},
     {"SOLO.PAGE005.C002.K003.mix.recording", 0, 1, 0},
@@ -3573,6 +3559,14 @@ constexpr ParamSpec PARAMS[] = {
     {"SOLO.PAGE005.C002.K003.room.slot", 1, 3, 3},
     {"SOLO.PAGE005.C002.K003.room.recording", 0, 1, 0},
     {"SOLO.PAGE005.C002.K003.room.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C003.K018.mix.play", 0, 1, 0},
+    {"SOLO.PAGE005.C003.K018.mix.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C003.K018.mix.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C003.K018.mix.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C003.K018.clocks.play", 0, 1, 0},
+    {"SOLO.PAGE005.C003.K018.clocks.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C003.K018.clocks.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C003.K018.clocks.rotation", 0, 3, 0},
     {"SOLO.PAGE005.C004.K002.mix.play", 0, 1, 0},
     {"SOLO.PAGE005.C004.K002.mix.slot", 1, 3, 3},
     {"SOLO.PAGE005.C004.K002.mix.recording", 0, 1, 0},
@@ -3589,22 +3583,10 @@ constexpr ParamSpec PARAMS[] = {
     {"SOLO.PAGE005.C005.K017.pad.slot", 1, 3, 3},
     {"SOLO.PAGE005.C005.K017.pad.recording", 0, 1, 0},
     {"SOLO.PAGE005.C005.K017.pad.rotation", 0, 3, 0},
-    {"SOLO.PAGE005.C001.K022.levelAttack.play", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.levelAttack.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C001.K022.levelAttack.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.levelAttack.rotation", 0, 3, 0},
-    {"SOLO.PAGE005.C001.K022.shapeRate.play", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.shapeRate.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C001.K022.shapeRate.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.shapeRate.rotation", 0, 3, 0},
-    {"SOLO.PAGE005.C001.K022.window.play", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.window.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C001.K022.window.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C001.K022.window.rotation", 0, 3, 0},
-    {"SOLO.PAGE005.C006.K024.levelAttack.play", 0, 1, 0},
-    {"SOLO.PAGE005.C006.K024.levelAttack.slot", 1, 3, 3},
-    {"SOLO.PAGE005.C006.K024.levelAttack.recording", 0, 1, 0},
-    {"SOLO.PAGE005.C006.K024.levelAttack.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C006.K024.attack.play", 0, 1, 0},
+    {"SOLO.PAGE005.C006.K024.attack.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C006.K024.attack.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C006.K024.attack.rotation", 0, 3, 0},
     {"SOLO.PAGE005.C006.K024.shapeRate.play", 0, 1, 0},
     {"SOLO.PAGE005.C006.K024.shapeRate.slot", 1, 3, 3},
     {"SOLO.PAGE005.C006.K024.shapeRate.recording", 0, 1, 0},
@@ -3613,6 +3595,26 @@ constexpr ParamSpec PARAMS[] = {
     {"SOLO.PAGE005.C006.K024.window.slot", 1, 3, 3},
     {"SOLO.PAGE005.C006.K024.window.recording", 0, 1, 0},
     {"SOLO.PAGE005.C006.K024.window.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C006.K024.intensity.play", 0, 1, 0},
+    {"SOLO.PAGE005.C006.K024.intensity.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C006.K024.intensity.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C006.K024.intensity.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C001.K022.attack.play", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.attack.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C001.K022.attack.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.attack.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C001.K022.shapeRate.play", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.shapeRate.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C001.K022.shapeRate.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.shapeRate.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C001.K022.window.play", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.window.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C001.K022.window.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.window.rotation", 0, 3, 0},
+    {"SOLO.PAGE005.C001.K022.intensity.play", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.intensity.slot", 1, 3, 3},
+    {"SOLO.PAGE005.C001.K022.intensity.recording", 0, 1, 0},
+    {"SOLO.PAGE005.C001.K022.intensity.rotation", 0, 3, 0},
     {"SOLO.PAGE005.C010.K012.play", 0, 1, 0},
     {"SOLO.PAGE005.C010.K012.slot", 1, 3, 3},
     {"SOLO.PAGE005.C010.K012.recording", 0, 1, 0},
@@ -3649,72 +3651,44 @@ constexpr ParamSpec PARAMS[] = {
     {"SOLO.PAGE006.C005.K005.intensity.slot", 1, 3, 3},
     {"SOLO.PAGE006.C005.K005.intensity.recording", 0, 1, 0},
     {"SOLO.PAGE006.C005.K005.intensity.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C015.K015.detune.play", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.detune.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C015.K015.detune.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.detune.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C015.K015.unison.play", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.unison.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C015.K015.unison.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.unison.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C015.K015.polyphony.play", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.polyphony.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C015.K015.polyphony.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.polyphony.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C015.K015.trigger.play", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.trigger.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C015.K015.trigger.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.trigger.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C015.K015.priority.play", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.priority.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C015.K015.priority.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C015.K015.priority.rotation", 0, 3, 0},
     {"SOLO.PAGE006.C019.K020.tilt.play", 0, 1, 0},
     {"SOLO.PAGE006.C019.K020.tilt.slot", 1, 3, 3},
     {"SOLO.PAGE006.C019.K020.tilt.recording", 0, 1, 0},
     {"SOLO.PAGE006.C019.K020.tilt.rotation", 0, 3, 0},
-    {"SOLO.PAGE007.C015.K013.tempo.play", 0, 1, 0},
-    {"SOLO.PAGE007.C015.K013.tempo.slot", 1, 3, 3},
-    {"SOLO.PAGE007.C015.K013.tempo.recording", 0, 1, 0},
-    {"SOLO.PAGE007.C015.K013.tempo.rotation", 0, 3, 0},
-    {"SOLO.PAGE007.C014.K012.level.play", 0, 1, 0},
-    {"SOLO.PAGE007.C014.K012.level.slot", 1, 3, 3},
-    {"SOLO.PAGE007.C014.K012.level.recording", 0, 1, 0},
-    {"SOLO.PAGE007.C014.K012.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE008.C004.K004.pad.play", 0, 1, 0},
-    {"SOLO.PAGE008.C004.K004.pad.slot", 1, 3, 3},
-    {"SOLO.PAGE008.C004.K004.pad.recording", 0, 1, 0},
-    {"SOLO.PAGE008.C004.K004.pad.rotation", 0, 3, 0},
-    {"SOLO.PAGE008.C004.K004.slider.play", 0, 1, 0},
-    {"SOLO.PAGE008.C004.K004.slider.slot", 1, 3, 3},
-    {"SOLO.PAGE008.C004.K004.slider.recording", 0, 1, 0},
-    {"SOLO.PAGE008.C004.K004.slider.rotation", 0, 3, 0},
-    {"SOLO.PAGE008.C021.K012.level.play", 0, 1, 0},
-    {"SOLO.PAGE008.C021.K012.level.slot", 1, 3, 3},
-    {"SOLO.PAGE008.C021.K012.level.recording", 0, 1, 0},
-    {"SOLO.PAGE008.C021.K012.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE008.C022.K011.level.play", 0, 1, 0},
-    {"SOLO.PAGE008.C022.K011.level.slot", 1, 3, 3},
-    {"SOLO.PAGE008.C022.K011.level.recording", 0, 1, 0},
-    {"SOLO.PAGE008.C022.K011.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C030.K015.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C030.K015.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C030.K015.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C030.K015.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C023.K013.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C023.K013.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C023.K013.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C023.K013.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C025.K012.play", 0, 1, 0},
-    {"SOLO.PAGE010.C025.K012.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C025.K012.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C025.K012.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C024.K016.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C024.K016.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C024.K016.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C024.K016.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C004.K014.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C004.K014.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C004.K014.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C004.K014.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C027.K017.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C027.K017.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C027.K017.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C027.K017.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE010.C026.K011.level.play", 0, 1, 0},
-    {"SOLO.PAGE010.C026.K011.level.slot", 1, 3, 3},
-    {"SOLO.PAGE010.C026.K011.level.recording", 0, 1, 0},
-    {"SOLO.PAGE010.C026.K011.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE011.C015.K008.level.play", 0, 1, 0},
-    {"SOLO.PAGE011.C015.K008.level.slot", 1, 3, 3},
-    {"SOLO.PAGE011.C015.K008.level.recording", 0, 1, 0},
-    {"SOLO.PAGE011.C015.K008.level.rotation", 0, 3, 0},
-    {"SOLO.PAGE011.C014.K009.level.play", 0, 1, 0},
-    {"SOLO.PAGE011.C014.K009.level.slot", 1, 3, 3},
-    {"SOLO.PAGE011.C014.K009.level.recording", 0, 1, 0},
-    {"SOLO.PAGE011.C014.K009.level.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C018.K016.a4.play", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.a4.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C018.K016.a4.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.a4.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C018.K016.transpose.play", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.transpose.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C018.K016.transpose.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.transpose.rotation", 0, 3, 0},
+    {"SOLO.PAGE006.C018.K016.fine.play", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.fine.slot", 1, 3, 3},
+    {"SOLO.PAGE006.C018.K016.fine.recording", 0, 1, 0},
+    {"SOLO.PAGE006.C018.K016.fine.rotation", 0, 3, 0},
 };
-constexpr int PARAM_COUNT = 3693;
+constexpr int PARAM_COUNT = 3667;
 constexpr int POLYPHONY_PARAM = 262;
 constexpr int PRIORITY_PARAM = 263;
 constexpr int TRIGGER_PARAM = 264;
@@ -3741,7 +3715,7 @@ constexpr int MOD_WHEEL_CHANNEL_PARAM = -1;
 constexpr int BUS_CHANNELS = 2;
 constexpr int TAP_CHANNELS = 0;
 /** Which classes each param reaches (runtime.hpp STAGE_*): 1 Shared, 2 Voice, 4 VoiceRoutes, 8 Global, 16 Notes. */
-constexpr unsigned char PARAM_STAGE[] = {4, 2, 2, 2, 4, 4, 2, 4, 2, 2, 4, 4, 4, 2, 4, 2, 2, 4, 4, 4, 2, 4, 4, 4, 2, 2, 4, 2, 4, 4, 4, 4, 2, 4, 2, 4, 2, 4, 2, 4, 4, 4, 4, 2, 4, 2, 4, 4, 2, 2, 8, 8, 4, 4, 4, 4, 2, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 2, 4, 4, 4, 2, 4, 4, 4, 4, 4, 4, 4, 2, 2, 4, 4, 4, 4, 4, 4, 2, 2, 8, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr unsigned char PARAM_STAGE[] = {4, 2, 2, 2, 4, 4, 2, 4, 2, 2, 4, 4, 4, 2, 4, 2, 2, 4, 4, 4, 2, 4, 4, 4, 2, 2, 4, 2, 4, 4, 4, 4, 2, 4, 2, 4, 2, 4, 2, 4, 4, 4, 4, 2, 4, 2, 4, 4, 2, 2, 8, 8, 4, 4, 4, 4, 2, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 4, 2, 4, 4, 4, 2, 4, 4, 4, 4, 4, 4, 4, 2, 2, 4, 4, 4, 4, 4, 4, 2, 2, 8, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 /** The blocks that run once, before the voices: what depends on no note. The voices and Global read its outputs. */
 class Shared {
@@ -4578,18 +4552,18 @@ class VoiceRoutes {
       case 113: modBase[25] = static_cast<float>(value); break;
       case 114: modBase[28] = static_cast<float>(value); break;
       case 116: modBase[31] = static_cast<float>(value); break;
-      case 117: modBase[47] = static_cast<float>(value); break;
-      case 118: modBase[46] = static_cast<float>(value); break;
-      case 119: modBase[50] = static_cast<float>(value); break;
-      case 120: modBase[48] = static_cast<float>(value); break;
-      case 121: modBase[49] = static_cast<float>(value); break;
-      case 122: modBase[45] = static_cast<float>(value); break;
-      case 125: modBase[53] = static_cast<float>(value); break;
-      case 126: modBase[52] = static_cast<float>(value); break;
-      case 127: modBase[56] = static_cast<float>(value); break;
-      case 128: modBase[54] = static_cast<float>(value); break;
-      case 129: modBase[55] = static_cast<float>(value); break;
-      case 130: modBase[51] = static_cast<float>(value); break;
+      case 117: modBase[53] = static_cast<float>(value); break;
+      case 118: modBase[52] = static_cast<float>(value); break;
+      case 119: modBase[56] = static_cast<float>(value); break;
+      case 120: modBase[54] = static_cast<float>(value); break;
+      case 121: modBase[55] = static_cast<float>(value); break;
+      case 122: modBase[51] = static_cast<float>(value); break;
+      case 125: modBase[47] = static_cast<float>(value); break;
+      case 126: modBase[46] = static_cast<float>(value); break;
+      case 127: modBase[50] = static_cast<float>(value); break;
+      case 128: modBase[48] = static_cast<float>(value); break;
+      case 129: modBase[49] = static_cast<float>(value); break;
+      case 130: modBase[45] = static_cast<float>(value); break;
       case 310: slotState[0][0] = value; setSlot(0, 4, slotState[0]); break;
       case 311: slotState[0][1] = value; setSlot(0, 4, slotState[0]); break;
       case 312: slotState[0][2] = value; setSlot(0, 4, slotState[0]); break;
@@ -7236,10 +7210,10 @@ class Voice {
   void spectrum(float* const* out, int n) const noexcept {
     sumScaled(out[1], buf[19], 1.0f / 2, n);
     sumScaled(out[1], buf[20], 1.0f / 2, n);
-    sumScaled(out[2], buf[27], 1.0f / 2, n);
-    sumScaled(out[2], buf[28], 1.0f / 2, n);
-    sumScaled(out[3], buf[25], 1.0f / 2, n);
-    sumScaled(out[3], buf[26], 1.0f / 2, n);
+    sumScaled(out[2], buf[25], 1.0f / 2, n);
+    sumScaled(out[2], buf[26], 1.0f / 2, n);
+    sumScaled(out[3], buf[27], 1.0f / 2, n);
+    sumScaled(out[3], buf[28], 1.0f / 2, n);
   }
 
   double level() const noexcept { return lastLevel; }
@@ -7347,12 +7321,12 @@ class Voice {
       dsp074.setParam(2, modOut[44]);
       dsp074.process(dsp::adapter::Io{io_dsp074}, o, m);
       routes.mod.process(modSources, 6, routes.modBase, modOut);
-      dsp084.setParam(5, modOut[45]);
-      dsp084.setParam(1, modOut[46]);
-      dsp084.setParam(0, modOut[47]);
-      dsp084.setParam(3, modOut[48]);
-      dsp084.setParam(4, modOut[49]);
-      dsp084.setParam(2, modOut[50]);
+      dsp084.setParam(5, modOut[51]);
+      dsp084.setParam(1, modOut[52]);
+      dsp084.setParam(0, modOut[53]);
+      dsp084.setParam(3, modOut[54]);
+      dsp084.setParam(4, modOut[55]);
+      dsp084.setParam(2, modOut[56]);
       dsp084.process(dsp::adapter::Io{io_dsp084}, o, m);
       modSources[4] = buf[18][o + m - 1];
       std::fill(buf[32] + o, buf[32] + o + m, 0.0f);
@@ -7371,12 +7345,12 @@ class Voice {
       dsp085.process(dsp::adapter::Io{io_dsp085}, o, m);
       dsp086.process(dsp::adapter::Io{io_dsp086}, o, m);
       routes.mod.process(modSources, 6, routes.modBase, modOut);
-      dsp090.setParam(5, modOut[51]);
-      dsp090.setParam(1, modOut[52]);
-      dsp090.setParam(0, modOut[53]);
-      dsp090.setParam(3, modOut[54]);
-      dsp090.setParam(4, modOut[55]);
-      dsp090.setParam(2, modOut[56]);
+      dsp090.setParam(5, modOut[45]);
+      dsp090.setParam(1, modOut[46]);
+      dsp090.setParam(0, modOut[47]);
+      dsp090.setParam(3, modOut[48]);
+      dsp090.setParam(4, modOut[49]);
+      dsp090.setParam(2, modOut[50]);
       dsp090.process(dsp::adapter::Io{io_dsp090}, o, m);
       modSources[5] = buf[29][o + m - 1];
       std::fill(buf[34] + o, buf[34] + o + m, 1.0f);
@@ -7491,8 +7465,8 @@ class Voice {
 class Global {
  public:
   void prepare(double sampleRate, int maxBlock) {
-    data.assign(static_cast<std::size_t>(28) * maxBlock, 0.0f);
-    for (int i = 0; i < 28; i++) buf[i] = data.data() + i * maxBlock;
+    data.assign(static_cast<std::size_t>(22) * maxBlock, 0.0f);
+    for (int i = 0; i < 22; i++) buf[i] = data.data() + i * maxBlock;
     { const MixGains g = mixGains(mixState[0][0], mixState[0][1], 2); mixNow[0][0] = g.l; mixNow[0][1] = g.r; }
     dsp071.prepare(sampleRate, maxBlock);
     io_dsp071[0] = ch_dsp071_0;
@@ -7510,7 +7484,7 @@ class Global {
     ch_dsp046_0[0] = buf[6]; ch_dsp046_0[1] = buf[7]; io_dsp046[0] = ch_dsp046_0;
     ch_dsp046_2[0] = buf[8]; ch_dsp046_2[1] = buf[9]; io_dsp046[2] = ch_dsp046_2;
     dsp010.prepare(sampleRate, maxBlock);
-    ch_dsp010_0[0] = buf[26]; ch_dsp010_0[1] = buf[27]; io_dsp010[0] = ch_dsp010_0;
+    ch_dsp010_0[0] = buf[20]; ch_dsp010_0[1] = buf[21]; io_dsp010[0] = ch_dsp010_0;
     ch_dsp010_2[0] = buf[10]; ch_dsp010_2[1] = buf[11]; io_dsp010[2] = ch_dsp010_2;
     dsp018.prepare(sampleRate, maxBlock);
     ch_dsp018_0[0] = buf[10]; ch_dsp018_0[1] = buf[11]; io_dsp018[0] = ch_dsp018_0;
@@ -7522,19 +7496,16 @@ class Global {
     ch_dsp069_0[0] = buf[8]; ch_dsp069_0[1] = buf[9]; io_dsp069[0] = ch_dsp069_0;
     dsp070.prepare(sampleRate, maxBlock);
     ch_dsp070_0[0] = buf[8]; ch_dsp070_0[1] = buf[9]; io_dsp070[0] = ch_dsp070_0;
-    ch_dsp070_1[0] = buf[16]; ch_dsp070_1[1] = buf[17]; io_dsp070[1] = ch_dsp070_1;
     dsp098.prepare(sampleRate, maxBlock);
     ch_dsp098_0[0] = buf[8]; ch_dsp098_0[1] = buf[8]; io_dsp098[0] = ch_dsp098_0;
-    ch_dsp098_1[0] = buf[18]; ch_dsp098_1[1] = buf[19]; io_dsp098[1] = ch_dsp098_1;
     dsp099.prepare(sampleRate, maxBlock);
     ch_dsp099_0[0] = buf[9]; ch_dsp099_0[1] = buf[9]; io_dsp099[0] = ch_dsp099_0;
-    ch_dsp099_1[0] = buf[20]; ch_dsp099_1[1] = buf[21]; io_dsp099[1] = ch_dsp099_1;
     dsp100.prepare(sampleRate, maxBlock);
     ch_dsp100_0[0] = buf[8]; ch_dsp100_0[1] = buf[8]; io_dsp100[0] = ch_dsp100_0;
-    ch_dsp100_1[0] = buf[22]; ch_dsp100_1[1] = buf[23]; io_dsp100[1] = ch_dsp100_1;
+    ch_dsp100_1[0] = buf[16]; ch_dsp100_1[1] = buf[17]; io_dsp100[1] = ch_dsp100_1;
     dsp101.prepare(sampleRate, maxBlock);
     ch_dsp101_0[0] = buf[9]; ch_dsp101_0[1] = buf[9]; io_dsp101[0] = ch_dsp101_0;
-    ch_dsp101_1[0] = buf[24]; ch_dsp101_1[1] = buf[25]; io_dsp101[1] = ch_dsp101_1;
+    ch_dsp101_1[0] = buf[18]; ch_dsp101_1[1] = buf[19]; io_dsp101[1] = ch_dsp101_1;
     mod.prepare(sampleRate);
     mod.setTargetCount(16);
     mod.setTarget(0, 0, 1, sumState[0][0], sumState[0][1] >= 0.5 ? -1 : 1, sumState[0][2], 0);
@@ -7557,7 +7528,7 @@ class Global {
     setSlot(1, 5, slotState[13]);
     setSlot(1, 6, slotState[14]);
     setSlot(1, 7, slotState[15]);
-    mod.setTarget(2, 0.05, 10, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1);
+    mod.setTarget(2, 80, 2000, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1);
     mod.setRouteCount(2, 8);
     setSlot(2, 0, slotState[16]);
     setSlot(2, 1, slotState[17]);
@@ -7567,7 +7538,7 @@ class Global {
     setSlot(2, 5, slotState[21]);
     setSlot(2, 6, slotState[22]);
     setSlot(2, 7, slotState[23]);
-    mod.setTarget(3, 0, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0);
+    mod.setTarget(3, -1, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0);
     mod.setRouteCount(3, 8);
     setSlot(3, 0, slotState[24]);
     setSlot(3, 1, slotState[25]);
@@ -7577,7 +7548,7 @@ class Global {
     setSlot(3, 5, slotState[29]);
     setSlot(3, 6, slotState[30]);
     setSlot(3, 7, slotState[31]);
-    mod.setTarget(4, 0, 1, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 0);
+    mod.setTarget(4, 0.1, 10, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 1);
     mod.setRouteCount(4, 8);
     setSlot(4, 0, slotState[32]);
     setSlot(4, 1, slotState[33]);
@@ -7587,7 +7558,7 @@ class Global {
     setSlot(4, 5, slotState[37]);
     setSlot(4, 6, slotState[38]);
     setSlot(4, 7, slotState[39]);
-    mod.setTarget(5, 0, 1, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 0);
+    mod.setTarget(5, 1, 69, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 1);
     mod.setRouteCount(5, 8);
     setSlot(5, 0, slotState[40]);
     setSlot(5, 1, slotState[41]);
@@ -7597,7 +7568,7 @@ class Global {
     setSlot(5, 5, slotState[45]);
     setSlot(5, 6, slotState[46]);
     setSlot(5, 7, slotState[47]);
-    mod.setTarget(6, 80, 2000, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 1);
+    mod.setTarget(6, 0, 1, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 0);
     mod.setRouteCount(6, 8);
     setSlot(6, 0, slotState[48]);
     setSlot(6, 1, slotState[49]);
@@ -7607,7 +7578,7 @@ class Global {
     setSlot(6, 5, slotState[53]);
     setSlot(6, 6, slotState[54]);
     setSlot(6, 7, slotState[55]);
-    mod.setTarget(7, -1, 1, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 0);
+    mod.setTarget(7, 0.05, 10, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 1);
     mod.setRouteCount(7, 8);
     setSlot(7, 0, slotState[56]);
     setSlot(7, 1, slotState[57]);
@@ -7617,7 +7588,7 @@ class Global {
     setSlot(7, 5, slotState[61]);
     setSlot(7, 6, slotState[62]);
     setSlot(7, 7, slotState[63]);
-    mod.setTarget(8, 0.1, 10, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 1);
+    mod.setTarget(8, 0, 1, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 0);
     mod.setRouteCount(8, 8);
     setSlot(8, 0, slotState[64]);
     setSlot(8, 1, slotState[65]);
@@ -7627,7 +7598,7 @@ class Global {
     setSlot(8, 5, slotState[69]);
     setSlot(8, 6, slotState[70]);
     setSlot(8, 7, slotState[71]);
-    mod.setTarget(9, 1, 69, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 1);
+    mod.setTarget(9, 0, 1, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 0);
     mod.setRouteCount(9, 8);
     setSlot(9, 0, slotState[72]);
     setSlot(9, 1, slotState[73]);
@@ -7713,20 +7684,20 @@ class Global {
       case 65: modBase[14] = static_cast<float>(value); break;
       case 66: dsp029.setParam(5, value); break;
       case 67: modBase[10] = static_cast<float>(value); break;
-      case 68: modBase[9] = static_cast<float>(value); break;
-      case 69: modBase[8] = static_cast<float>(value); break;
-      case 70: modBase[7] = static_cast<float>(value); break;
-      case 71: modBase[6] = static_cast<float>(value); break;
-      case 72: modBase[5] = static_cast<float>(value); break;
+      case 68: modBase[5] = static_cast<float>(value); break;
+      case 69: modBase[4] = static_cast<float>(value); break;
+      case 70: modBase[3] = static_cast<float>(value); break;
+      case 71: modBase[2] = static_cast<float>(value); break;
+      case 72: modBase[1] = static_cast<float>(value); break;
       case 83: dsp046.setParam(0, value); break;
       case 84: dsp046.setParam(1, value); break;
       case 85: dsp046.setParam(2, value); break;
-      case 86: modBase[2] = static_cast<float>(value); break;
-      case 87: modBase[3] = static_cast<float>(value); break;
+      case 86: modBase[7] = static_cast<float>(value); break;
+      case 87: modBase[8] = static_cast<float>(value); break;
       case 88: dsp071.setParam(2, value); break;
       case 89: dsp071.setParam(3, value); break;
-      case 90: modBase[4] = static_cast<float>(value); break;
-      case 91: modBase[1] = static_cast<float>(value); break;
+      case 90: modBase[9] = static_cast<float>(value); break;
+      case 91: modBase[6] = static_cast<float>(value); break;
       case 133: modBase[15] = static_cast<float>(value); break;
       case 261: dsp029.setInput(2, value); break;
       case 278: slotState[0][0] = value; setSlot(0, 0, slotState[0]); break;
@@ -8249,30 +8220,30 @@ class Global {
       case 3126: sumState[1][0] = value; mod.setTarget(1, 0, 1, sumState[1][0], sumState[1][1] >= 0.5 ? -1 : 1, sumState[1][2], 0); break;
       case 3127: sumState[1][1] = value; mod.setTarget(1, 0, 1, sumState[1][0], sumState[1][1] >= 0.5 ? -1 : 1, sumState[1][2], 0); break;
       case 3128: sumState[1][2] = value; mod.setTarget(1, 0, 1, sumState[1][0], sumState[1][1] >= 0.5 ? -1 : 1, sumState[1][2], 0); break;
-      case 3129: sumState[2][0] = value; mod.setTarget(2, 0.05, 10, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
-      case 3130: sumState[2][1] = value; mod.setTarget(2, 0.05, 10, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
-      case 3131: sumState[2][2] = value; mod.setTarget(2, 0.05, 10, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
-      case 3132: sumState[3][0] = value; mod.setTarget(3, 0, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
-      case 3133: sumState[3][1] = value; mod.setTarget(3, 0, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
-      case 3134: sumState[3][2] = value; mod.setTarget(3, 0, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
-      case 3135: sumState[4][0] = value; mod.setTarget(4, 0, 1, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 0); break;
-      case 3136: sumState[4][1] = value; mod.setTarget(4, 0, 1, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 0); break;
-      case 3137: sumState[4][2] = value; mod.setTarget(4, 0, 1, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 0); break;
-      case 3138: sumState[5][0] = value; mod.setTarget(5, 0, 1, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 0); break;
-      case 3139: sumState[5][1] = value; mod.setTarget(5, 0, 1, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 0); break;
-      case 3140: sumState[5][2] = value; mod.setTarget(5, 0, 1, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 0); break;
-      case 3141: sumState[6][0] = value; mod.setTarget(6, 80, 2000, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 1); break;
-      case 3142: sumState[6][1] = value; mod.setTarget(6, 80, 2000, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 1); break;
-      case 3143: sumState[6][2] = value; mod.setTarget(6, 80, 2000, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 1); break;
-      case 3144: sumState[7][0] = value; mod.setTarget(7, -1, 1, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 0); break;
-      case 3145: sumState[7][1] = value; mod.setTarget(7, -1, 1, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 0); break;
-      case 3146: sumState[7][2] = value; mod.setTarget(7, -1, 1, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 0); break;
-      case 3147: sumState[8][0] = value; mod.setTarget(8, 0.1, 10, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 1); break;
-      case 3148: sumState[8][1] = value; mod.setTarget(8, 0.1, 10, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 1); break;
-      case 3149: sumState[8][2] = value; mod.setTarget(8, 0.1, 10, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 1); break;
-      case 3150: sumState[9][0] = value; mod.setTarget(9, 1, 69, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 1); break;
-      case 3151: sumState[9][1] = value; mod.setTarget(9, 1, 69, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 1); break;
-      case 3152: sumState[9][2] = value; mod.setTarget(9, 1, 69, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 1); break;
+      case 3129: sumState[2][0] = value; mod.setTarget(2, 80, 2000, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
+      case 3130: sumState[2][1] = value; mod.setTarget(2, 80, 2000, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
+      case 3131: sumState[2][2] = value; mod.setTarget(2, 80, 2000, sumState[2][0], sumState[2][1] >= 0.5 ? -1 : 1, sumState[2][2], 1); break;
+      case 3132: sumState[3][0] = value; mod.setTarget(3, -1, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
+      case 3133: sumState[3][1] = value; mod.setTarget(3, -1, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
+      case 3134: sumState[3][2] = value; mod.setTarget(3, -1, 1, sumState[3][0], sumState[3][1] >= 0.5 ? -1 : 1, sumState[3][2], 0); break;
+      case 3135: sumState[4][0] = value; mod.setTarget(4, 0.1, 10, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 1); break;
+      case 3136: sumState[4][1] = value; mod.setTarget(4, 0.1, 10, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 1); break;
+      case 3137: sumState[4][2] = value; mod.setTarget(4, 0.1, 10, sumState[4][0], sumState[4][1] >= 0.5 ? -1 : 1, sumState[4][2], 1); break;
+      case 3138: sumState[5][0] = value; mod.setTarget(5, 1, 69, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 1); break;
+      case 3139: sumState[5][1] = value; mod.setTarget(5, 1, 69, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 1); break;
+      case 3140: sumState[5][2] = value; mod.setTarget(5, 1, 69, sumState[5][0], sumState[5][1] >= 0.5 ? -1 : 1, sumState[5][2], 1); break;
+      case 3141: sumState[6][0] = value; mod.setTarget(6, 0, 1, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 0); break;
+      case 3142: sumState[6][1] = value; mod.setTarget(6, 0, 1, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 0); break;
+      case 3143: sumState[6][2] = value; mod.setTarget(6, 0, 1, sumState[6][0], sumState[6][1] >= 0.5 ? -1 : 1, sumState[6][2], 0); break;
+      case 3144: sumState[7][0] = value; mod.setTarget(7, 0.05, 10, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 1); break;
+      case 3145: sumState[7][1] = value; mod.setTarget(7, 0.05, 10, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 1); break;
+      case 3146: sumState[7][2] = value; mod.setTarget(7, 0.05, 10, sumState[7][0], sumState[7][1] >= 0.5 ? -1 : 1, sumState[7][2], 1); break;
+      case 3147: sumState[8][0] = value; mod.setTarget(8, 0, 1, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 0); break;
+      case 3148: sumState[8][1] = value; mod.setTarget(8, 0, 1, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 0); break;
+      case 3149: sumState[8][2] = value; mod.setTarget(8, 0, 1, sumState[8][0], sumState[8][1] >= 0.5 ? -1 : 1, sumState[8][2], 0); break;
+      case 3150: sumState[9][0] = value; mod.setTarget(9, 0, 1, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 0); break;
+      case 3151: sumState[9][1] = value; mod.setTarget(9, 0, 1, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 0); break;
+      case 3152: sumState[9][2] = value; mod.setTarget(9, 0, 1, sumState[9][0], sumState[9][1] >= 0.5 ? -1 : 1, sumState[9][2], 0); break;
       case 3153: sumState[10][0] = value; mod.setTarget(10, 0, 1, sumState[10][0], sumState[10][1] >= 0.5 ? -1 : 1, sumState[10][2], 0); break;
       case 3154: sumState[10][1] = value; mod.setTarget(10, 0, 1, sumState[10][0], sumState[10][1] >= 0.5 ? -1 : 1, sumState[10][2], 0); break;
       case 3155: sumState[10][2] = value; mod.setTarget(10, 0, 1, sumState[10][0], sumState[10][1] >= 0.5 ? -1 : 1, sumState[10][2], 0); break;
@@ -8303,16 +8274,10 @@ class Global {
   void spectrum(float* const* out, int n) const noexcept {
     sumScaled(out[0], buf[14], 1.0f / 2, n);
     sumScaled(out[0], buf[15], 1.0f / 2, n);
-    sumScaled(out[4], buf[22], 1.0f / 2, n);
-    sumScaled(out[4], buf[23], 1.0f / 2, n);
-    sumScaled(out[5], buf[24], 1.0f / 2, n);
-    sumScaled(out[5], buf[25], 1.0f / 2, n);
-    sumScaled(out[6], buf[16], 1.0f / 2, n);
-    sumScaled(out[6], buf[17], 1.0f / 2, n);
-    sumScaled(out[7], buf[20], 1.0f / 2, n);
-    sumScaled(out[7], buf[21], 1.0f / 2, n);
-    sumScaled(out[8], buf[18], 1.0f / 2, n);
-    sumScaled(out[8], buf[19], 1.0f / 2, n);
+    sumScaled(out[4], buf[16], 1.0f / 2, n);
+    sumScaled(out[4], buf[17], 1.0f / 2, n);
+    sumScaled(out[5], buf[18], 1.0f / 2, n);
+    sumScaled(out[5], buf[19], 1.0f / 2, n);
   }
 
   /** Its envelopes, one for the whole instrument: runtime.hpp calls these on the keys (Voice allocation's Trigger). */
@@ -8351,10 +8316,10 @@ class Global {
       const int o = 0, m = n;
       ch_dsp071_0[0] = buses[0]; ch_dsp071_0[1] = buses[1];
       mod.process(modSources, 0, modBase, modOut);
-      dsp071.setParam(5, modOut[1]);
-      dsp071.setParam(0, modOut[2]);
-      dsp071.setParam(1, modOut[3]);
-      dsp071.setParam(4, modOut[4]);
+      dsp071.setParam(5, modOut[6]);
+      dsp071.setParam(0, modOut[7]);
+      dsp071.setParam(1, modOut[8]);
+      dsp071.setParam(4, modOut[9]);
       dsp071.process(dsp::adapter::Io{io_dsp071}, o, m);
       mod.process(modSources, 0, modBase, modOut);
       dsp029.setParam(6, modOut[10]);
@@ -8364,19 +8329,19 @@ class Global {
       dsp029.setParam(4, modOut[14]);
       dsp029.process(dsp::adapter::Io{io_dsp029}, o, m);
       mod.process(modSources, 0, modBase, modOut);
-      dsp030.setParam(4, modOut[5]);
-      dsp030.setParam(3, modOut[6]);
-      dsp030.setParam(2, modOut[7]);
-      dsp030.setParam(1, modOut[8]);
-      dsp030.setParam(0, modOut[9]);
+      dsp030.setParam(4, modOut[1]);
+      dsp030.setParam(3, modOut[2]);
+      dsp030.setParam(2, modOut[3]);
+      dsp030.setParam(1, modOut[4]);
+      dsp030.setParam(0, modOut[5]);
       dsp030.process(dsp::adapter::Io{io_dsp030}, o, m);
       mod.process(modSources, 0, modBase, modOut);
       dsp097.setParam(0, modOut[15]);
       dsp097.process(dsp::adapter::Io{io_dsp097}, o, m);
       dsp046.process(dsp::adapter::Io{io_dsp046}, o, m);
-      std::fill(buf[26] + o, buf[26] + o + m, 0.0f);
-      std::fill(buf[27] + o, buf[27] + o + m, 0.0f);
-      { const MixGains g = mixGains(mixState[0][0], mixState[0][1], 2); mixInto(buf[26] + o, buf[8] + o, mixNow[0][0], g.l, m); mixInto(buf[27] + o, buf[9] + o, mixNow[0][1], g.r, m); mixNow[0][0] = g.l; mixNow[0][1] = g.r; }
+      std::fill(buf[20] + o, buf[20] + o + m, 0.0f);
+      std::fill(buf[21] + o, buf[21] + o + m, 0.0f);
+      { const MixGains g = mixGains(mixState[0][0], mixState[0][1], 2); mixInto(buf[20] + o, buf[8] + o, mixNow[0][0], g.l, m); mixInto(buf[21] + o, buf[9] + o, mixNow[0][1], g.r, m); mixNow[0][0] = g.l; mixNow[0][1] = g.r; }
       mod.process(modSources, 0, modBase, modOut);
       dsp010.setParam(0, modOut[0]);
       dsp010.process(dsp::adapter::Io{io_dsp010}, o, m);
@@ -8397,7 +8362,7 @@ class Global {
 
  private:
   std::vector<float> data;
-  float* buf[28] = {};
+  float* buf[22] = {};
   dsp::adapter::FxWarpChorus dsp071;  // DSP071 fx.warp-chorus
   float* const* io_dsp071[2] = {};
   float* ch_dsp071_0[2] = {};
@@ -8436,15 +8401,12 @@ class Global {
   dsp::adapter::UtilWaterfall dsp070;  // DSP070 util.waterfall
   float* const* io_dsp070[2] = {};
   float* ch_dsp070_0[2] = {};
-  float* ch_dsp070_1[2] = {};
   dsp::adapter::UtilSpectrumStrip dsp098;  // DSP098 util.spectrum-strip
   float* const* io_dsp098[2] = {};
   float* ch_dsp098_0[2] = {};
-  float* ch_dsp098_1[2] = {};
   dsp::adapter::UtilSpectrumStrip dsp099;  // DSP099 util.spectrum-strip
   float* const* io_dsp099[2] = {};
   float* ch_dsp099_0[2] = {};
-  float* ch_dsp099_1[2] = {};
   dsp::adapter::UtilSpectrumStrip dsp100;  // DSP100 util.spectrum-strip
   float* const* io_dsp100[2] = {};
   float* ch_dsp100_0[2] = {};
@@ -8671,100 +8633,97 @@ class Notes {
 };
 
 /**
- * The KFOs and SOLOKFOs (dsp::KfoHost): 65 players, 63 handles. Watch: each player's x, y, playing,
+ * The KFOs and SOLOKFOs (dsp::KfoHost): 60 players, 58 handles. Watch: each player's x, y, playing,
  * then each handle's x, y, driven.
  */
 constexpr double KFO_FEELS[] = {0.14285714285714285, 0.2857142857142857, 0.42857142857142855, 0.5714285714285714, 0.7142857142857143, 0.8571428571428571, 0, 4, 5, 7, 9, 12, 24, 0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.14285714285714285, 0.2857142857142857, 0.42857142857142855, 0.5714285714285714, 0.7142857142857143, 0.8571428571428571, 0, 4, 5, 7, 9, 12, 24};
 constexpr dsp::KfoPlayerSpec KFO_PLAYERS[] = {
-    {0, 1, 4, 3255, 3256, 3257, 3258, 3259, 3391, 3392, 3393, -1, 0, 5, -1},  // KFO.DSP012
-    {0, 0, 4, 3260, 3261, 3262, 3263, 3264, 3404, 3405, 3406, -1, 5, 17, -1},  // KFO.DSP040
-    {2, 0, 4, -1, -1, -1, -1, -1, 3441, 3442, 3443, 3444, 22, 1, -1},  // SOLO.PAGE004.C004.K004.gate
-    {2, 0, 4, -1, -1, -1, -1, -1, 3445, 3446, 3447, 3448, 23, 1, -1},  // SOLO.PAGE004.C004.K004.steps
-    {2, 0, 4, -1, -1, -1, -1, -1, 3449, 3450, 3451, 3452, 24, 1, -1},  // SOLO.PAGE004.C009.K014.tempo
-    {2, 1, 4, -1, -1, -1, -1, -1, 3453, 3454, 3455, 3456, 25, 1, -1},  // SOLO.PAGE004.C008.K013
-    {2, 0, 4, -1, -1, -1, -1, -1, 3457, 3458, 3459, 3460, 26, 1, -1},  // SOLO.PAGE004.C005.K007.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3461, 3462, 3463, 3464, 27, 1, -1},  // SOLO.PAGE003.C009.K006.pad
-    {2, 0, 4, -1, -1, -1, -1, -1, 3465, 3466, 3467, 3468, 28, 1, -1},  // SOLO.PAGE003.C009.K006.slider
-    {2, 0, 4, -1, -1, -1, -1, -1, 3469, 3470, 3471, 3472, 29, 1, -1},  // SOLO.PAGE003.C010.K008.attack
-    {2, 0, 4, -1, -1, -1, -1, -1, 3473, 3474, 3475, 3476, 30, 1, -1},  // SOLO.PAGE003.C010.K008.decaySustain
-    {2, 0, 4, -1, -1, -1, -1, -1, 3477, 3478, 3479, 3480, 31, 1, -1},  // SOLO.PAGE003.C010.K008.release
-    {2, 0, 4, -1, -1, -1, -1, -1, 3481, 3482, 3483, 3484, 32, 1, -1},  // SOLO.PAGE003.C010.K008.intensity
-    {2, 0, 4, -1, -1, -1, -1, -1, 3485, 3486, 3487, 3488, 33, 1, -1},  // SOLO.PAGE003.C011.K007.attack
-    {2, 0, 4, -1, -1, -1, -1, -1, 3489, 3490, 3491, 3492, 34, 1, -1},  // SOLO.PAGE003.C011.K007.decaySustain
-    {2, 0, 4, -1, -1, -1, -1, -1, 3493, 3494, 3495, 3496, 35, 1, -1},  // SOLO.PAGE003.C011.K007.release
-    {2, 0, 4, -1, -1, -1, -1, -1, 3497, 3498, 3499, 3500, 36, 1, -1},  // SOLO.PAGE003.C011.K007.intensity
-    {2, 0, 4, -1, -1, -1, -1, -1, 3501, 3502, 3503, 3504, 37, 1, -1},  // SOLO.PAGE003.C013.K019.pad
-    {2, 0, 4, -1, -1, -1, -1, -1, 3505, 3506, 3507, 3508, 38, 1, -1},  // SOLO.PAGE003.C012.K018.pad
-    {2, 0, 4, -1, -1, -1, -1, -1, 3509, 3510, 3511, 3512, 39, 1, -1},  // SOLO.PAGE003.C012.K018.strip
-    {2, 1, 4, -1, -1, -1, -1, -1, 3513, 3514, 3515, 3516, 40, 1, -1},  // SOLO.PAGE003.C020.K022
-    {2, 1, 4, -1, -1, -1, -1, -1, 3517, 3518, 3519, 3520, 41, 1, -1},  // SOLO.PAGE003.C017.K014
-    {2, 1, 4, -1, -1, -1, -1, -1, 3521, 3522, 3523, 3524, 42, 1, -1},  // SOLO.PAGE003.C022.K023
-    {2, 1, 4, -1, -1, -1, -1, -1, 3525, 3526, 3527, 3528, 43, 1, -1},  // SOLO.PAGE003.C021.K024
-    {2, 1, 4, -1, -1, -1, -1, -1, 3529, 3530, 3531, 3532, 44, 1, -1},  // SOLO.PAGE003.C005.K021
-    {2, 0, 4, -1, -1, -1, -1, -1, 3533, 3534, 3535, 3536, 45, 1, -1},  // SOLO.PAGE005.C003.K018.mix
-    {2, 0, 4, -1, -1, -1, -1, -1, 3537, 3538, 3539, 3540, 46, 1, -1},  // SOLO.PAGE005.C003.K018.clocks
-    {2, 0, 4, -1, -1, -1, -1, -1, 3541, 3542, 3543, 3544, 47, 1, -1},  // SOLO.PAGE005.C002.K003.mix
-    {2, 0, 4, -1, -1, -1, -1, -1, 3545, 3546, 3547, 3548, 48, 1, -1},  // SOLO.PAGE005.C002.K003.tone
-    {2, 0, 4, -1, -1, -1, -1, -1, 3549, 3550, 3551, 3552, 49, 1, -1},  // SOLO.PAGE005.C002.K003.room
-    {2, 0, 4, -1, -1, -1, -1, -1, 3553, 3554, 3555, 3556, 50, 1, -1},  // SOLO.PAGE005.C004.K002.mix
-    {2, 0, 4, -1, -1, -1, -1, -1, 3557, 3558, 3559, 3560, 51, 1, -1},  // SOLO.PAGE005.C004.K002.window
-    {2, 0, 4, -1, -1, -1, -1, -1, 3561, 3562, 3563, 3564, 52, 1, -1},  // SOLO.PAGE005.C004.K002.echo
-    {2, 0, 4, -1, -1, -1, -1, -1, 3565, 3566, 3567, 3568, 53, 1, -1},  // SOLO.PAGE005.C005.K017.pad
-    {2, 0, 4, -1, -1, -1, -1, -1, 3569, 3570, 3571, 3572, 54, 1, -1},  // SOLO.PAGE005.C001.K022.levelAttack
-    {2, 0, 4, -1, -1, -1, -1, -1, 3573, 3574, 3575, 3576, 55, 1, -1},  // SOLO.PAGE005.C001.K022.shapeRate
-    {2, 0, 4, -1, -1, -1, -1, -1, 3577, 3578, 3579, 3580, 56, 1, -1},  // SOLO.PAGE005.C001.K022.window
-    {2, 0, 4, -1, -1, -1, -1, -1, 3581, 3582, 3583, 3584, 57, 1, -1},  // SOLO.PAGE005.C006.K024.levelAttack
-    {2, 0, 4, -1, -1, -1, -1, -1, 3585, 3586, 3587, 3588, 58, 1, -1},  // SOLO.PAGE005.C006.K024.shapeRate
-    {2, 0, 4, -1, -1, -1, -1, -1, 3589, 3590, 3591, 3592, 59, 1, -1},  // SOLO.PAGE005.C006.K024.window
-    {2, 0, 4, -1, -1, -1, -1, -1, 3593, 3594, 3595, 3596, 60, 1, -1},  // SOLO.PAGE005.C010.K012
-    {2, 0, 4, -1, -1, -1, -1, -1, 3597, 3598, 3599, 3600, 61, 1, -1},  // SOLO.PAGE005.C011.K021.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3601, 3602, 3603, 3604, 62, 1, -1},  // SOLO.PAGE006.C008.K008.split
-    {2, 0, 4, -1, -1, -1, -1, -1, 3605, 3606, 3607, 3608, 63, 1, -1},  // SOLO.PAGE006.C008.K008.low
-    {2, 0, 4, -1, -1, -1, -1, -1, 3609, 3610, 3611, 3612, 64, 1, -1},  // SOLO.PAGE006.C008.K008.high
-    {2, 0, 4, -1, -1, -1, -1, -1, 3613, 3614, 3615, 3616, 65, 1, -1},  // SOLO.PAGE006.C005.K005.direction
-    {2, 0, 4, -1, -1, -1, -1, -1, 3617, 3618, 3619, 3620, 66, 1, -1},  // SOLO.PAGE006.C005.K005.curve
-    {2, 0, 4, -1, -1, -1, -1, -1, 3621, 3622, 3623, 3624, 67, 1, -1},  // SOLO.PAGE006.C005.K005.window
-    {2, 0, 4, -1, -1, -1, -1, -1, 3625, 3626, 3627, 3628, 68, 1, -1},  // SOLO.PAGE006.C005.K005.intensity
-    {2, 0, 4, -1, -1, -1, -1, -1, 3629, 3630, 3631, 3632, 69, 1, -1},  // SOLO.PAGE006.C019.K020.tilt
-    {2, 0, 4, -1, -1, -1, -1, -1, 3633, 3634, 3635, 3636, 70, 1, -1},  // SOLO.PAGE007.C015.K013.tempo
-    {2, 0, 4, -1, -1, -1, -1, -1, 3637, 3638, 3639, 3640, 71, 1, -1},  // SOLO.PAGE007.C014.K012.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3641, 3642, 3643, 3644, 72, 1, -1},  // SOLO.PAGE008.C004.K004.pad
-    {2, 0, 4, -1, -1, -1, -1, -1, 3645, 3646, 3647, 3648, 73, 1, -1},  // SOLO.PAGE008.C004.K004.slider
-    {2, 0, 4, -1, -1, -1, -1, -1, 3649, 3650, 3651, 3652, 74, 1, -1},  // SOLO.PAGE008.C021.K012.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3653, 3654, 3655, 3656, 75, 1, -1},  // SOLO.PAGE008.C022.K011.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3657, 3658, 3659, 3660, 76, 1, -1},  // SOLO.PAGE010.C030.K015.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3661, 3662, 3663, 3664, 77, 1, -1},  // SOLO.PAGE010.C023.K013.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3665, 3666, 3667, 3668, 78, 1, -1},  // SOLO.PAGE010.C025.K012
-    {2, 0, 4, -1, -1, -1, -1, -1, 3669, 3670, 3671, 3672, 79, 1, -1},  // SOLO.PAGE010.C024.K016.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3673, 3674, 3675, 3676, 80, 1, -1},  // SOLO.PAGE010.C004.K014.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3677, 3678, 3679, 3680, 81, 1, -1},  // SOLO.PAGE010.C027.K017.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3681, 3682, 3683, 3684, 82, 1, -1},  // SOLO.PAGE010.C026.K011.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3685, 3686, 3687, 3688, 83, 1, -1},  // SOLO.PAGE011.C015.K008.level
-    {2, 0, 4, -1, -1, -1, -1, -1, 3689, 3690, 3691, 3692, 84, 1, -1},  // SOLO.PAGE011.C014.K009.level
+    {0, 1, 4, 3255, 3256, 3257, 3258, 3259, 3381, 3382, 3383, -1, 0, 5, -1},  // KFO.DSP012
+    {0, 0, 4, 3260, 3261, 3262, 3263, 3264, 3394, 3395, 3396, -1, 5, 19, -1},  // KFO.DSP040
+    {2, 0, 4, -1, -1, -1, -1, -1, 3435, 3436, 3437, 3438, 24, 1, -1},  // SOLO.PAGE004.C004.K004.gate
+    {2, 0, 4, -1, -1, -1, -1, -1, 3439, 3440, 3441, 3442, 25, 1, -1},  // SOLO.PAGE004.C004.K004.steps
+    {2, 0, 4, -1, -1, -1, -1, -1, 3443, 3444, 3445, 3446, 26, 1, -1},  // SOLO.PAGE004.C009.K014.tempo
+    {2, 1, 4, -1, -1, -1, -1, -1, 3447, 3448, 3449, 3450, 27, 1, -1},  // SOLO.PAGE004.C008.K013
+    {2, 0, 4, -1, -1, -1, -1, -1, 3451, 3452, 3453, 3454, 28, 1, -1},  // SOLO.PAGE004.C005.K007.level
+    {2, 0, 4, -1, -1, -1, -1, -1, 3455, 3456, 3457, 3458, 29, 1, -1},  // SOLO.PAGE003.C009.K006.pad
+    {2, 0, 4, -1, -1, -1, -1, -1, 3459, 3460, 3461, 3462, 30, 1, -1},  // SOLO.PAGE003.C009.K006.slider
+    {2, 0, 4, -1, -1, -1, -1, -1, 3463, 3464, 3465, 3466, 31, 1, -1},  // SOLO.PAGE003.C010.K008.attack
+    {2, 0, 4, -1, -1, -1, -1, -1, 3467, 3468, 3469, 3470, 32, 1, -1},  // SOLO.PAGE003.C010.K008.decaySustain
+    {2, 0, 4, -1, -1, -1, -1, -1, 3471, 3472, 3473, 3474, 33, 1, -1},  // SOLO.PAGE003.C010.K008.release
+    {2, 0, 4, -1, -1, -1, -1, -1, 3475, 3476, 3477, 3478, 34, 1, -1},  // SOLO.PAGE003.C010.K008.intensity
+    {2, 0, 4, -1, -1, -1, -1, -1, 3479, 3480, 3481, 3482, 35, 1, -1},  // SOLO.PAGE003.C011.K007.attack
+    {2, 0, 4, -1, -1, -1, -1, -1, 3483, 3484, 3485, 3486, 36, 1, -1},  // SOLO.PAGE003.C011.K007.decaySustain
+    {2, 0, 4, -1, -1, -1, -1, -1, 3487, 3488, 3489, 3490, 37, 1, -1},  // SOLO.PAGE003.C011.K007.release
+    {2, 0, 4, -1, -1, -1, -1, -1, 3491, 3492, 3493, 3494, 38, 1, -1},  // SOLO.PAGE003.C011.K007.intensity
+    {2, 0, 4, -1, -1, -1, -1, -1, 3495, 3496, 3497, 3498, 39, 1, -1},  // SOLO.PAGE003.C013.K019.pad
+    {2, 0, 4, -1, -1, -1, -1, -1, 3499, 3500, 3501, 3502, 40, 1, -1},  // SOLO.PAGE003.C012.K018.pad
+    {2, 0, 4, -1, -1, -1, -1, -1, 3503, 3504, 3505, 3506, 41, 1, -1},  // SOLO.PAGE003.C012.K018.strip
+    {2, 1, 4, -1, -1, -1, -1, -1, 3507, 3508, 3509, 3510, 42, 1, -1},  // SOLO.PAGE003.C020.K022
+    {2, 1, 4, -1, -1, -1, -1, -1, 3511, 3512, 3513, 3514, 43, 1, -1},  // SOLO.PAGE003.C017.K014
+    {2, 1, 4, -1, -1, -1, -1, -1, 3515, 3516, 3517, 3518, 44, 1, -1},  // SOLO.PAGE003.C022.K023
+    {2, 1, 4, -1, -1, -1, -1, -1, 3519, 3520, 3521, 3522, 45, 1, -1},  // SOLO.PAGE003.C021.K024
+    {2, 1, 4, -1, -1, -1, -1, -1, 3523, 3524, 3525, 3526, 46, 1, -1},  // SOLO.PAGE003.C005.K021
+    {2, 0, 4, -1, -1, -1, -1, -1, 3527, 3528, 3529, 3530, 47, 1, -1},  // SOLO.PAGE005.C002.K003.mix
+    {2, 0, 4, -1, -1, -1, -1, -1, 3531, 3532, 3533, 3534, 48, 1, -1},  // SOLO.PAGE005.C002.K003.tone
+    {2, 0, 4, -1, -1, -1, -1, -1, 3535, 3536, 3537, 3538, 49, 1, -1},  // SOLO.PAGE005.C002.K003.room
+    {2, 0, 4, -1, -1, -1, -1, -1, 3539, 3540, 3541, 3542, 50, 1, -1},  // SOLO.PAGE005.C003.K018.mix
+    {2, 0, 4, -1, -1, -1, -1, -1, 3543, 3544, 3545, 3546, 51, 1, -1},  // SOLO.PAGE005.C003.K018.clocks
+    {2, 0, 4, -1, -1, -1, -1, -1, 3547, 3548, 3549, 3550, 52, 1, -1},  // SOLO.PAGE005.C004.K002.mix
+    {2, 0, 4, -1, -1, -1, -1, -1, 3551, 3552, 3553, 3554, 53, 1, -1},  // SOLO.PAGE005.C004.K002.window
+    {2, 0, 4, -1, -1, -1, -1, -1, 3555, 3556, 3557, 3558, 54, 1, -1},  // SOLO.PAGE005.C004.K002.echo
+    {2, 0, 4, -1, -1, -1, -1, -1, 3559, 3560, 3561, 3562, 55, 1, -1},  // SOLO.PAGE005.C005.K017.pad
+    {2, 0, 4, -1, -1, -1, -1, -1, 3563, 3564, 3565, 3566, 56, 1, -1},  // SOLO.PAGE005.C006.K024.attack
+    {2, 0, 4, -1, -1, -1, -1, -1, 3567, 3568, 3569, 3570, 57, 1, -1},  // SOLO.PAGE005.C006.K024.shapeRate
+    {2, 0, 4, -1, -1, -1, -1, -1, 3571, 3572, 3573, 3574, 58, 1, -1},  // SOLO.PAGE005.C006.K024.window
+    {2, 0, 4, -1, -1, -1, -1, -1, 3575, 3576, 3577, 3578, 59, 1, -1},  // SOLO.PAGE005.C006.K024.intensity
+    {2, 0, 4, -1, -1, -1, -1, -1, 3579, 3580, 3581, 3582, 60, 1, -1},  // SOLO.PAGE005.C001.K022.attack
+    {2, 0, 4, -1, -1, -1, -1, -1, 3583, 3584, 3585, 3586, 61, 1, -1},  // SOLO.PAGE005.C001.K022.shapeRate
+    {2, 0, 4, -1, -1, -1, -1, -1, 3587, 3588, 3589, 3590, 62, 1, -1},  // SOLO.PAGE005.C001.K022.window
+    {2, 0, 4, -1, -1, -1, -1, -1, 3591, 3592, 3593, 3594, 63, 1, -1},  // SOLO.PAGE005.C001.K022.intensity
+    {2, 0, 4, -1, -1, -1, -1, -1, 3595, 3596, 3597, 3598, 64, 1, -1},  // SOLO.PAGE005.C010.K012
+    {2, 0, 4, -1, -1, -1, -1, -1, 3599, 3600, 3601, 3602, 65, 1, -1},  // SOLO.PAGE005.C011.K021.level
+    {2, 0, 4, -1, -1, -1, -1, -1, 3603, 3604, 3605, 3606, 66, 1, -1},  // SOLO.PAGE006.C008.K008.split
+    {2, 0, 4, -1, -1, -1, -1, -1, 3607, 3608, 3609, 3610, 67, 1, -1},  // SOLO.PAGE006.C008.K008.low
+    {2, 0, 4, -1, -1, -1, -1, -1, 3611, 3612, 3613, 3614, 68, 1, -1},  // SOLO.PAGE006.C008.K008.high
+    {2, 0, 4, -1, -1, -1, -1, -1, 3615, 3616, 3617, 3618, 69, 1, -1},  // SOLO.PAGE006.C005.K005.direction
+    {2, 0, 4, -1, -1, -1, -1, -1, 3619, 3620, 3621, 3622, 70, 1, -1},  // SOLO.PAGE006.C005.K005.curve
+    {2, 0, 4, -1, -1, -1, -1, -1, 3623, 3624, 3625, 3626, 71, 1, -1},  // SOLO.PAGE006.C005.K005.window
+    {2, 0, 4, -1, -1, -1, -1, -1, 3627, 3628, 3629, 3630, 72, 1, -1},  // SOLO.PAGE006.C005.K005.intensity
+    {2, 0, 4, -1, -1, -1, -1, -1, 3631, 3632, 3633, 3634, 73, 1, -1},  // SOLO.PAGE006.C015.K015.detune
+    {2, 0, 4, -1, -1, -1, -1, -1, 3635, 3636, 3637, 3638, 74, 1, -1},  // SOLO.PAGE006.C015.K015.unison
+    {2, 0, 4, -1, -1, -1, -1, -1, 3639, 3640, 3641, 3642, 75, 1, -1},  // SOLO.PAGE006.C015.K015.polyphony
+    {2, 0, 4, -1, -1, -1, -1, -1, 3643, 3644, 3645, 3646, 76, 1, -1},  // SOLO.PAGE006.C015.K015.trigger
+    {2, 0, 4, -1, -1, -1, -1, -1, 3647, 3648, 3649, 3650, 77, 1, -1},  // SOLO.PAGE006.C015.K015.priority
+    {2, 0, 4, -1, -1, -1, -1, -1, 3651, 3652, 3653, 3654, 78, 1, -1},  // SOLO.PAGE006.C019.K020.tilt
+    {2, 0, 4, -1, -1, -1, -1, -1, 3655, 3656, 3657, 3658, 79, 1, -1},  // SOLO.PAGE006.C018.K016.a4
+    {2, 0, 4, -1, -1, -1, -1, -1, 3659, 3660, 3661, 3662, 80, 1, -1},  // SOLO.PAGE006.C018.K016.transpose
+    {2, 0, 4, -1, -1, -1, -1, -1, 3663, 3664, 3665, 3666, 81, 1, -1},  // SOLO.PAGE006.C018.K016.fine
 };
 constexpr dsp::KfoTargetSpec KFO_TARGETS[] = {
-    {18, 3394, 3395},
-    {19, 3396, 3397},
-    {20, 3398, 3399},
-    {21, 3400, 3401},
-    {22, 3402, 3403},
-    {23, 3407, 3408},
-    {24, 3409, 3410},
-    {25, 3411, 3412},
-    {26, 3413, 3414},
-    {27, 3415, 3416},
-    {28, 3417, 3418},
-    {29, 3419, 3420},
-    {30, 3421, 3422},
-    {31, 3423, 3424},
-    {32, 3425, 3426},
-    {33, 3427, 3428},
-    {34, 3429, 3430},
-    {35, 3431, 3432},
-    {36, 3433, 3434},
-    {37, 3435, 3436},
-    {38, 3437, 3438},
-    {39, 3439, 3440},
+    {18, 3384, 3385},
+    {19, 3386, 3387},
+    {20, 3388, 3389},
+    {21, 3390, 3391},
+    {22, 3392, 3393},
+    {23, 3397, 3398},
+    {24, 3399, 3400},
+    {25, 3401, 3402},
+    {26, 3403, 3404},
+    {27, 3405, 3406},
+    {28, 3407, 3408},
+    {29, 3409, 3410},
+    {30, 3411, 3412},
+    {31, 3413, 3414},
+    {32, 3415, 3416},
+    {33, 3417, 3418},
+    {34, 3419, 3420},
+    {35, 3421, 3422},
+    {36, 3423, 3424},
+    {37, 3425, 3426},
+    {38, 3427, 3428},
+    {39, 3429, 3430},
+    {40, 3431, 3432},
+    {41, 3433, 3434},
     {0, -1, -1},
     {1, -1, -1},
     {2, -1, -1},
@@ -8823,11 +8782,6 @@ constexpr dsp::KfoTargetSpec KFO_TARGETS[] = {
     {55, -1, -1},
     {56, -1, -1},
     {57, -1, -1},
-    {58, -1, -1},
-    {59, -1, -1},
-    {60, -1, -1},
-    {61, -1, -1},
-    {62, -1, -1},
 };
 constexpr dsp::KfoHandleSpec KFO_HANDLES[] = {
     {3265, 3266, 0, 1},  // PAGE004.C004.K004.gate
@@ -8853,46 +8807,41 @@ constexpr dsp::KfoHandleSpec KFO_HANDLES[] = {
     {3305, 3306, 39, 3},  // PAGE003.C022.K023
     {3307, 3308, 42, 3},  // PAGE003.C021.K024
     {3309, 3310, 45, 2},  // PAGE003.C005.K021
-    {3311, 3312, 47, 2},  // PAGE005.C003.K018.mix
-    {3313, 3314, 49, 2},  // PAGE005.C003.K018.clocks
-    {3315, 3316, 51, 1},  // PAGE005.C002.K003.mix
-    {3317, 3318, 52, 2},  // PAGE005.C002.K003.tone
-    {3319, 3320, 54, 2},  // PAGE005.C002.K003.room
+    {3311, 3312, 47, 1},  // PAGE005.C002.K003.mix
+    {3313, 3314, 48, 2},  // PAGE005.C002.K003.tone
+    {3315, 3316, 50, 2},  // PAGE005.C002.K003.room
+    {3317, 3318, 52, 2},  // PAGE005.C003.K018.mix
+    {3319, 3320, 54, 2},  // PAGE005.C003.K018.clocks
     {3321, 3322, 56, 1},  // PAGE005.C004.K002.mix
     {3323, 3324, 57, 2},  // PAGE005.C004.K002.window
     {3325, 3326, 59, 2},  // PAGE005.C004.K002.echo
     {3327, 3328, 61, 3},  // PAGE005.C005.K017.pad
-    {3329, 3330, 64, 1},  // PAGE005.C001.K022.levelAttack
-    {3331, 3332, 65, 2},  // PAGE005.C001.K022.shapeRate
-    {3333, 3334, 67, 0},  // PAGE005.C001.K022.window
-    {3335, 3336, 67, 1},  // PAGE005.C006.K024.levelAttack
-    {3337, 3338, 68, 2},  // PAGE005.C006.K024.shapeRate
-    {3339, 3340, 70, 0},  // PAGE005.C006.K024.window
-    {3341, 3342, 70, 2},  // PAGE005.C010.K012
-    {3343, 3344, 72, 3},  // PAGE005.C011.K021.level
-    {3345, 3346, 75, 1},  // PAGE006.C008.K008.split
-    {3347, 3348, 76, 2},  // PAGE006.C008.K008.low
-    {3349, 3350, 78, 2},  // PAGE006.C008.K008.high
-    {3351, 3352, 80, 1},  // PAGE006.C005.K005.direction
-    {3353, 3354, 81, 1},  // PAGE006.C005.K005.curve
-    {3355, 3356, 82, 2},  // PAGE006.C005.K005.window
-    {3357, 3358, 84, 1},  // PAGE006.C005.K005.intensity
-    {3359, 3360, 85, 1},  // PAGE006.C019.K020.tilt
-    {3361, 3362, 86, 1},  // PAGE007.C015.K013.tempo
-    {3363, 3364, 87, 1},  // PAGE007.C014.K012.level
-    {3365, 3366, 88, 2},  // PAGE008.C004.K004.pad
-    {3367, 3368, 90, 1},  // PAGE008.C004.K004.slider
-    {3369, 3370, 91, 3},  // PAGE008.C021.K012.level
-    {3371, 3372, 94, 1},  // PAGE008.C022.K011.level
-    {3373, 3374, 95, 1},  // PAGE010.C030.K015.level
-    {3375, 3376, 96, 1},  // PAGE010.C023.K013.level
-    {3377, 3378, 97, 2},  // PAGE010.C025.K012
-    {3379, 3380, 99, 3},  // PAGE010.C024.K016.level
-    {3381, 3382, 102, 1},  // PAGE010.C004.K014.level
-    {3383, 3384, 103, 1},  // PAGE010.C027.K017.level
-    {3385, 3386, 104, 1},  // PAGE010.C026.K011.level
-    {3387, 3388, 105, 1},  // PAGE011.C015.K008.level
-    {3389, 3390, 106, 1},  // PAGE011.C014.K009.level
+    {3329, 3330, 64, 1},  // PAGE005.C006.K024.attack
+    {3331, 3332, 65, 2},  // PAGE005.C006.K024.shapeRate
+    {3333, 3334, 67, 2},  // PAGE005.C006.K024.window
+    {3335, 3336, 69, 1},  // PAGE005.C006.K024.intensity
+    {3337, 3338, 70, 1},  // PAGE005.C001.K022.attack
+    {3339, 3340, 71, 2},  // PAGE005.C001.K022.shapeRate
+    {3341, 3342, 73, 2},  // PAGE005.C001.K022.window
+    {3343, 3344, 75, 1},  // PAGE005.C001.K022.intensity
+    {3345, 3346, 76, 2},  // PAGE005.C010.K012
+    {3347, 3348, 78, 3},  // PAGE005.C011.K021.level
+    {3349, 3350, 81, 1},  // PAGE006.C008.K008.split
+    {3351, 3352, 82, 2},  // PAGE006.C008.K008.low
+    {3353, 3354, 84, 2},  // PAGE006.C008.K008.high
+    {3355, 3356, 86, 1},  // PAGE006.C005.K005.direction
+    {3357, 3358, 87, 1},  // PAGE006.C005.K005.curve
+    {3359, 3360, 88, 2},  // PAGE006.C005.K005.window
+    {3361, 3362, 90, 1},  // PAGE006.C005.K005.intensity
+    {3363, 3364, 91, 1},  // PAGE006.C015.K015.detune
+    {3365, 3366, 92, 1},  // PAGE006.C015.K015.unison
+    {3367, 3368, 93, 1},  // PAGE006.C015.K015.polyphony
+    {3369, 3370, 94, 1},  // PAGE006.C015.K015.trigger
+    {3371, 3372, 95, 0},  // PAGE006.C015.K015.priority
+    {3373, 3374, 95, 1},  // PAGE006.C019.K020.tilt
+    {3375, 3376, 96, 1},  // PAGE006.C018.K016.a4
+    {3377, 3378, 97, 1},  // PAGE006.C018.K016.transpose
+    {3379, 3380, 98, 1},  // PAGE006.C018.K016.fine
 };
 constexpr dsp::KfoEntrySpec KFO_ENTRIES[] = {
     {139, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.05, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
@@ -8942,15 +8891,15 @@ constexpr dsp::KfoEntrySpec KFO_ENTRIES[] = {
     {7, {2, {0, 1, 1, 1, 0.5, 0, 0, 0, 3, 3, 0, 0, 0, 0, 2}}, {1, 4, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {10, {3, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 24, 0, 0, 0, 1, KFO_FEELS + 0, 6, KFO_FEELS + 6, 7}},
     {17, {3, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 24, 0, 0, 0, 1, KFO_FEELS + 19, 6, KFO_FEELS + 25, 7}},
-    {91, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {90, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {86, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.05, 10, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {87, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {72, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {71, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {80, 2000, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {70, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {69, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.1, 10, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {68, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {1, 69, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {91, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {90, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {86, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.05, 10, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {87, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {67, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {64, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {65, {0, {0.1, 0, 0.9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
@@ -8959,12 +8908,18 @@ constexpr dsp::KfoEntrySpec KFO_ENTRIES[] = {
     {92, {0, {0, 1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {93, {4, {0, 1, -0.5, 0, 1, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {94, {0, {0, 1, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {122, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.001, 20, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {118, {0, {1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {117, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.01, 20, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {130, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.001, 20, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {126, {0, {1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {130, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.001, 20, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {126, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {125, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.01, 20, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {128, {0, {0, 1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {129, {0, {0, 1, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {127, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {122, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.001, 20, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {118, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {117, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0.01, 20, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {120, {0, {0, 1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {121, {0, {0, 1, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {119, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {265, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {267, {1, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
     {106, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {4, 6, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
@@ -8980,28 +8935,14 @@ constexpr dsp::KfoEntrySpec KFO_ENTRIES[] = {
     {75, {0, {0, 1, -0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {76, {0, {0, 1, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-1, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
     {77, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {133, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-6, 6, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {261, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {30, 300, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {50, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {22, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {20, 20000, 1, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {23, {0, {1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {21, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 8, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {57, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {112, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {116, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {35, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 2, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {72, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {91, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {265, {0, {0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 3, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {267, {1, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
-    {106, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {4, 6, 1, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {107, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {108, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 0.5, 0, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {67, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
-    {119, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 1, 0, nullptr, 0, nullptr, 0}},
-    {127, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {276, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 100, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {275, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {1, 8, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
     {262, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {1, 16, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
-    {77, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 1, 0, 1, 0, nullptr, 0, nullptr, 0}},
+    {264, {1, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {0, 1, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
+    {133, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-6, 6, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {272, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {415, 466, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
+    {273, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-24, 24, 0, 0, 0, 1, nullptr, 0, nullptr, 0}},
+    {274, {0, {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}}, {-100, 100, 0, 0, 0, 0, nullptr, 0, nullptr, 0}},
 };
 constexpr dsp::ZoneTerm KFO_ZONE_TERMS[] = {
     {{2, {0, 1, 1, 1, 0.5, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0}}, KFO_FEELS + 13, 1},
@@ -9015,18 +8956,18 @@ constexpr int KFO_ZONE_RUNS[] = {1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, 0, 0,
 constexpr dsp::ZoneSpec KFO_ZONES[] = {
     {KFO_ZONE_TERMS + 0, 6, KFO_ZONE_RUNS + 0, 7},
 };
-constexpr dsp::KfoTables KFO = {KFO_PLAYERS, 65, KFO_TARGETS, 85, KFO_HANDLES, 63, KFO_ENTRIES, 107, PARAM_COUNT, KFO_ZONES, 1};
-constexpr const char* KFO_PLAYER_ADDRESSES[] = {"KFO.DSP012", "KFO.DSP040", "SOLO.PAGE004.C004.K004.gate", "SOLO.PAGE004.C004.K004.steps", "SOLO.PAGE004.C009.K014.tempo", "SOLO.PAGE004.C008.K013", "SOLO.PAGE004.C005.K007.level", "SOLO.PAGE003.C009.K006.pad", "SOLO.PAGE003.C009.K006.slider", "SOLO.PAGE003.C010.K008.attack", "SOLO.PAGE003.C010.K008.decaySustain", "SOLO.PAGE003.C010.K008.release", "SOLO.PAGE003.C010.K008.intensity", "SOLO.PAGE003.C011.K007.attack", "SOLO.PAGE003.C011.K007.decaySustain", "SOLO.PAGE003.C011.K007.release", "SOLO.PAGE003.C011.K007.intensity", "SOLO.PAGE003.C013.K019.pad", "SOLO.PAGE003.C012.K018.pad", "SOLO.PAGE003.C012.K018.strip", "SOLO.PAGE003.C020.K022", "SOLO.PAGE003.C017.K014", "SOLO.PAGE003.C022.K023", "SOLO.PAGE003.C021.K024", "SOLO.PAGE003.C005.K021", "SOLO.PAGE005.C003.K018.mix", "SOLO.PAGE005.C003.K018.clocks", "SOLO.PAGE005.C002.K003.mix", "SOLO.PAGE005.C002.K003.tone", "SOLO.PAGE005.C002.K003.room", "SOLO.PAGE005.C004.K002.mix", "SOLO.PAGE005.C004.K002.window", "SOLO.PAGE005.C004.K002.echo", "SOLO.PAGE005.C005.K017.pad", "SOLO.PAGE005.C001.K022.levelAttack", "SOLO.PAGE005.C001.K022.shapeRate", "SOLO.PAGE005.C001.K022.window", "SOLO.PAGE005.C006.K024.levelAttack", "SOLO.PAGE005.C006.K024.shapeRate", "SOLO.PAGE005.C006.K024.window", "SOLO.PAGE005.C010.K012", "SOLO.PAGE005.C011.K021.level", "SOLO.PAGE006.C008.K008.split", "SOLO.PAGE006.C008.K008.low", "SOLO.PAGE006.C008.K008.high", "SOLO.PAGE006.C005.K005.direction", "SOLO.PAGE006.C005.K005.curve", "SOLO.PAGE006.C005.K005.window", "SOLO.PAGE006.C005.K005.intensity", "SOLO.PAGE006.C019.K020.tilt", "SOLO.PAGE007.C015.K013.tempo", "SOLO.PAGE007.C014.K012.level", "SOLO.PAGE008.C004.K004.pad", "SOLO.PAGE008.C004.K004.slider", "SOLO.PAGE008.C021.K012.level", "SOLO.PAGE008.C022.K011.level", "SOLO.PAGE010.C030.K015.level", "SOLO.PAGE010.C023.K013.level", "SOLO.PAGE010.C025.K012", "SOLO.PAGE010.C024.K016.level", "SOLO.PAGE010.C004.K014.level", "SOLO.PAGE010.C027.K017.level", "SOLO.PAGE010.C026.K011.level", "SOLO.PAGE011.C015.K008.level", "SOLO.PAGE011.C014.K009.level"};
-constexpr int KFO_PLAYER_COUNT = 65;
+constexpr dsp::KfoTables KFO = {KFO_PLAYERS, 60, KFO_TARGETS, 82, KFO_HANDLES, 58, KFO_ENTRIES, 99, PARAM_COUNT, KFO_ZONES, 1};
+constexpr const char* KFO_PLAYER_ADDRESSES[] = {"KFO.DSP012", "KFO.DSP040", "SOLO.PAGE004.C004.K004.gate", "SOLO.PAGE004.C004.K004.steps", "SOLO.PAGE004.C009.K014.tempo", "SOLO.PAGE004.C008.K013", "SOLO.PAGE004.C005.K007.level", "SOLO.PAGE003.C009.K006.pad", "SOLO.PAGE003.C009.K006.slider", "SOLO.PAGE003.C010.K008.attack", "SOLO.PAGE003.C010.K008.decaySustain", "SOLO.PAGE003.C010.K008.release", "SOLO.PAGE003.C010.K008.intensity", "SOLO.PAGE003.C011.K007.attack", "SOLO.PAGE003.C011.K007.decaySustain", "SOLO.PAGE003.C011.K007.release", "SOLO.PAGE003.C011.K007.intensity", "SOLO.PAGE003.C013.K019.pad", "SOLO.PAGE003.C012.K018.pad", "SOLO.PAGE003.C012.K018.strip", "SOLO.PAGE003.C020.K022", "SOLO.PAGE003.C017.K014", "SOLO.PAGE003.C022.K023", "SOLO.PAGE003.C021.K024", "SOLO.PAGE003.C005.K021", "SOLO.PAGE005.C002.K003.mix", "SOLO.PAGE005.C002.K003.tone", "SOLO.PAGE005.C002.K003.room", "SOLO.PAGE005.C003.K018.mix", "SOLO.PAGE005.C003.K018.clocks", "SOLO.PAGE005.C004.K002.mix", "SOLO.PAGE005.C004.K002.window", "SOLO.PAGE005.C004.K002.echo", "SOLO.PAGE005.C005.K017.pad", "SOLO.PAGE005.C006.K024.attack", "SOLO.PAGE005.C006.K024.shapeRate", "SOLO.PAGE005.C006.K024.window", "SOLO.PAGE005.C006.K024.intensity", "SOLO.PAGE005.C001.K022.attack", "SOLO.PAGE005.C001.K022.shapeRate", "SOLO.PAGE005.C001.K022.window", "SOLO.PAGE005.C001.K022.intensity", "SOLO.PAGE005.C010.K012", "SOLO.PAGE005.C011.K021.level", "SOLO.PAGE006.C008.K008.split", "SOLO.PAGE006.C008.K008.low", "SOLO.PAGE006.C008.K008.high", "SOLO.PAGE006.C005.K005.direction", "SOLO.PAGE006.C005.K005.curve", "SOLO.PAGE006.C005.K005.window", "SOLO.PAGE006.C005.K005.intensity", "SOLO.PAGE006.C015.K015.detune", "SOLO.PAGE006.C015.K015.unison", "SOLO.PAGE006.C015.K015.polyphony", "SOLO.PAGE006.C015.K015.trigger", "SOLO.PAGE006.C015.K015.priority", "SOLO.PAGE006.C019.K020.tilt", "SOLO.PAGE006.C018.K016.a4", "SOLO.PAGE006.C018.K016.transpose", "SOLO.PAGE006.C018.K016.fine"};
+constexpr int KFO_PLAYER_COUNT = 60;
 
 /** What the engine reports (Synth::watch): the KFOs' (above), then what the pads show, PAD_WATCH_COUNT of them (−1: nothing running). */
 constexpr int PAD_WATCH_COUNT = 8;
-constexpr const char* WATCH[] = {"KFO.DSP012.x", "KFO.DSP012.y", "KFO.DSP012.playing", "KFO.DSP040.x", "KFO.DSP040.y", "KFO.DSP040.playing", "SOLO.PAGE004.C004.K004.gate.x", "SOLO.PAGE004.C004.K004.gate.y", "SOLO.PAGE004.C004.K004.gate.playing", "SOLO.PAGE004.C004.K004.steps.x", "SOLO.PAGE004.C004.K004.steps.y", "SOLO.PAGE004.C004.K004.steps.playing", "SOLO.PAGE004.C009.K014.tempo.x", "SOLO.PAGE004.C009.K014.tempo.y", "SOLO.PAGE004.C009.K014.tempo.playing", "SOLO.PAGE004.C008.K013.x", "SOLO.PAGE004.C008.K013.y", "SOLO.PAGE004.C008.K013.playing", "SOLO.PAGE004.C005.K007.level.x", "SOLO.PAGE004.C005.K007.level.y", "SOLO.PAGE004.C005.K007.level.playing", "SOLO.PAGE003.C009.K006.pad.x", "SOLO.PAGE003.C009.K006.pad.y", "SOLO.PAGE003.C009.K006.pad.playing", "SOLO.PAGE003.C009.K006.slider.x", "SOLO.PAGE003.C009.K006.slider.y", "SOLO.PAGE003.C009.K006.slider.playing", "SOLO.PAGE003.C010.K008.attack.x", "SOLO.PAGE003.C010.K008.attack.y", "SOLO.PAGE003.C010.K008.attack.playing", "SOLO.PAGE003.C010.K008.decaySustain.x", "SOLO.PAGE003.C010.K008.decaySustain.y", "SOLO.PAGE003.C010.K008.decaySustain.playing", "SOLO.PAGE003.C010.K008.release.x", "SOLO.PAGE003.C010.K008.release.y", "SOLO.PAGE003.C010.K008.release.playing", "SOLO.PAGE003.C010.K008.intensity.x", "SOLO.PAGE003.C010.K008.intensity.y", "SOLO.PAGE003.C010.K008.intensity.playing", "SOLO.PAGE003.C011.K007.attack.x", "SOLO.PAGE003.C011.K007.attack.y", "SOLO.PAGE003.C011.K007.attack.playing", "SOLO.PAGE003.C011.K007.decaySustain.x", "SOLO.PAGE003.C011.K007.decaySustain.y", "SOLO.PAGE003.C011.K007.decaySustain.playing", "SOLO.PAGE003.C011.K007.release.x", "SOLO.PAGE003.C011.K007.release.y", "SOLO.PAGE003.C011.K007.release.playing", "SOLO.PAGE003.C011.K007.intensity.x", "SOLO.PAGE003.C011.K007.intensity.y", "SOLO.PAGE003.C011.K007.intensity.playing", "SOLO.PAGE003.C013.K019.pad.x", "SOLO.PAGE003.C013.K019.pad.y", "SOLO.PAGE003.C013.K019.pad.playing", "SOLO.PAGE003.C012.K018.pad.x", "SOLO.PAGE003.C012.K018.pad.y", "SOLO.PAGE003.C012.K018.pad.playing", "SOLO.PAGE003.C012.K018.strip.x", "SOLO.PAGE003.C012.K018.strip.y", "SOLO.PAGE003.C012.K018.strip.playing", "SOLO.PAGE003.C020.K022.x", "SOLO.PAGE003.C020.K022.y", "SOLO.PAGE003.C020.K022.playing", "SOLO.PAGE003.C017.K014.x", "SOLO.PAGE003.C017.K014.y", "SOLO.PAGE003.C017.K014.playing", "SOLO.PAGE003.C022.K023.x", "SOLO.PAGE003.C022.K023.y", "SOLO.PAGE003.C022.K023.playing", "SOLO.PAGE003.C021.K024.x", "SOLO.PAGE003.C021.K024.y", "SOLO.PAGE003.C021.K024.playing", "SOLO.PAGE003.C005.K021.x", "SOLO.PAGE003.C005.K021.y", "SOLO.PAGE003.C005.K021.playing", "SOLO.PAGE005.C003.K018.mix.x", "SOLO.PAGE005.C003.K018.mix.y", "SOLO.PAGE005.C003.K018.mix.playing", "SOLO.PAGE005.C003.K018.clocks.x", "SOLO.PAGE005.C003.K018.clocks.y", "SOLO.PAGE005.C003.K018.clocks.playing", "SOLO.PAGE005.C002.K003.mix.x", "SOLO.PAGE005.C002.K003.mix.y", "SOLO.PAGE005.C002.K003.mix.playing", "SOLO.PAGE005.C002.K003.tone.x", "SOLO.PAGE005.C002.K003.tone.y", "SOLO.PAGE005.C002.K003.tone.playing", "SOLO.PAGE005.C002.K003.room.x", "SOLO.PAGE005.C002.K003.room.y", "SOLO.PAGE005.C002.K003.room.playing", "SOLO.PAGE005.C004.K002.mix.x", "SOLO.PAGE005.C004.K002.mix.y", "SOLO.PAGE005.C004.K002.mix.playing", "SOLO.PAGE005.C004.K002.window.x", "SOLO.PAGE005.C004.K002.window.y", "SOLO.PAGE005.C004.K002.window.playing", "SOLO.PAGE005.C004.K002.echo.x", "SOLO.PAGE005.C004.K002.echo.y", "SOLO.PAGE005.C004.K002.echo.playing", "SOLO.PAGE005.C005.K017.pad.x", "SOLO.PAGE005.C005.K017.pad.y", "SOLO.PAGE005.C005.K017.pad.playing", "SOLO.PAGE005.C001.K022.levelAttack.x", "SOLO.PAGE005.C001.K022.levelAttack.y", "SOLO.PAGE005.C001.K022.levelAttack.playing", "SOLO.PAGE005.C001.K022.shapeRate.x", "SOLO.PAGE005.C001.K022.shapeRate.y", "SOLO.PAGE005.C001.K022.shapeRate.playing", "SOLO.PAGE005.C001.K022.window.x", "SOLO.PAGE005.C001.K022.window.y", "SOLO.PAGE005.C001.K022.window.playing", "SOLO.PAGE005.C006.K024.levelAttack.x", "SOLO.PAGE005.C006.K024.levelAttack.y", "SOLO.PAGE005.C006.K024.levelAttack.playing", "SOLO.PAGE005.C006.K024.shapeRate.x", "SOLO.PAGE005.C006.K024.shapeRate.y", "SOLO.PAGE005.C006.K024.shapeRate.playing", "SOLO.PAGE005.C006.K024.window.x", "SOLO.PAGE005.C006.K024.window.y", "SOLO.PAGE005.C006.K024.window.playing", "SOLO.PAGE005.C010.K012.x", "SOLO.PAGE005.C010.K012.y", "SOLO.PAGE005.C010.K012.playing", "SOLO.PAGE005.C011.K021.level.x", "SOLO.PAGE005.C011.K021.level.y", "SOLO.PAGE005.C011.K021.level.playing", "SOLO.PAGE006.C008.K008.split.x", "SOLO.PAGE006.C008.K008.split.y", "SOLO.PAGE006.C008.K008.split.playing", "SOLO.PAGE006.C008.K008.low.x", "SOLO.PAGE006.C008.K008.low.y", "SOLO.PAGE006.C008.K008.low.playing", "SOLO.PAGE006.C008.K008.high.x", "SOLO.PAGE006.C008.K008.high.y", "SOLO.PAGE006.C008.K008.high.playing", "SOLO.PAGE006.C005.K005.direction.x", "SOLO.PAGE006.C005.K005.direction.y", "SOLO.PAGE006.C005.K005.direction.playing", "SOLO.PAGE006.C005.K005.curve.x", "SOLO.PAGE006.C005.K005.curve.y", "SOLO.PAGE006.C005.K005.curve.playing", "SOLO.PAGE006.C005.K005.window.x", "SOLO.PAGE006.C005.K005.window.y", "SOLO.PAGE006.C005.K005.window.playing", "SOLO.PAGE006.C005.K005.intensity.x", "SOLO.PAGE006.C005.K005.intensity.y", "SOLO.PAGE006.C005.K005.intensity.playing", "SOLO.PAGE006.C019.K020.tilt.x", "SOLO.PAGE006.C019.K020.tilt.y", "SOLO.PAGE006.C019.K020.tilt.playing", "SOLO.PAGE007.C015.K013.tempo.x", "SOLO.PAGE007.C015.K013.tempo.y", "SOLO.PAGE007.C015.K013.tempo.playing", "SOLO.PAGE007.C014.K012.level.x", "SOLO.PAGE007.C014.K012.level.y", "SOLO.PAGE007.C014.K012.level.playing", "SOLO.PAGE008.C004.K004.pad.x", "SOLO.PAGE008.C004.K004.pad.y", "SOLO.PAGE008.C004.K004.pad.playing", "SOLO.PAGE008.C004.K004.slider.x", "SOLO.PAGE008.C004.K004.slider.y", "SOLO.PAGE008.C004.K004.slider.playing", "SOLO.PAGE008.C021.K012.level.x", "SOLO.PAGE008.C021.K012.level.y", "SOLO.PAGE008.C021.K012.level.playing", "SOLO.PAGE008.C022.K011.level.x", "SOLO.PAGE008.C022.K011.level.y", "SOLO.PAGE008.C022.K011.level.playing", "SOLO.PAGE010.C030.K015.level.x", "SOLO.PAGE010.C030.K015.level.y", "SOLO.PAGE010.C030.K015.level.playing", "SOLO.PAGE010.C023.K013.level.x", "SOLO.PAGE010.C023.K013.level.y", "SOLO.PAGE010.C023.K013.level.playing", "SOLO.PAGE010.C025.K012.x", "SOLO.PAGE010.C025.K012.y", "SOLO.PAGE010.C025.K012.playing", "SOLO.PAGE010.C024.K016.level.x", "SOLO.PAGE010.C024.K016.level.y", "SOLO.PAGE010.C024.K016.level.playing", "SOLO.PAGE010.C004.K014.level.x", "SOLO.PAGE010.C004.K014.level.y", "SOLO.PAGE010.C004.K014.level.playing", "SOLO.PAGE010.C027.K017.level.x", "SOLO.PAGE010.C027.K017.level.y", "SOLO.PAGE010.C027.K017.level.playing", "SOLO.PAGE010.C026.K011.level.x", "SOLO.PAGE010.C026.K011.level.y", "SOLO.PAGE010.C026.K011.level.playing", "SOLO.PAGE011.C015.K008.level.x", "SOLO.PAGE011.C015.K008.level.y", "SOLO.PAGE011.C015.K008.level.playing", "SOLO.PAGE011.C014.K009.level.x", "SOLO.PAGE011.C014.K009.level.y", "SOLO.PAGE011.C014.K009.level.playing", "HANDLE.PAGE004.C004.K004.gate.x", "HANDLE.PAGE004.C004.K004.gate.y", "HANDLE.PAGE004.C004.K004.gate.driven", "HANDLE.PAGE004.C004.K004.steps.x", "HANDLE.PAGE004.C004.K004.steps.y", "HANDLE.PAGE004.C004.K004.steps.driven", "HANDLE.PAGE004.C009.K014.tempo.x", "HANDLE.PAGE004.C009.K014.tempo.y", "HANDLE.PAGE004.C009.K014.tempo.driven", "HANDLE.PAGE004.C008.K013.x", "HANDLE.PAGE004.C008.K013.y", "HANDLE.PAGE004.C008.K013.driven", "HANDLE.PAGE004.C005.K007.level.x", "HANDLE.PAGE004.C005.K007.level.y", "HANDLE.PAGE004.C005.K007.level.driven", "HANDLE.PAGE003.C009.K006.pad.x", "HANDLE.PAGE003.C009.K006.pad.y", "HANDLE.PAGE003.C009.K006.pad.driven", "HANDLE.PAGE003.C009.K006.slider.x", "HANDLE.PAGE003.C009.K006.slider.y", "HANDLE.PAGE003.C009.K006.slider.driven", "HANDLE.PAGE003.C010.K008.attack.x", "HANDLE.PAGE003.C010.K008.attack.y", "HANDLE.PAGE003.C010.K008.attack.driven", "HANDLE.PAGE003.C010.K008.decaySustain.x", "HANDLE.PAGE003.C010.K008.decaySustain.y", "HANDLE.PAGE003.C010.K008.decaySustain.driven", "HANDLE.PAGE003.C010.K008.release.x", "HANDLE.PAGE003.C010.K008.release.y", "HANDLE.PAGE003.C010.K008.release.driven", "HANDLE.PAGE003.C010.K008.intensity.x", "HANDLE.PAGE003.C010.K008.intensity.y", "HANDLE.PAGE003.C010.K008.intensity.driven", "HANDLE.PAGE003.C011.K007.attack.x", "HANDLE.PAGE003.C011.K007.attack.y", "HANDLE.PAGE003.C011.K007.attack.driven", "HANDLE.PAGE003.C011.K007.decaySustain.x", "HANDLE.PAGE003.C011.K007.decaySustain.y", "HANDLE.PAGE003.C011.K007.decaySustain.driven", "HANDLE.PAGE003.C011.K007.release.x", "HANDLE.PAGE003.C011.K007.release.y", "HANDLE.PAGE003.C011.K007.release.driven", "HANDLE.PAGE003.C011.K007.intensity.x", "HANDLE.PAGE003.C011.K007.intensity.y", "HANDLE.PAGE003.C011.K007.intensity.driven", "HANDLE.PAGE003.C013.K019.pad.x", "HANDLE.PAGE003.C013.K019.pad.y", "HANDLE.PAGE003.C013.K019.pad.driven", "HANDLE.PAGE003.C012.K018.pad.x", "HANDLE.PAGE003.C012.K018.pad.y", "HANDLE.PAGE003.C012.K018.pad.driven", "HANDLE.PAGE003.C012.K018.strip.x", "HANDLE.PAGE003.C012.K018.strip.y", "HANDLE.PAGE003.C012.K018.strip.driven", "HANDLE.PAGE003.C020.K022.x", "HANDLE.PAGE003.C020.K022.y", "HANDLE.PAGE003.C020.K022.driven", "HANDLE.PAGE003.C017.K014.x", "HANDLE.PAGE003.C017.K014.y", "HANDLE.PAGE003.C017.K014.driven", "HANDLE.PAGE003.C022.K023.x", "HANDLE.PAGE003.C022.K023.y", "HANDLE.PAGE003.C022.K023.driven", "HANDLE.PAGE003.C021.K024.x", "HANDLE.PAGE003.C021.K024.y", "HANDLE.PAGE003.C021.K024.driven", "HANDLE.PAGE003.C005.K021.x", "HANDLE.PAGE003.C005.K021.y", "HANDLE.PAGE003.C005.K021.driven", "HANDLE.PAGE005.C003.K018.mix.x", "HANDLE.PAGE005.C003.K018.mix.y", "HANDLE.PAGE005.C003.K018.mix.driven", "HANDLE.PAGE005.C003.K018.clocks.x", "HANDLE.PAGE005.C003.K018.clocks.y", "HANDLE.PAGE005.C003.K018.clocks.driven", "HANDLE.PAGE005.C002.K003.mix.x", "HANDLE.PAGE005.C002.K003.mix.y", "HANDLE.PAGE005.C002.K003.mix.driven", "HANDLE.PAGE005.C002.K003.tone.x", "HANDLE.PAGE005.C002.K003.tone.y", "HANDLE.PAGE005.C002.K003.tone.driven", "HANDLE.PAGE005.C002.K003.room.x", "HANDLE.PAGE005.C002.K003.room.y", "HANDLE.PAGE005.C002.K003.room.driven", "HANDLE.PAGE005.C004.K002.mix.x", "HANDLE.PAGE005.C004.K002.mix.y", "HANDLE.PAGE005.C004.K002.mix.driven", "HANDLE.PAGE005.C004.K002.window.x", "HANDLE.PAGE005.C004.K002.window.y", "HANDLE.PAGE005.C004.K002.window.driven", "HANDLE.PAGE005.C004.K002.echo.x", "HANDLE.PAGE005.C004.K002.echo.y", "HANDLE.PAGE005.C004.K002.echo.driven", "HANDLE.PAGE005.C005.K017.pad.x", "HANDLE.PAGE005.C005.K017.pad.y", "HANDLE.PAGE005.C005.K017.pad.driven", "HANDLE.PAGE005.C001.K022.levelAttack.x", "HANDLE.PAGE005.C001.K022.levelAttack.y", "HANDLE.PAGE005.C001.K022.levelAttack.driven", "HANDLE.PAGE005.C001.K022.shapeRate.x", "HANDLE.PAGE005.C001.K022.shapeRate.y", "HANDLE.PAGE005.C001.K022.shapeRate.driven", "HANDLE.PAGE005.C001.K022.window.x", "HANDLE.PAGE005.C001.K022.window.y", "HANDLE.PAGE005.C001.K022.window.driven", "HANDLE.PAGE005.C006.K024.levelAttack.x", "HANDLE.PAGE005.C006.K024.levelAttack.y", "HANDLE.PAGE005.C006.K024.levelAttack.driven", "HANDLE.PAGE005.C006.K024.shapeRate.x", "HANDLE.PAGE005.C006.K024.shapeRate.y", "HANDLE.PAGE005.C006.K024.shapeRate.driven", "HANDLE.PAGE005.C006.K024.window.x", "HANDLE.PAGE005.C006.K024.window.y", "HANDLE.PAGE005.C006.K024.window.driven", "HANDLE.PAGE005.C010.K012.x", "HANDLE.PAGE005.C010.K012.y", "HANDLE.PAGE005.C010.K012.driven", "HANDLE.PAGE005.C011.K021.level.x", "HANDLE.PAGE005.C011.K021.level.y", "HANDLE.PAGE005.C011.K021.level.driven", "HANDLE.PAGE006.C008.K008.split.x", "HANDLE.PAGE006.C008.K008.split.y", "HANDLE.PAGE006.C008.K008.split.driven", "HANDLE.PAGE006.C008.K008.low.x", "HANDLE.PAGE006.C008.K008.low.y", "HANDLE.PAGE006.C008.K008.low.driven", "HANDLE.PAGE006.C008.K008.high.x", "HANDLE.PAGE006.C008.K008.high.y", "HANDLE.PAGE006.C008.K008.high.driven", "HANDLE.PAGE006.C005.K005.direction.x", "HANDLE.PAGE006.C005.K005.direction.y", "HANDLE.PAGE006.C005.K005.direction.driven", "HANDLE.PAGE006.C005.K005.curve.x", "HANDLE.PAGE006.C005.K005.curve.y", "HANDLE.PAGE006.C005.K005.curve.driven", "HANDLE.PAGE006.C005.K005.window.x", "HANDLE.PAGE006.C005.K005.window.y", "HANDLE.PAGE006.C005.K005.window.driven", "HANDLE.PAGE006.C005.K005.intensity.x", "HANDLE.PAGE006.C005.K005.intensity.y", "HANDLE.PAGE006.C005.K005.intensity.driven", "HANDLE.PAGE006.C019.K020.tilt.x", "HANDLE.PAGE006.C019.K020.tilt.y", "HANDLE.PAGE006.C019.K020.tilt.driven", "HANDLE.PAGE007.C015.K013.tempo.x", "HANDLE.PAGE007.C015.K013.tempo.y", "HANDLE.PAGE007.C015.K013.tempo.driven", "HANDLE.PAGE007.C014.K012.level.x", "HANDLE.PAGE007.C014.K012.level.y", "HANDLE.PAGE007.C014.K012.level.driven", "HANDLE.PAGE008.C004.K004.pad.x", "HANDLE.PAGE008.C004.K004.pad.y", "HANDLE.PAGE008.C004.K004.pad.driven", "HANDLE.PAGE008.C004.K004.slider.x", "HANDLE.PAGE008.C004.K004.slider.y", "HANDLE.PAGE008.C004.K004.slider.driven", "HANDLE.PAGE008.C021.K012.level.x", "HANDLE.PAGE008.C021.K012.level.y", "HANDLE.PAGE008.C021.K012.level.driven", "HANDLE.PAGE008.C022.K011.level.x", "HANDLE.PAGE008.C022.K011.level.y", "HANDLE.PAGE008.C022.K011.level.driven", "HANDLE.PAGE010.C030.K015.level.x", "HANDLE.PAGE010.C030.K015.level.y", "HANDLE.PAGE010.C030.K015.level.driven", "HANDLE.PAGE010.C023.K013.level.x", "HANDLE.PAGE010.C023.K013.level.y", "HANDLE.PAGE010.C023.K013.level.driven", "HANDLE.PAGE010.C025.K012.x", "HANDLE.PAGE010.C025.K012.y", "HANDLE.PAGE010.C025.K012.driven", "HANDLE.PAGE010.C024.K016.level.x", "HANDLE.PAGE010.C024.K016.level.y", "HANDLE.PAGE010.C024.K016.level.driven", "HANDLE.PAGE010.C004.K014.level.x", "HANDLE.PAGE010.C004.K014.level.y", "HANDLE.PAGE010.C004.K014.level.driven", "HANDLE.PAGE010.C027.K017.level.x", "HANDLE.PAGE010.C027.K017.level.y", "HANDLE.PAGE010.C027.K017.level.driven", "HANDLE.PAGE010.C026.K011.level.x", "HANDLE.PAGE010.C026.K011.level.y", "HANDLE.PAGE010.C026.K011.level.driven", "HANDLE.PAGE011.C015.K008.level.x", "HANDLE.PAGE011.C015.K008.level.y", "HANDLE.PAGE011.C015.K008.level.driven", "HANDLE.PAGE011.C014.K009.level.x", "HANDLE.PAGE011.C014.K009.level.y", "HANDLE.PAGE011.C014.K009.level.driven", "ENV.DSP006.stage", "ENV.DSP006.progress", "ENV.DSP007.stage", "ENV.DSP007.progress", "LFO.DSP084.phase", "LFO.DSP090.phase", "SEQ.DSP020.step", "SEQ.DSP073.step"};
-constexpr int WATCH_COUNT = 392;
+constexpr const char* WATCH[] = {"KFO.DSP012.x", "KFO.DSP012.y", "KFO.DSP012.playing", "KFO.DSP040.x", "KFO.DSP040.y", "KFO.DSP040.playing", "SOLO.PAGE004.C004.K004.gate.x", "SOLO.PAGE004.C004.K004.gate.y", "SOLO.PAGE004.C004.K004.gate.playing", "SOLO.PAGE004.C004.K004.steps.x", "SOLO.PAGE004.C004.K004.steps.y", "SOLO.PAGE004.C004.K004.steps.playing", "SOLO.PAGE004.C009.K014.tempo.x", "SOLO.PAGE004.C009.K014.tempo.y", "SOLO.PAGE004.C009.K014.tempo.playing", "SOLO.PAGE004.C008.K013.x", "SOLO.PAGE004.C008.K013.y", "SOLO.PAGE004.C008.K013.playing", "SOLO.PAGE004.C005.K007.level.x", "SOLO.PAGE004.C005.K007.level.y", "SOLO.PAGE004.C005.K007.level.playing", "SOLO.PAGE003.C009.K006.pad.x", "SOLO.PAGE003.C009.K006.pad.y", "SOLO.PAGE003.C009.K006.pad.playing", "SOLO.PAGE003.C009.K006.slider.x", "SOLO.PAGE003.C009.K006.slider.y", "SOLO.PAGE003.C009.K006.slider.playing", "SOLO.PAGE003.C010.K008.attack.x", "SOLO.PAGE003.C010.K008.attack.y", "SOLO.PAGE003.C010.K008.attack.playing", "SOLO.PAGE003.C010.K008.decaySustain.x", "SOLO.PAGE003.C010.K008.decaySustain.y", "SOLO.PAGE003.C010.K008.decaySustain.playing", "SOLO.PAGE003.C010.K008.release.x", "SOLO.PAGE003.C010.K008.release.y", "SOLO.PAGE003.C010.K008.release.playing", "SOLO.PAGE003.C010.K008.intensity.x", "SOLO.PAGE003.C010.K008.intensity.y", "SOLO.PAGE003.C010.K008.intensity.playing", "SOLO.PAGE003.C011.K007.attack.x", "SOLO.PAGE003.C011.K007.attack.y", "SOLO.PAGE003.C011.K007.attack.playing", "SOLO.PAGE003.C011.K007.decaySustain.x", "SOLO.PAGE003.C011.K007.decaySustain.y", "SOLO.PAGE003.C011.K007.decaySustain.playing", "SOLO.PAGE003.C011.K007.release.x", "SOLO.PAGE003.C011.K007.release.y", "SOLO.PAGE003.C011.K007.release.playing", "SOLO.PAGE003.C011.K007.intensity.x", "SOLO.PAGE003.C011.K007.intensity.y", "SOLO.PAGE003.C011.K007.intensity.playing", "SOLO.PAGE003.C013.K019.pad.x", "SOLO.PAGE003.C013.K019.pad.y", "SOLO.PAGE003.C013.K019.pad.playing", "SOLO.PAGE003.C012.K018.pad.x", "SOLO.PAGE003.C012.K018.pad.y", "SOLO.PAGE003.C012.K018.pad.playing", "SOLO.PAGE003.C012.K018.strip.x", "SOLO.PAGE003.C012.K018.strip.y", "SOLO.PAGE003.C012.K018.strip.playing", "SOLO.PAGE003.C020.K022.x", "SOLO.PAGE003.C020.K022.y", "SOLO.PAGE003.C020.K022.playing", "SOLO.PAGE003.C017.K014.x", "SOLO.PAGE003.C017.K014.y", "SOLO.PAGE003.C017.K014.playing", "SOLO.PAGE003.C022.K023.x", "SOLO.PAGE003.C022.K023.y", "SOLO.PAGE003.C022.K023.playing", "SOLO.PAGE003.C021.K024.x", "SOLO.PAGE003.C021.K024.y", "SOLO.PAGE003.C021.K024.playing", "SOLO.PAGE003.C005.K021.x", "SOLO.PAGE003.C005.K021.y", "SOLO.PAGE003.C005.K021.playing", "SOLO.PAGE005.C002.K003.mix.x", "SOLO.PAGE005.C002.K003.mix.y", "SOLO.PAGE005.C002.K003.mix.playing", "SOLO.PAGE005.C002.K003.tone.x", "SOLO.PAGE005.C002.K003.tone.y", "SOLO.PAGE005.C002.K003.tone.playing", "SOLO.PAGE005.C002.K003.room.x", "SOLO.PAGE005.C002.K003.room.y", "SOLO.PAGE005.C002.K003.room.playing", "SOLO.PAGE005.C003.K018.mix.x", "SOLO.PAGE005.C003.K018.mix.y", "SOLO.PAGE005.C003.K018.mix.playing", "SOLO.PAGE005.C003.K018.clocks.x", "SOLO.PAGE005.C003.K018.clocks.y", "SOLO.PAGE005.C003.K018.clocks.playing", "SOLO.PAGE005.C004.K002.mix.x", "SOLO.PAGE005.C004.K002.mix.y", "SOLO.PAGE005.C004.K002.mix.playing", "SOLO.PAGE005.C004.K002.window.x", "SOLO.PAGE005.C004.K002.window.y", "SOLO.PAGE005.C004.K002.window.playing", "SOLO.PAGE005.C004.K002.echo.x", "SOLO.PAGE005.C004.K002.echo.y", "SOLO.PAGE005.C004.K002.echo.playing", "SOLO.PAGE005.C005.K017.pad.x", "SOLO.PAGE005.C005.K017.pad.y", "SOLO.PAGE005.C005.K017.pad.playing", "SOLO.PAGE005.C006.K024.attack.x", "SOLO.PAGE005.C006.K024.attack.y", "SOLO.PAGE005.C006.K024.attack.playing", "SOLO.PAGE005.C006.K024.shapeRate.x", "SOLO.PAGE005.C006.K024.shapeRate.y", "SOLO.PAGE005.C006.K024.shapeRate.playing", "SOLO.PAGE005.C006.K024.window.x", "SOLO.PAGE005.C006.K024.window.y", "SOLO.PAGE005.C006.K024.window.playing", "SOLO.PAGE005.C006.K024.intensity.x", "SOLO.PAGE005.C006.K024.intensity.y", "SOLO.PAGE005.C006.K024.intensity.playing", "SOLO.PAGE005.C001.K022.attack.x", "SOLO.PAGE005.C001.K022.attack.y", "SOLO.PAGE005.C001.K022.attack.playing", "SOLO.PAGE005.C001.K022.shapeRate.x", "SOLO.PAGE005.C001.K022.shapeRate.y", "SOLO.PAGE005.C001.K022.shapeRate.playing", "SOLO.PAGE005.C001.K022.window.x", "SOLO.PAGE005.C001.K022.window.y", "SOLO.PAGE005.C001.K022.window.playing", "SOLO.PAGE005.C001.K022.intensity.x", "SOLO.PAGE005.C001.K022.intensity.y", "SOLO.PAGE005.C001.K022.intensity.playing", "SOLO.PAGE005.C010.K012.x", "SOLO.PAGE005.C010.K012.y", "SOLO.PAGE005.C010.K012.playing", "SOLO.PAGE005.C011.K021.level.x", "SOLO.PAGE005.C011.K021.level.y", "SOLO.PAGE005.C011.K021.level.playing", "SOLO.PAGE006.C008.K008.split.x", "SOLO.PAGE006.C008.K008.split.y", "SOLO.PAGE006.C008.K008.split.playing", "SOLO.PAGE006.C008.K008.low.x", "SOLO.PAGE006.C008.K008.low.y", "SOLO.PAGE006.C008.K008.low.playing", "SOLO.PAGE006.C008.K008.high.x", "SOLO.PAGE006.C008.K008.high.y", "SOLO.PAGE006.C008.K008.high.playing", "SOLO.PAGE006.C005.K005.direction.x", "SOLO.PAGE006.C005.K005.direction.y", "SOLO.PAGE006.C005.K005.direction.playing", "SOLO.PAGE006.C005.K005.curve.x", "SOLO.PAGE006.C005.K005.curve.y", "SOLO.PAGE006.C005.K005.curve.playing", "SOLO.PAGE006.C005.K005.window.x", "SOLO.PAGE006.C005.K005.window.y", "SOLO.PAGE006.C005.K005.window.playing", "SOLO.PAGE006.C005.K005.intensity.x", "SOLO.PAGE006.C005.K005.intensity.y", "SOLO.PAGE006.C005.K005.intensity.playing", "SOLO.PAGE006.C015.K015.detune.x", "SOLO.PAGE006.C015.K015.detune.y", "SOLO.PAGE006.C015.K015.detune.playing", "SOLO.PAGE006.C015.K015.unison.x", "SOLO.PAGE006.C015.K015.unison.y", "SOLO.PAGE006.C015.K015.unison.playing", "SOLO.PAGE006.C015.K015.polyphony.x", "SOLO.PAGE006.C015.K015.polyphony.y", "SOLO.PAGE006.C015.K015.polyphony.playing", "SOLO.PAGE006.C015.K015.trigger.x", "SOLO.PAGE006.C015.K015.trigger.y", "SOLO.PAGE006.C015.K015.trigger.playing", "SOLO.PAGE006.C015.K015.priority.x", "SOLO.PAGE006.C015.K015.priority.y", "SOLO.PAGE006.C015.K015.priority.playing", "SOLO.PAGE006.C019.K020.tilt.x", "SOLO.PAGE006.C019.K020.tilt.y", "SOLO.PAGE006.C019.K020.tilt.playing", "SOLO.PAGE006.C018.K016.a4.x", "SOLO.PAGE006.C018.K016.a4.y", "SOLO.PAGE006.C018.K016.a4.playing", "SOLO.PAGE006.C018.K016.transpose.x", "SOLO.PAGE006.C018.K016.transpose.y", "SOLO.PAGE006.C018.K016.transpose.playing", "SOLO.PAGE006.C018.K016.fine.x", "SOLO.PAGE006.C018.K016.fine.y", "SOLO.PAGE006.C018.K016.fine.playing", "HANDLE.PAGE004.C004.K004.gate.x", "HANDLE.PAGE004.C004.K004.gate.y", "HANDLE.PAGE004.C004.K004.gate.driven", "HANDLE.PAGE004.C004.K004.steps.x", "HANDLE.PAGE004.C004.K004.steps.y", "HANDLE.PAGE004.C004.K004.steps.driven", "HANDLE.PAGE004.C009.K014.tempo.x", "HANDLE.PAGE004.C009.K014.tempo.y", "HANDLE.PAGE004.C009.K014.tempo.driven", "HANDLE.PAGE004.C008.K013.x", "HANDLE.PAGE004.C008.K013.y", "HANDLE.PAGE004.C008.K013.driven", "HANDLE.PAGE004.C005.K007.level.x", "HANDLE.PAGE004.C005.K007.level.y", "HANDLE.PAGE004.C005.K007.level.driven", "HANDLE.PAGE003.C009.K006.pad.x", "HANDLE.PAGE003.C009.K006.pad.y", "HANDLE.PAGE003.C009.K006.pad.driven", "HANDLE.PAGE003.C009.K006.slider.x", "HANDLE.PAGE003.C009.K006.slider.y", "HANDLE.PAGE003.C009.K006.slider.driven", "HANDLE.PAGE003.C010.K008.attack.x", "HANDLE.PAGE003.C010.K008.attack.y", "HANDLE.PAGE003.C010.K008.attack.driven", "HANDLE.PAGE003.C010.K008.decaySustain.x", "HANDLE.PAGE003.C010.K008.decaySustain.y", "HANDLE.PAGE003.C010.K008.decaySustain.driven", "HANDLE.PAGE003.C010.K008.release.x", "HANDLE.PAGE003.C010.K008.release.y", "HANDLE.PAGE003.C010.K008.release.driven", "HANDLE.PAGE003.C010.K008.intensity.x", "HANDLE.PAGE003.C010.K008.intensity.y", "HANDLE.PAGE003.C010.K008.intensity.driven", "HANDLE.PAGE003.C011.K007.attack.x", "HANDLE.PAGE003.C011.K007.attack.y", "HANDLE.PAGE003.C011.K007.attack.driven", "HANDLE.PAGE003.C011.K007.decaySustain.x", "HANDLE.PAGE003.C011.K007.decaySustain.y", "HANDLE.PAGE003.C011.K007.decaySustain.driven", "HANDLE.PAGE003.C011.K007.release.x", "HANDLE.PAGE003.C011.K007.release.y", "HANDLE.PAGE003.C011.K007.release.driven", "HANDLE.PAGE003.C011.K007.intensity.x", "HANDLE.PAGE003.C011.K007.intensity.y", "HANDLE.PAGE003.C011.K007.intensity.driven", "HANDLE.PAGE003.C013.K019.pad.x", "HANDLE.PAGE003.C013.K019.pad.y", "HANDLE.PAGE003.C013.K019.pad.driven", "HANDLE.PAGE003.C012.K018.pad.x", "HANDLE.PAGE003.C012.K018.pad.y", "HANDLE.PAGE003.C012.K018.pad.driven", "HANDLE.PAGE003.C012.K018.strip.x", "HANDLE.PAGE003.C012.K018.strip.y", "HANDLE.PAGE003.C012.K018.strip.driven", "HANDLE.PAGE003.C020.K022.x", "HANDLE.PAGE003.C020.K022.y", "HANDLE.PAGE003.C020.K022.driven", "HANDLE.PAGE003.C017.K014.x", "HANDLE.PAGE003.C017.K014.y", "HANDLE.PAGE003.C017.K014.driven", "HANDLE.PAGE003.C022.K023.x", "HANDLE.PAGE003.C022.K023.y", "HANDLE.PAGE003.C022.K023.driven", "HANDLE.PAGE003.C021.K024.x", "HANDLE.PAGE003.C021.K024.y", "HANDLE.PAGE003.C021.K024.driven", "HANDLE.PAGE003.C005.K021.x", "HANDLE.PAGE003.C005.K021.y", "HANDLE.PAGE003.C005.K021.driven", "HANDLE.PAGE005.C002.K003.mix.x", "HANDLE.PAGE005.C002.K003.mix.y", "HANDLE.PAGE005.C002.K003.mix.driven", "HANDLE.PAGE005.C002.K003.tone.x", "HANDLE.PAGE005.C002.K003.tone.y", "HANDLE.PAGE005.C002.K003.tone.driven", "HANDLE.PAGE005.C002.K003.room.x", "HANDLE.PAGE005.C002.K003.room.y", "HANDLE.PAGE005.C002.K003.room.driven", "HANDLE.PAGE005.C003.K018.mix.x", "HANDLE.PAGE005.C003.K018.mix.y", "HANDLE.PAGE005.C003.K018.mix.driven", "HANDLE.PAGE005.C003.K018.clocks.x", "HANDLE.PAGE005.C003.K018.clocks.y", "HANDLE.PAGE005.C003.K018.clocks.driven", "HANDLE.PAGE005.C004.K002.mix.x", "HANDLE.PAGE005.C004.K002.mix.y", "HANDLE.PAGE005.C004.K002.mix.driven", "HANDLE.PAGE005.C004.K002.window.x", "HANDLE.PAGE005.C004.K002.window.y", "HANDLE.PAGE005.C004.K002.window.driven", "HANDLE.PAGE005.C004.K002.echo.x", "HANDLE.PAGE005.C004.K002.echo.y", "HANDLE.PAGE005.C004.K002.echo.driven", "HANDLE.PAGE005.C005.K017.pad.x", "HANDLE.PAGE005.C005.K017.pad.y", "HANDLE.PAGE005.C005.K017.pad.driven", "HANDLE.PAGE005.C006.K024.attack.x", "HANDLE.PAGE005.C006.K024.attack.y", "HANDLE.PAGE005.C006.K024.attack.driven", "HANDLE.PAGE005.C006.K024.shapeRate.x", "HANDLE.PAGE005.C006.K024.shapeRate.y", "HANDLE.PAGE005.C006.K024.shapeRate.driven", "HANDLE.PAGE005.C006.K024.window.x", "HANDLE.PAGE005.C006.K024.window.y", "HANDLE.PAGE005.C006.K024.window.driven", "HANDLE.PAGE005.C006.K024.intensity.x", "HANDLE.PAGE005.C006.K024.intensity.y", "HANDLE.PAGE005.C006.K024.intensity.driven", "HANDLE.PAGE005.C001.K022.attack.x", "HANDLE.PAGE005.C001.K022.attack.y", "HANDLE.PAGE005.C001.K022.attack.driven", "HANDLE.PAGE005.C001.K022.shapeRate.x", "HANDLE.PAGE005.C001.K022.shapeRate.y", "HANDLE.PAGE005.C001.K022.shapeRate.driven", "HANDLE.PAGE005.C001.K022.window.x", "HANDLE.PAGE005.C001.K022.window.y", "HANDLE.PAGE005.C001.K022.window.driven", "HANDLE.PAGE005.C001.K022.intensity.x", "HANDLE.PAGE005.C001.K022.intensity.y", "HANDLE.PAGE005.C001.K022.intensity.driven", "HANDLE.PAGE005.C010.K012.x", "HANDLE.PAGE005.C010.K012.y", "HANDLE.PAGE005.C010.K012.driven", "HANDLE.PAGE005.C011.K021.level.x", "HANDLE.PAGE005.C011.K021.level.y", "HANDLE.PAGE005.C011.K021.level.driven", "HANDLE.PAGE006.C008.K008.split.x", "HANDLE.PAGE006.C008.K008.split.y", "HANDLE.PAGE006.C008.K008.split.driven", "HANDLE.PAGE006.C008.K008.low.x", "HANDLE.PAGE006.C008.K008.low.y", "HANDLE.PAGE006.C008.K008.low.driven", "HANDLE.PAGE006.C008.K008.high.x", "HANDLE.PAGE006.C008.K008.high.y", "HANDLE.PAGE006.C008.K008.high.driven", "HANDLE.PAGE006.C005.K005.direction.x", "HANDLE.PAGE006.C005.K005.direction.y", "HANDLE.PAGE006.C005.K005.direction.driven", "HANDLE.PAGE006.C005.K005.curve.x", "HANDLE.PAGE006.C005.K005.curve.y", "HANDLE.PAGE006.C005.K005.curve.driven", "HANDLE.PAGE006.C005.K005.window.x", "HANDLE.PAGE006.C005.K005.window.y", "HANDLE.PAGE006.C005.K005.window.driven", "HANDLE.PAGE006.C005.K005.intensity.x", "HANDLE.PAGE006.C005.K005.intensity.y", "HANDLE.PAGE006.C005.K005.intensity.driven", "HANDLE.PAGE006.C015.K015.detune.x", "HANDLE.PAGE006.C015.K015.detune.y", "HANDLE.PAGE006.C015.K015.detune.driven", "HANDLE.PAGE006.C015.K015.unison.x", "HANDLE.PAGE006.C015.K015.unison.y", "HANDLE.PAGE006.C015.K015.unison.driven", "HANDLE.PAGE006.C015.K015.polyphony.x", "HANDLE.PAGE006.C015.K015.polyphony.y", "HANDLE.PAGE006.C015.K015.polyphony.driven", "HANDLE.PAGE006.C015.K015.trigger.x", "HANDLE.PAGE006.C015.K015.trigger.y", "HANDLE.PAGE006.C015.K015.trigger.driven", "HANDLE.PAGE006.C015.K015.priority.x", "HANDLE.PAGE006.C015.K015.priority.y", "HANDLE.PAGE006.C015.K015.priority.driven", "HANDLE.PAGE006.C019.K020.tilt.x", "HANDLE.PAGE006.C019.K020.tilt.y", "HANDLE.PAGE006.C019.K020.tilt.driven", "HANDLE.PAGE006.C018.K016.a4.x", "HANDLE.PAGE006.C018.K016.a4.y", "HANDLE.PAGE006.C018.K016.a4.driven", "HANDLE.PAGE006.C018.K016.transpose.x", "HANDLE.PAGE006.C018.K016.transpose.y", "HANDLE.PAGE006.C018.K016.transpose.driven", "HANDLE.PAGE006.C018.K016.fine.x", "HANDLE.PAGE006.C018.K016.fine.y", "HANDLE.PAGE006.C018.K016.fine.driven", "ENV.DSP006.stage", "ENV.DSP006.progress", "ENV.DSP007.stage", "ENV.DSP007.progress", "LFO.DSP084.phase", "LFO.DSP090.phase", "SEQ.DSP020.step", "SEQ.DSP073.step"};
+constexpr int WATCH_COUNT = 362;
 
 /** The spectra (Synth::spectrum): each the newest output of a filter a filter pad shows, a Waterfall block a waterfall graph shows, a Spectrum strip block a spectrum strip shows or a Scope block an oscilloscope shows, every voice's summed, by address. */
-constexpr int SPECTRUM_COUNT = 9;
-constexpr const char* SPECTRA[] = {"WATERFALL.DSP058", "FILTER.DSP005", "SCOPE.DSP086", "SCOPE.DSP085", "STRIP.DSP100", "STRIP.DSP101", "WATERFALL.DSP070", "STRIP.DSP099", "STRIP.DSP098"};
+constexpr int SPECTRUM_COUNT = 6;
+constexpr const char* SPECTRA[] = {"WATERFALL.DSP058", "FILTER.DSP005", "SCOPE.DSP085", "SCOPE.DSP086", "STRIP.DSP100", "STRIP.DSP101"};
 
 }  // namespace generated
 }  // namespace lemnos
