@@ -8,6 +8,8 @@
  * - kfoTick(dt, settings): a KFO linked to a motion.kfo block plays one loop per `period` whatever the motion's
  *   length, read from `phase` on, forward, reverse, or ping-pong (forward then back, one period each way, turning at the
  *   last point).
+ * - traceAt(u, out): a KTT (motion.ktt) reads the motion once, from its first point (u 0) to its last (u 1), with no
+ *   loop back; KfoHost times the trace and fires it. A KTT's built-in motion is the roller coaster (KTT_COASTER).
  * - rotateMotionPoint turns a point by whole corners of its family; kfoDepthPoint scales it around a rest point.
  *
  * The page records the takes (from the finger) and sends each one here (setTake). Every buffer is allocated in
@@ -34,6 +36,8 @@ constexpr double MOTION_PERIOD_MAX = 20;
 constexpr double MOTION_PERIOD_DEFAULT = 4;
 
 enum class MotionFamily : int { Quad = 0, Triangle = 1 };
+/** Which built-in motion slot 3 holds: a KFO's circle, or a KTT's roller coaster. */
+enum class MotionBuiltin : int { Circle = 0, Coaster = 1 };
 enum class KfoDirection : int { Forward = 0, Reverse = 1, PingPong = 2 };
 
 struct MotionPoint {
@@ -61,6 +65,43 @@ inline KfoSettings kfoSettings(double period, double direction, double depth, do
   return s;
 }
 
+/** A KTT's (motion.ktt) speed: how long one trace takes, in ms. */
+constexpr double KTT_SPEED_MIN_MS = 50;
+constexpr double KTT_SPEED_MAX_MS = 20000;
+constexpr double KTT_SPEED_DEFAULT_MS = 1000;
+/** Retrigger: a trigger during a trace starts it again. CurrentOverride: the trace under way runs out, and triggers wait for it. */
+enum class KttMode : int { Retrigger = 0, CurrentOverride = 1 };
+/** Which way of its trigger fires a KTT: going down (a key pressed), coming up (released), or both. */
+enum class KttEdge : int { Press = 0, Release = 1, Both = 2 };
+
+/** A motion.ktt block's settings, from its params (kttSettings clamps them). Direction and depth are a KFO's. */
+struct KttSettings {
+  double seconds = KTT_SPEED_DEFAULT_MS / 1000;
+  KfoDirection direction = KfoDirection::Forward;
+  double depth = 1;
+  KttMode mode = KttMode::Retrigger;
+  KttEdge edge = KttEdge::Press;
+};
+
+/** The block's param values (speed in ms, direction, depth, mode, edge) clamped to their ranges. */
+inline KttSettings kttSettings(double speedMs, double direction, double depth, double mode, double edge) noexcept {
+  KttSettings s;
+  s.seconds = clamp(std::isfinite(speedMs) ? speedMs : KTT_SPEED_DEFAULT_MS, KTT_SPEED_MIN_MS, KTT_SPEED_MAX_MS) / 1000;
+  s.direction = static_cast<KfoDirection>(static_cast<int>(clamp(roundHalfUp(std::isfinite(direction) ? direction : 0), 0, 2)));
+  s.depth = clamp(std::isfinite(depth) ? depth : 1, 0, 1);
+  s.mode = static_cast<KttMode>(static_cast<int>(clamp(roundHalfUp(std::isfinite(mode) ? mode : 0), 0, 1)));
+  s.edge = static_cast<KttEdge>(static_cast<int>(clamp(roundHalfUp(std::isfinite(edge) ? edge : 0), 0, 2)));
+  return s;
+}
+
+/** Where a KTT's trace `at` (0…1 of its time) reads its motion: forward, backward, or there and back within the one time. */
+inline double kttTraceU(double at, KfoDirection direction) noexcept {
+  at = clamp(at, 0, 1);
+  if (direction == KfoDirection::Reverse) return 1 - at;
+  if (direction == KfoDirection::PingPong) return at < 0.5 ? 2 * at : 2 - 2 * at;
+  return at;
+}
+
 constexpr double TRIANGLE_HEIGHT = 0.86602540378443864676;  // √3 / 2
 
 /** A point of the reference triangle → the triangle's gesture (u, v): p = apex·(1 − v) + (left·(1 − u) + right·u)·v. */
@@ -83,6 +124,38 @@ inline MotionPoint builtinMotionPoint(MotionFamily family, int index, int count)
     return triangleGesturePoint(0.5 + radius * std::sin(angle), cy - radius * std::cos(angle));
   }
   return {0.5 + 0.35 * std::sin(angle), 0.5 - 0.35 * std::cos(angle)};
+}
+
+/**
+ * A KTT's built-in motion (sketch SK056): a roller coaster from the lower left to the right, KTT_COASTER_COUNT points
+ * (x, y pairs) evenly spaced along it in the quad's 0…1 square, y down. library/ui/motion.js KTT_COASTER holds the same
+ * numbers (motion.test.js compares them).
+ */
+constexpr int KTT_COASTER_COUNT = 96;
+constexpr float KTT_COASTER[2 * KTT_COASTER_COUNT] = {
+    0.08, 0.826, 0.083, 0.795, 0.088, 0.764, 0.092, 0.733, 0.099, 0.703, 0.104, 0.672,
+    0.11, 0.641, 0.115, 0.611, 0.121, 0.58, 0.126, 0.549, 0.131, 0.518, 0.138, 0.488,
+    0.148, 0.458, 0.162, 0.43, 0.188, 0.415, 0.218, 0.414, 0.245, 0.43, 0.271, 0.448,
+    0.284, 0.475, 0.294, 0.505, 0.301, 0.536, 0.307, 0.566, 0.314, 0.597, 0.321, 0.627,
+    0.33, 0.657, 0.341, 0.687, 0.354, 0.715, 0.37, 0.742, 0.393, 0.762, 0.423, 0.773,
+    0.454, 0.777, 0.485, 0.778, 0.514, 0.766, 0.536, 0.744, 0.556, 0.72, 0.575, 0.696,
+    0.592, 0.669, 0.606, 0.641, 0.619, 0.613, 0.631, 0.584, 0.644, 0.555, 0.655, 0.526,
+    0.666, 0.497, 0.676, 0.467, 0.686, 0.438, 0.695, 0.408, 0.702, 0.377, 0.709, 0.347,
+    0.715, 0.316, 0.719, 0.285, 0.721, 0.254, 0.719, 0.223, 0.708, 0.193, 0.686, 0.174,
+    0.658, 0.188, 0.63, 0.201, 0.609, 0.224, 0.596, 0.252, 0.585, 0.281, 0.577, 0.311,
+    0.571, 0.342, 0.567, 0.373, 0.564, 0.404, 0.564, 0.436, 0.564, 0.467, 0.567, 0.498,
+    0.57, 0.529, 0.574, 0.56, 0.581, 0.591, 0.591, 0.62, 0.603, 0.649, 0.615, 0.678,
+    0.629, 0.706, 0.645, 0.733, 0.663, 0.758, 0.683, 0.782, 0.707, 0.802, 0.735, 0.816,
+    0.766, 0.821, 0.797, 0.821, 0.829, 0.821, 0.859, 0.815, 0.886, 0.8, 0.899, 0.772,
+    0.906, 0.741, 0.91, 0.71, 0.913, 0.679, 0.915, 0.648, 0.917, 0.617, 0.918, 0.586,
+    0.92, 0.555, 0.92, 0.523, 0.918, 0.492, 0.917, 0.461, 0.916, 0.43, 0.915, 0.398,
+};
+
+/** Point `index` of the roller coaster for `family`: as drawn for a quad; for a triangle, inside the reference triangle's lower part. */
+inline MotionPoint coasterMotionPoint(MotionFamily family, int index) noexcept {
+  const double x = KTT_COASTER[2 * index], y = KTT_COASTER[2 * index + 1];
+  if (family != MotionFamily::Triangle) return {x, y};
+  return triangleGesturePoint(0.28 + (x - 0.08) / 0.84 * 0.44, TRIANGLE_HEIGHT * (0.5 + (y - 0.08) / 0.84 * 0.45));
 }
 
 /** Corner steps that bring a family's motion back to itself. */
@@ -127,14 +200,18 @@ inline MotionPoint motionSampleAt(const float* xy, int count, double t) noexcept
 
 class MotionPlayer {
  public:
-  /** Allocates the slots and lays out the built-in motion for `family` at `builtinPeriod` seconds. Stopped, slot 3. */
-  void prepare(MotionFamily family, double builtinPeriod) {
+  /**
+   * Allocates the slots and lays out the built-in motion for `family`: the circle at `builtinPeriod` seconds, or the
+   * roller coaster (`kind` Coaster: a KTT's, whose length its speed sets). Stopped, slot 3.
+   */
+  void prepare(MotionFamily family, double builtinPeriod, MotionBuiltin kind = MotionBuiltin::Circle) {
     this->family = family;
     for (auto& slot : slots) slot.assign(2 * MOTION_MAX_SAMPLES, 0.0f);
     builtin.assign(2 * MOTION_MAX_SAMPLES, 0.0f);
-    builtinCount = std::min(MOTION_MAX_SAMPLES, builtinMotionCount(builtinPeriod));
+    const bool coaster = kind == MotionBuiltin::Coaster;
+    builtinCount = coaster ? KTT_COASTER_COUNT : std::min(MOTION_MAX_SAMPLES, builtinMotionCount(builtinPeriod));
     for (int i = 0; i < builtinCount; i++) {
-      const MotionPoint p = builtinMotionPoint(family, i, builtinCount);
+      const MotionPoint p = coaster ? coasterMotionPoint(family, i) : builtinMotionPoint(family, i, builtinCount);
       builtin[2 * i] = static_cast<float>(p.x);
       builtin[2 * i + 1] = static_cast<float>(p.y);
     }
@@ -207,6 +284,19 @@ class MotionPlayer {
     const double duration = static_cast<double>(count) / MOTION_SAMPLE_RATE;
     const double length = pingPong ? std::max(0.0, duration - 1.0 / MOTION_SAMPLE_RATE) : duration;
     out = motionSampleAt(xy, count, u * length);
+    return true;
+  }
+
+  /**
+   * A KTT's point `u` of the way through the selected slot's motion (0 its first point, 1 its last), read once with no
+   * loop back to the first; false when the slot is empty. Takes no time: KfoHost moves `u`.
+   */
+  bool traceAt(double u, MotionPoint& out) const noexcept {
+    int count = 0;
+    const float* xy = motion(count);
+    if (!xy) return false;
+    const double length = static_cast<double>(count - 1) / MOTION_SAMPLE_RATE;
+    out = motionSampleAt(xy, count, clamp(u, 0, 1) * length);
     return true;
   }
 

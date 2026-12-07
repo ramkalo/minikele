@@ -35,6 +35,7 @@
 #include "util.scope.hpp"
 #include "util.spectrum-strip.hpp"
 #include "util.tuner.hpp"
+#include "util.voice-scope.hpp"
 #include "util.waterfall.hpp"
 
 namespace dsp {
@@ -44,7 +45,7 @@ template <class... M>
 struct ModuleList {};
 
 using Modules = ModuleList<AmpMixer, AmpPanPair, AmpPanTrio, AmpVca, EnvEnvelope, FilterMorph, FxChorusEnsemble, FxCrossoverSplit, FxDistortion, FxEqBalance, FxLimiter,
-                           FxReverbSpace, FxRoomReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscWavetable, UtilScope, UtilSpectrumStrip, UtilTuner, UtilWaterfall>;
+                           FxReverbSpace, FxRoomReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscWavetable, UtilScope, UtilSpectrumStrip, UtilTuner, UtilVoiceScope, UtilWaterfall>;
 
 }  // namespace adapter
 }  // namespace dsp

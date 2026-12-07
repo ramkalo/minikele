@@ -5877,6 +5877,7 @@ var COMPONENT_TYPES = Object.freeze({
   waterfall_quad: { kind: "waterfall", parts: ["util.waterfall"], shape: "quad", gestureSpace: "none", motionFamily: null },
   waterfall_linear_quad: { kind: "waterfall", parts: ["util.waterfall"], shape: "quad", gestureSpace: "none", motionFamily: null },
   spectrum_strip_quad: { kind: "spectrumStrip", parts: ["util.spectrum-strip"], shape: "quad", gestureSpace: "none", motionFamily: null },
+  voice_scope_quad: { kind: "voiceScope", parts: ["util.voice-scope"], shape: "quad", gestureSpace: "none", motionFamily: null },
   tuner_quad: { kind: "tuner", parts: ["util.tuner"], shape: "quad", gestureSpace: "none", motionFamily: null },
   tuner_tri: { kind: "tuner", parts: ["util.tuner"], shape: "triangle", gestureSpace: "none", motionFamily: null },
   mod_stack: { kind: "modStack", shape: "quad", gestureSpace: "regions", regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: null },
@@ -5895,8 +5896,8 @@ var COMPONENT_TYPES = Object.freeze({
   pitch_shift_pad: { kind: "pitchShiftPad", parts: ["note.pitch-shift"], shape: "triangle", gestureSpace: "triangle", fixedPaths: true, motionFamily: "triangle" },
   glide_shift_pad: { kind: "glideShiftPad", parts: ["note.portamento", "note.pitch-shift"], shape: "quad", gestureSpace: "regions", regions: ["glide", "shift"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   noise_pad: { kind: "noisePad", parts: ["noise.coloured-noise"], shape: "triangle", gestureSpace: "triangle", fixedPaths: true, motionFamily: "triangle" },
-  motion_triangle_pad: { kind: "recorder", parts: ["motion.kfo"], shape: "triangle", gestureSpace: "triangle", motionFamily: null, recorderFamily: "triangle" },
-  motion_quad_pad: { kind: "recorder", parts: ["motion.kfo"], shape: "quad", gestureSpace: "quad", motionFamily: null, recorderFamily: "quad" },
+  motion_triangle_pad: { kind: "recorder", parts: ["motion.kfo", "motion.ktt"], shape: "triangle", gestureSpace: "triangle", motionFamily: null, recorderFamily: "triangle" },
+  motion_quad_pad: { kind: "recorder", parts: ["motion.kfo", "motion.ktt"], shape: "quad", gestureSpace: "quad", motionFamily: null, recorderFamily: "quad" },
   flight_kfo: { kind: "flightKfo", parts: [], shape: "quad", gestureSpace: "quad", motionFamily: null, recorderFamily: "quad" },
   scope_quad: { kind: "scope", parts: ["util.scope"], shape: "quad", gestureSpace: "regions", regions: ["level"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   scope_tri: { kind: "scope", parts: ["util.scope"], shape: "triangle", gestureSpace: "regions", regions: ["level"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
@@ -5994,6 +5995,7 @@ var GESTURE_STATE = Object.freeze({
   scopeTrace: [],
   waterfall: [],
   spectrumStrip: [],
+  voiceScope: [],
   tuner: [],
   modStack: [],
   midiAssign: [],
@@ -7464,66 +7466,17 @@ function distortionPadValue(component, output) {
 function distortionPadValues(component) {
   return Object.fromEntries(DISTORTION_PAD_PATHS.map(([, , region, axis]) => [axis, distortionPadValue(component, { region, axis })]));
 }
-var DISTORTION_STAGES = 3;
-var DISTORTION_STAGE_MAX_DB = 18;
-var DISTORTION_CEILING = 0.7;
-var DISTORTION_RAIL = 0.7;
-var distortionStageGain = (drive) => 10 ** (clamp(num(drive), 0, 1) * DISTORTION_STAGE_MAX_DB / 20);
-function distortionUnit(v) {
-  const v2 = v * v;
-  return v / Math.sqrt(Math.sqrt(1 + v2 * v2));
-}
-var distortionClip = (x) => x >= 0 ? DISTORTION_CEILING * distortionUnit(x / DISTORTION_CEILING) : DISTORTION_RAIL * DISTORTION_CEILING * distortionUnit(x / (DISTORTION_RAIL * DISTORTION_CEILING));
-function distortionCurveAt(x, gain, point) {
-  let y = distortionClip(gain * x + point) - distortionClip(point);
-  for (let stage = 1;stage < DISTORTION_STAGES; stage += 1)
-    y = distortionClip(gain * y);
-  return y;
-}
-var DISTORTION_PAD_DRIFT_SECONDS = 8;
-var DISTORTION_RING_POINTS = 120;
-var DISTORTION_RING_MAX_POINTS = 512;
-var distortionRingPointCount = (wanted = 0) => Math.ceil(clamp(num(wanted), DISTORTION_RING_POINTS, DISTORTION_RING_MAX_POINTS));
-var DISTORTION_RING = Object.freeze({ x: 0.5, y: 0.6, width: 0.4, height: 0.35, input: 0.3, radius: 0.5, swing: 0.42 });
-var HARMONICS = Object.freeze([[2, 0.9, 0.4, 1], [3, 0.7, 2.1, -1], [5, 0.45, 4, 2], [7, 0.3, 1.3, -1]]);
-var DISTORTION_TONE = Object.freeze({ pivot: 4, tilt: 1.5 });
-function toneHarmonics(tone) {
-  const weighted = HARMONICS.map(([k, amplitude, offset, turns]) => [k, amplitude * (k / DISTORTION_TONE.pivot) ** (DISTORTION_TONE.tilt * clamp(num(tone), -1, 1)), offset, turns]);
-  const peak = weighted.reduce((sum, [, amplitude]) => sum + amplitude, 0);
-  return weighted.map(([k, amplitude, offset, turns]) => [k, amplitude / peak, offset, turns]);
-}
-var loopAt = (harmonics, angle, phase) => harmonics.reduce((sum, [k, amplitude, offset, turns]) => sum + amplitude * Math.sin(k * angle + offset + 2 * Math.PI * turns * phase), 0);
-function distortionPadGlyph(component, phase = 0, points = DISTORTION_RING_POINTS) {
-  const { drive, color } = distortionPadValues(component), ring = DISTORTION_RING, count = Math.max(3, Math.round(num(points, DISTORTION_RING_POINTS)));
-  const harmonics = toneHarmonics(2 * color - 1), gain = distortionStageGain(drive);
-  const shaped = (angle) => distortionCurveAt(ring.input * loopAt(harmonics, angle, num(phase)), gain, 0) / DISTORTION_CEILING;
-  if (isDistortionQuad(component))
-    return distortionQuadWave(shaped, count);
+var DISTORTION_WAVE = Object.freeze({ lobes: 6, steps: 24 });
+var DISTORTION_PAD_PICTURE = Object.freeze({ left: 0.1, right: 0.9, top: 0.4, bottom: 0.8 });
+var DISTORTION_QUAD_PICTURE = Object.freeze({ left: quadPadU(0.06), right: 0.94, top: 0.25, bottom: 0.8 });
+var distortionPadPicture = (component = null) => isDistortionQuad(component) ? DISTORTION_QUAD_PICTURE : DISTORTION_PAD_PICTURE;
+function distortionPadGlyph(component) {
+  const { drive, color } = distortionPadValues(component), { lobes, steps } = DISTORTION_WAVE, count = lobes * steps;
   return Array.from({ length: count + 1 }, (_, index) => {
-    const angle = 2 * Math.PI * (index % count) / count;
-    const size = ring.radius + ring.swing * shaped(angle);
-    return distortionRegionToLocal("pad", ring.x + ring.width * size * Math.cos(angle), ring.y + ring.height * size * Math.sin(angle));
+    const lobe = Math.min(Math.floor(index / steps), lobes - 1), within = index / steps - lobe, side = lobe % 2 ? -1 : 1;
+    return { x: index / count, y: 0.5 - side * 0.5 * drive * noiseLobeProfile(2 * within - 1, color) };
   });
 }
-var DISTORTION_WAVE = Object.freeze({ inset: 0.06, middle: 0.5, swing: 0.35 });
-function distortionQuadWave(shaped, count) {
-  const wave = DISTORTION_WAVE;
-  return Array.from({ length: count + 1 }, (_, index) => {
-    const t = index / count, x = wave.inset + (1 - 2 * wave.inset) * t;
-    return distortionRegionToLocal("pad", x, clamp(wave.middle + wave.swing * shaped(2 * Math.PI * t), 0, 1), true);
-  });
-}
-var createDistortionPadClock = () => ({ phase: 0, at: null });
-function advanceDistortionPadClock(clock, now) {
-  const time = num(now);
-  if (clock.at !== null) {
-    const phase = clock.phase + Math.max(0, time - clock.at) / 1000 / DISTORTION_PAD_DRIFT_SECONDS;
-    clock.phase = phase - Math.floor(phase);
-  }
-  clock.at = time;
-  return clock;
-}
-var DISTORTION_PAD_CLOCKS = new Map;
 function distortionPadWords(component = null) {
   if (isDistortionQuad(component))
     return [{ text: "Color", x: quadPadU(0.5), y: DISTORTION_QUAD_TOP, anchor: "middle" }];
@@ -9338,7 +9291,7 @@ function setGradientFollow(project3, on) {
   project3.design.gradientFollow = on === true;
   return before !== project3.design.gradientFollow;
 }
-var sheetGradientFollowTarget = (doc, project3) => gradientFollowOn(project3) ? sheetGradientTarget(doc) : null;
+var sheetGradientFollowTarget = (doc, project3) => sheetGradientFollows(project3) && gradientFollowOn(project3) ? sheetGradientTarget(doc) : null;
 function sheetGradientTarget(doc) {
   if (!doc?.querySelectorAll)
     return null;
@@ -11056,6 +11009,7 @@ var MOTION_PERIOD = Object.freeze({ min: 0.5, max: 20, default: 4 });
 var MOTION_ARM_TIMEOUT = 15;
 var TARGET_FAMILIES = Object.freeze(Object.fromEntries(Object.entries(COMPONENT_TYPES).filter(([, type]) => type.motionFamily).map(([id, type]) => [id, type.motionFamily])));
 var isMotionRecorder = (component) => Object.hasOwn(MOTION_RECORDER_IDS, component?.controlId || "");
+var isKtt = (component) => isMotionRecorder(component) && component?.controlId !== FLIGHT_KFO_ID && component?.motion?.triggered === true;
 var FLIGHT_KFO_ID = "flight_kfo";
 var isFlightKfo = (component) => component?.controlId === FLIGHT_KFO_ID;
 var recorderFamily = (component) => MOTION_RECORDER_IDS[component?.controlId] || null;
@@ -11102,14 +11056,22 @@ var regionLocal = (handle, point) => {
   const table = regionTable2(handle.component), model = table.model(handle.component), strip = table.strip(model, handle.part);
   return table.toLocal(model, handle.part, clamp(num(point?.x, 0.5), 0, 1), strip ? 0.5 : clamp(num(point?.y, 0.5), 0, 1));
 };
+var KTT_TRIGGER_KEYS = "keys";
+var KTT_TRIGGER_NONE = "none";
 function normalizeMotion(motion = {}) {
   const targets = Array.isArray(motion.targets) ? motion.targets.filter((id) => typeof id === "string" && id) : [];
+  const trigger = typeof motion.trigger === "string" && motion.trigger && motion.trigger !== KTT_TRIGGER_KEYS ? motion.trigger : null;
   return {
     targets: [...new Set(targets)],
     period: clamp(num(motion.period, MOTION_PERIOD.default), MOTION_PERIOD.min, MOTION_PERIOD.max),
-    ...typeof motion.blockId === "string" && motion.blockId ? { blockId: motion.blockId } : {}
+    ...typeof motion.blockId === "string" && motion.blockId ? { blockId: motion.blockId } : {},
+    ...typeof motion.kttBlockId === "string" && motion.kttBlockId ? { kttBlockId: motion.kttBlockId } : {},
+    ...motion.triggered === true ? { triggered: true } : {},
+    ...trigger ? { trigger } : {}
   };
 }
+var kttTrigger = (component) => normalizeMotion(component?.motion).trigger || KTT_TRIGGER_KEYS;
+var motionBlockId = (component) => (isKtt(component) ? component.motion.kttBlockId : component?.motion?.blockId) || null;
 function recorderLayout(family) {
   const controls = { play: [0, 0.5], connect: [0.5, 1] };
   return { family, surface: 0.76, split: 0.78, strip: [0.81, 0.98], controls };
@@ -11148,14 +11110,218 @@ function builtinMotion(family, period = MOTION_PERIOD.default) {
     return { x: 0.5 + 0.35 * Math.sin(angle), y: 0.5 - 0.35 * Math.cos(angle) };
   }));
 }
+var KTT_COASTER = Object.freeze([
+  0.08,
+  0.826,
+  0.083,
+  0.795,
+  0.088,
+  0.764,
+  0.092,
+  0.733,
+  0.099,
+  0.703,
+  0.104,
+  0.672,
+  0.11,
+  0.641,
+  0.115,
+  0.611,
+  0.121,
+  0.58,
+  0.126,
+  0.549,
+  0.131,
+  0.518,
+  0.138,
+  0.488,
+  0.148,
+  0.458,
+  0.162,
+  0.43,
+  0.188,
+  0.415,
+  0.218,
+  0.414,
+  0.245,
+  0.43,
+  0.271,
+  0.448,
+  0.284,
+  0.475,
+  0.294,
+  0.505,
+  0.301,
+  0.536,
+  0.307,
+  0.566,
+  0.314,
+  0.597,
+  0.321,
+  0.627,
+  0.33,
+  0.657,
+  0.341,
+  0.687,
+  0.354,
+  0.715,
+  0.37,
+  0.742,
+  0.393,
+  0.762,
+  0.423,
+  0.773,
+  0.454,
+  0.777,
+  0.485,
+  0.778,
+  0.514,
+  0.766,
+  0.536,
+  0.744,
+  0.556,
+  0.72,
+  0.575,
+  0.696,
+  0.592,
+  0.669,
+  0.606,
+  0.641,
+  0.619,
+  0.613,
+  0.631,
+  0.584,
+  0.644,
+  0.555,
+  0.655,
+  0.526,
+  0.666,
+  0.497,
+  0.676,
+  0.467,
+  0.686,
+  0.438,
+  0.695,
+  0.408,
+  0.702,
+  0.377,
+  0.709,
+  0.347,
+  0.715,
+  0.316,
+  0.719,
+  0.285,
+  0.721,
+  0.254,
+  0.719,
+  0.223,
+  0.708,
+  0.193,
+  0.686,
+  0.174,
+  0.658,
+  0.188,
+  0.63,
+  0.201,
+  0.609,
+  0.224,
+  0.596,
+  0.252,
+  0.585,
+  0.281,
+  0.577,
+  0.311,
+  0.571,
+  0.342,
+  0.567,
+  0.373,
+  0.564,
+  0.404,
+  0.564,
+  0.436,
+  0.564,
+  0.467,
+  0.567,
+  0.498,
+  0.57,
+  0.529,
+  0.574,
+  0.56,
+  0.581,
+  0.591,
+  0.591,
+  0.62,
+  0.603,
+  0.649,
+  0.615,
+  0.678,
+  0.629,
+  0.706,
+  0.645,
+  0.733,
+  0.663,
+  0.758,
+  0.683,
+  0.782,
+  0.707,
+  0.802,
+  0.735,
+  0.816,
+  0.766,
+  0.821,
+  0.797,
+  0.821,
+  0.829,
+  0.821,
+  0.859,
+  0.815,
+  0.886,
+  0.8,
+  0.899,
+  0.772,
+  0.906,
+  0.741,
+  0.91,
+  0.71,
+  0.913,
+  0.679,
+  0.915,
+  0.648,
+  0.917,
+  0.617,
+  0.918,
+  0.586,
+  0.92,
+  0.555,
+  0.92,
+  0.523,
+  0.918,
+  0.492,
+  0.917,
+  0.461,
+  0.916,
+  0.43,
+  0.915,
+  0.398
+]);
+function coasterMotion(family) {
+  return motion(Array.from({ length: KTT_COASTER.length / 2 }, (_, index) => {
+    const x = KTT_COASTER[2 * index], y = KTT_COASTER[2 * index + 1];
+    return family === "triangle" ? triangleGesturePoint(0.28 + (x - 0.08) / 0.84 * 0.44, TRIANGLE_HEIGHT * (0.5 + (y - 0.08) / 0.84 * 0.45)) : { x, y };
+  }));
+}
 function createRecorderState() {
   return { slots: [null, null, null], slot: BUILTIN_SLOT, playing: false, armed: false, armedAt: 0, recording: false, t: 0, hold: null, capture: [], captureStart: 0 };
 }
+var recorderStateFor = (component) => isKtt(component) ? Object.assign(createRecorderState(), { triggered: true, playing: true }) : createRecorderState();
 function selectedMotion(state, component) {
   const recorded = state.slots[state.slot - 1];
   if (recorded)
     return recorded;
-  return state.slot === BUILTIN_SLOT ? builtinMotion(motionFamily(component), normalizeMotion(asHandle(component).component?.motion).period) : null;
+  if (state.slot !== BUILTIN_SLOT)
+    return null;
+  const owner = asHandle(component).component;
+  return isKtt(owner) ? coasterMotion(motionFamily(component)) : builtinMotion(motionFamily(component), normalizeMotion(owner?.motion).period);
 }
 var slotFilled = (state, slot) => slot === BUILTIN_SLOT || Boolean(state.slots[slot - 1]);
 function pressRecord(state, now) {
@@ -11236,7 +11402,8 @@ function endTake(state, { isAtStart = null } = {}) {
   return state;
 }
 function pauseForTouch(state) {
-  state.playing = false;
+  if (!state.triggered)
+    state.playing = false;
   return state;
 }
 function applyMotionSample(subject, point) {
@@ -11533,7 +11700,7 @@ function motionSnapshot(stores, components = []) {
     takes[key] = runtime.slots;
   return normalizeMotionPatch({ recorders, targets, solo: { components: soloStore?.components || {}, takes } });
 }
-function restoreMotion(stores, saved) {
+function restoreMotion(stores, saved, components = []) {
   const { kfoTargets, soloStore, motionRuntime } = stores, state = normalizeMotionPatch(saved);
   const copySlots = (slots) => slots.map((take) => take ? motion(take.points.map((point) => ({ ...point }))) : null);
   for (const key of Object.keys(kfoTargets.lists))
@@ -11548,7 +11715,7 @@ function restoreMotion(stores, saved) {
   for (const [id, items] of Object.entries(state.targets))
     kfoTargets.lists[id] = items.map((item) => Object.assign(kfoEntry(item.componentId), { enabled: item.enabled, rotation: item.rotation }));
   for (const [id, recorder] of Object.entries(state.recorders))
-    motionRuntime.set(id, Object.assign(createRecorderState(), { slot: recorder.slot, slots: copySlots(recorder.slots) }));
+    motionRuntime.set(id, Object.assign(recorderStateFor((components || []).find((component) => component?.id === id)), { slot: recorder.slot, slots: copySlots(recorder.slots) }));
   for (const [id, solo] of Object.entries(state.solo.components))
     soloStore.components[id] = { slot: solo.slot, armed: false, armedAt: 0, rotations: [...solo.rotations] };
   for (const [key, slots] of Object.entries(state.solo.takes)) {
@@ -11588,6 +11755,15 @@ function normalizeValues(values) {
   const entries = Object.entries(isRecord2(values) ? values : {}).map(([id, set]) => [id, Object.fromEntries(Object.entries(isRecord2(set) ? set : {}).filter(([paramId, value]) => paramId && Number.isFinite(value)))]).filter(([id, set]) => id && Object.keys(set).length);
   return Object.fromEntries(entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 }
+var hasKfoToggle = (component) => isMotionRecorder(component) && component?.controlId !== FLIGHT_KFO_ID;
+function normalizeKfoKinds(kinds) {
+  const entries = Object.entries(isRecord2(kinds) ? kinds : {}).filter(([id, kind]) => id && isRecord2(kind)).map(([id, kind]) => [id, { ktt: kind.ktt === true, trigger: typeof kind.trigger === "string" && kind.trigger ? kind.trigger : KTT_TRIGGER_KEYS }]);
+  return Object.fromEntries(entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+var kfoOf = (kinds) => {
+  const set = normalizeKfoKinds(kinds);
+  return Object.keys(set).length ? { kfo: set } : {};
+};
 function normalizePatch(patch) {
   return {
     gestures: normalizeGestures(patch?.gestures),
@@ -11595,7 +11771,8 @@ function normalizePatch(patch) {
     palette: isRecord2(patch?.palette) ? copy2(patch.palette) : null,
     midi: normalizeMidi(patch?.midi),
     motion: normalizeMotionPatch(patch?.motion),
-    ...valuesOf(patch?.values)
+    ...valuesOf(patch?.values),
+    ...kfoOf(patch?.kfo)
   };
 }
 var valuesOf = (values) => {
@@ -11614,7 +11791,8 @@ function currentPatch(project3) {
     return normalizePatch(null);
   const gestures = Object.fromEntries(projectComponents(project3).filter((component) => component?.id).map((component) => [component.id, savedGesture(component)]));
   const values = Object.fromEntries((Array.isArray(project3.blocks) ? project3.blocks : []).filter((instance) => instance?.id && isRecord2(instance.values)).map((instance) => [instance.id, instance.values]));
-  return normalizePatch({ gestures, modRoutes: project3.modRoutes, palette: savedPaletteState(project3), midi: project3.midi, motion: PATCH_MOTION_SOURCE.snapshot(), values });
+  const kfo = Object.fromEntries(projectComponents(project3).filter((component) => component?.id && hasKfoToggle(component)).map((component) => [component.id, { ktt: isKtt(component), trigger: kttTrigger(component) }]));
+  return normalizePatch({ gestures, modRoutes: project3.modRoutes, palette: savedPaletteState(project3), midi: project3.midi, motion: PATCH_MOTION_SOURCE.snapshot(), values, kfo });
 }
 function applyPatch(project3, patch) {
   if (!project3)
@@ -11628,6 +11806,11 @@ function applyPatch(project3, patch) {
   if (saved.palette)
     restorePaletteState(project3, saved.palette);
   project3.midi = saved.midi;
+  for (const component of projectComponents(project3)) {
+    const kind = component?.id && hasKfoToggle(component) && saved.kfo && Object.hasOwn(saved.kfo, component.id) ? saved.kfo[component.id] : null;
+    if (kind)
+      component.motion = normalizeMotion({ ...component.motion, triggered: kind.ktt, trigger: kind.trigger });
+  }
   PATCH_MOTION_SOURCE.restore(saved.motion);
   for (const instance of Array.isArray(project3.blocks) ? project3.blocks : [])
     if (instance?.id && saved.values && Object.hasOwn(saved.values, instance.id))
@@ -12224,6 +12407,56 @@ function spectrumStripBands(component, geometry, steps = 1) {
   return Array.from({ length: SPECTRUM_STRIP_BANDS }, (_, band2) => [...lines[band2 + 1], ...[...lines[band2]].reverse()]);
 }
 
+// library/ui/voice-scope.js
+var VOICE_SCOPE_PART = "util.voice-scope";
+var VOICE_SCOPE_SLOTS = 16;
+var VOICE_SCOPE_GRIDS = Object.freeze([[4, 4], [8, 2], [2, 8], [16, 1], [1, 16]]);
+var POINTS = SCOPE_POINTS / 2;
+var INSET22 = 1 - SCOPE_END;
+var normalizeVoiceScope = (scope) => ({ instanceId: typeof scope?.instanceId === "string" ? scope.instanceId : "" });
+var voiceScopeBlockId = (component) => component?.voiceScope?.instanceId || "";
+function voiceScopeGrid(aspect) {
+  const wide = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  let best = VOICE_SCOPE_GRIDS[0], off = Infinity;
+  for (const grid2 of VOICE_SCOPE_GRIDS) {
+    const away = Math.abs(Math.log(wide * grid2[1] / grid2[0]));
+    if (away < off - 0.000000001) {
+      best = grid2;
+      off = away;
+    }
+  }
+  return best;
+}
+function voiceScopeAspect(component, geometry) {
+  const map = (u, v) => componentMapPoint(component, geometry, u, v);
+  const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  const across3 = length(map(0, 0.5), map(1, 0.5)), down2 = length(map(0.5, 0), map(0.5, 1));
+  return down2 > 0 ? across3 / down2 : 1;
+}
+function voiceScopeDivisions(component, geometry) {
+  const [columns, rows] = voiceScopeGrid(voiceScopeAspect(component, geometry));
+  return Array.from({ length: VOICE_SCOPE_SLOTS }, (_, slot) => ({
+    slot,
+    x: slot % columns / columns,
+    y: Math.floor(slot / columns) / rows,
+    width: 1 / columns,
+    height: 1 / rows
+  }));
+}
+function voiceScopeLines(component, geometry) {
+  const [columns, rows] = voiceScopeGrid(voiceScopeAspect(component, geometry));
+  return [
+    ...Array.from({ length: columns - 1 }, (_, index) => [{ x: (index + 1) / columns, y: 0 }, { x: (index + 1) / columns, y: 1 }]),
+    ...Array.from({ length: rows - 1 }, (_, index) => [{ x: 0, y: (index + 1) / rows }, { x: 1, y: (index + 1) / rows }])
+  ];
+}
+function voiceScopeTracePoints(component, geometry, division, signal) {
+  const samples = scopeSamples(signal);
+  if (!samples?.length)
+    return [];
+  return scopeTrace(samples, POINTS).map((point) => componentMapPoint(component, geometry, division.x + (INSET22 + point.x * (1 - 2 * INSET22)) * division.width, division.y + (INSET22 + point.y * (1 - 2 * INSET22)) * division.height));
+}
+
 // library/ui/pax-display.js
 var PAX_CONTROL_IDS = ["pax_display", "pax_display_tri"];
 var PAX_OSCILLATORS = [{ id: "p", name: "Prime", column: 0.5 }, { id: "a1", name: "Aux 1", column: 1 / 6 }, { id: "a2", name: "Aux 2", column: 5 / 6 }];
@@ -12449,6 +12682,7 @@ var INDICATOR_DOTS = Object.freeze({
   scopeTrace: () => [],
   waterfall: () => [],
   spectrumStrip: () => [],
+  voiceScope: () => [],
   tuner: () => [],
   navSettings: regionDots,
   backgroundAnimation: regionDots,
@@ -13656,13 +13890,13 @@ function padDrawing({ component, options, cell, corners, geometry, map, gestureP
   const point = map(gesturePoint.x, gesturePoint.y);
   return { marks, live: indicatorMark(component, point, dot2, "component-live lm-role-indicator") };
 }
-function noisePictureBox(map) {
-  const box = NOISE_PAD_PICTURE, u = (box.left + box.right) / 2, v = (box.top + box.bottom) / 2;
+function uprightPictureBox(map, box) {
+  const u = (box.left + box.right) / 2, v = (box.top + box.bottom) / 2;
   const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
   return { centre: map(u, v), width: length(map(box.left, v), map(box.right, v)), height: length(map(u, box.top), map(u, box.bottom)) };
 }
 function noisePadDrawing({ component, options, cell, corners, geometry, map, polygon, gesturePoint, dot: dot2 }) {
-  const { centre: centre4, width, height } = noisePictureBox(map), place = (point) => ({ x: centre4.x + (point.x - 0.5) * width, y: centre4.y + (point.y - 0.5) * height });
+  const { centre: centre4, width, height } = uprightPictureBox(map, NOISE_PAD_PICTURE), place = (point) => ({ x: centre4.x + (point.x - 0.5) * width, y: centre4.y + (point.y - 0.5) * height });
   const marks = tierMarks()("glyph1", noisePadGeometry(component).strokes.map((item) => `<polygon class="display-stroke lm-role-glyph1 noise-pad-curve display-piece-${esc(item.piece)}" points="${polygon(item.points.map(place))}"></polygon>`).join(""));
   const flat = (word, name, tier = "value") => posedWordMark({ point: map(word.x, word.y), angle: 0 }, `${wordAttributes(`lm-role-${tier}`, "component")} data-noise-word="${name}"`, ` text-anchor="${word.anchor}" dominant-baseline="central"`, esc(word.text));
   marks("label", noisePadCornerWords(component).map((word) => flat(word, word.corner, "label")).join(""));
@@ -13701,15 +13935,16 @@ function glideShiftPadDrawing({ component, geometry, map, polygon, steps, option
   }).join("");
   return { marks, live };
 }
-function distortionPadDrawing({ component, map, polygon, steps, options, dot: dot2 }) {
+function distortionPadDrawing({ component, map, polygon, steps, dot: dot2 }) {
   const pad2 = normalizeDistortionPad(component.distortionPad), mix = distortionPadMix(component), quad = isDistortionQuad(component);
   const marks = tierMarks()("divider", `<polyline class="lm-role-divider" points="${polygon(sampledRun(distortionPadDivider(component), map, steps))}"></polyline>`);
   marks("label", padWordMarks(distortionPadWords(component), map, steps, "component"));
   marks("value", padWordMarks([mix.readout], map, steps, "component", "value", ` data-distortion-readout="mix"`));
   if (quad)
     marks("value", ["color", "drive"].map((name) => padWordMarks([mix[name]], map, steps, "component", "value", ` data-distortion-readout="${name}"`)).join(""));
-  const clock = (options.distortionPadClocks || DISTORTION_PAD_CLOCKS).get(component.id) || createDistortionPadClock();
-  marks("glyph3", `<g data-distortion-glyph="${esc(component.id)}"><polyline class="lm-role-glyph3" data-distortion-ring="" points="${distortionRingPoints(component, clock, map)}"></polyline></g>`);
+  const { centre: centre4, width, height } = uprightPictureBox(map, distortionPadPicture(component));
+  const wave2 = distortionPadGlyph(component).map((point) => `${(centre4.x + (point.x - 0.5) * width).toFixed(2)},${(centre4.y + (point.y - 0.5) * height).toFixed(2)}`).join(" ");
+  marks("glyph3", `<polyline class="lm-role-glyph3" data-distortion-wave="" points="${wave2}"></polyline>`);
   const live = DISTORTION_PAD_REGIONS.map((name) => {
     const local = distortionPadIndicator(pad2, name, quad);
     return indicatorMark(component, map(local.x, local.y), dot2, "component-live lm-role-indicator", ` data-region="${name}"`);
@@ -13841,15 +14076,6 @@ function placePabfoWave(group, component, clock, at2) {
   if (line)
     line.setAttribute("points", pabfoWavePoints(component, clock, at2));
 }
-var distortionRingPoints = (component, clock, at2) => {
-  const { width, height } = drawnExtent(at2), wanted = Math.PI * (width + height) / 2 / CURVE_POINT_SPACING;
-  return pointsAttribute(distortionPadGlyph(component, clock?.phase, distortionRingPointCount(wanted)), at2);
-};
-function placeDistortionGlyph(group, component, clock, at2) {
-  const ring = group.querySelector("[data-distortion-ring]");
-  if (ring)
-    ring.setAttribute("points", distortionRingPoints(component, clock, at2));
-}
 function legacyDrawing({ component, options, map, polygon, ring, kind, dot: dot2 }) {
   if (kind === "tri")
     return { live: `<polygon class="component-live lm-role-indicator" points="${ring([[0.5, 0.08], [0.9, 0.88], [0.1, 0.88]])}"></polygon>` };
@@ -13867,6 +14093,12 @@ function legacyDrawing({ component, options, map, polygon, ring, kind, dot: dot2
 var scopeTraceMark = (component, geometry, options, polygon) => `<polyline class="display-stroke lm-role-glyph3 scope-trace" data-scope-trace="${esc(component.id)}" points="${polygon(scopeTracePoints(component, geometry, options.scopeSignals?.get?.(component.id)))}"></polyline>`;
 var waterfallMark = (component, geometry) => levelCanvasMarkup("data-waterfall", component.id, waterfallCells(component, geometry).flat());
 var spectrumStripMark = (component, geometry, steps) => levelCanvasMarkup("data-spectrum-strip", component.id, spectrumStripBands(component, geometry, steps));
+function voiceScopeDrawing({ component, geometry, options, polygon, map, steps }) {
+  const signals = options.voiceScopeSignals?.get?.(component.id);
+  const lines = voiceScopeLines(component, geometry).map((ends) => `<polyline class="lm-role-divider voice-scope-divider" points="${polygon(sampledRun(ends, map, steps))}"></polyline>`).join("");
+  const traces = voiceScopeDivisions(component, geometry).map((division) => `<polyline class="display-stroke lm-role-glyph3 voice-scope-trace" data-voice-scope="${esc(component.id)}" data-voice-slot="${division.slot}" points="${polygon(voiceScopeTracePoints(component, geometry, division, signals?.[division.slot]))}"></polyline>`).join("");
+  return { marks: tierMarks()("divider", lines)("glyph3", traces) };
+}
 var COMPONENT_DRAWINGS = Object.freeze({
   scope: ({ component, geometry, options, polygon, map, steps, dot: dot2 }) => {
     const marks = tierMarks();
@@ -13935,6 +14167,7 @@ var COMPONENT_DRAWINGS = Object.freeze({
     return { marks: tierMarks()("glyph3", waterfallMark(component, geometry))("guide", ticks)("label", words) };
   },
   spectrumStrip: ({ component, geometry, steps }) => ({ marks: tierMarks()("glyph3", spectrumStripMark(component, geometry, steps)) }),
+  voiceScope: voiceScopeDrawing,
   tuner: ({ component, map, options }) => {
     const words = options?.tunerReadouts?.get?.(component.id) || tunerReadouts(null), lines = tunerLines(component);
     return { marks: tierMarks()("value", lines.map((line) => flatText(map, { ...line, text: words[line.id] }, "middle", "lm-role-value", "component", ` data-tuner="${esc(component.id)}" data-tuner-readout="${line.id}"`)).join("")) };
@@ -15752,6 +15985,142 @@ function biasedParameters(project3, library, cells = projectCells2(project3)) {
   return values;
 }
 
+// src/shared/engine-support.js
+var ALLOCATION_PART_ID = "voice.allocation";
+var KFO_PART_ID = "motion.kfo";
+var KTT_PART_ID = "motion.ktt";
+var PORTAMENTO_PART_ID = "note.portamento";
+var PITCH_SHIFT_PART_ID = "note.pitch-shift";
+var UNISON_PART_ID = "voice.unison";
+var TUNING_PART_ID = "voice.tuning";
+var MPE_PART_ID = "note.mpe";
+var TEMPO_PART_ID = "clock.tempo";
+var MIDI_INPUT_PART_ID = "note.midi-input";
+var MOD_WHEEL_PART_ID = "mod.wheel";
+var ONE_PER_SYNTH = Object.freeze([MIDI_INPUT_PART_ID, MPE_PART_ID, ALLOCATION_PART_ID, TUNING_PART_ID, UNISON_PART_ID, PORTAMENTO_PART_ID, PITCH_SHIFT_PART_ID, TEMPO_PART_ID]);
+var signalPorts = (part) => list(part?.ports).filter((port) => port.id !== PARAMS_PORT && port.kind !== "event");
+var isEngineModule = (part) => ["audio", "modulation"].includes(part?.engine) && String(part?.entry || "").endsWith(".hpp") && signalPorts(part).some((port) => port.rate === "sample");
+var ARROW_ENGINE_SUPPORT = Object.freeze({
+  audio: Object.freeze({ built: "yes", why: "Wires audio, summed per channel into one input. From Voice into Global it is where the voices are summed; an arrow against the stages (Global into Voice or Shared, Voice into Shared) is left out, with an engine.stage.backward error." }),
+  modulation: Object.freeze({ built: "partly", why: "Wires a control output into a port, or a route into a parameter. Into a parameter, an LFO or ENV counts only if it is an aux source (Mod mode tab). It runs forward through the stages: Shared into anything, Voice into Voice or Global (the newest sounding note's value), Global into Global; an arrow against them is left out, with an engine.stage.backward error." }),
+  note: Object.freeze({ built: "no", why: "Not needed; the engine ignores Note arrows. Every voice block gets every keyboard, MIDI and sequencer note, whatever Note arrows are drawn." }),
+  trigger: Object.freeze({ built: "no", why: "Not built; the engine ignores Trigger arrows." }),
+  bias: Object.freeze({ built: "no", why: "Not built into the engine: a Bias arrow into or out of a block is left out, with an engine.bias warning." })
+});
+function blockStages(project3, library) {
+  const scratch = structuredClone({ blocks: list(project3?.blocks), architecture: project3?.architecture || {} });
+  const architecture = normalizeArchitecture(scratch), stages = new Map;
+  for (const node of architecture.nodes) {
+    if (node.type !== "block")
+      continue;
+    const part = findPart(library, findInstance(scratch, node.instanceId)?.partId);
+    if (part && isEngineModule(part))
+      stages.set(node.instanceId, stageOf(node, scratch, library));
+  }
+  return stages;
+}
+function routeCanPlay(stages, sourceId, key) {
+  const from = stages.get(sourceId), to = stages.get(String(key).split("|")[0]);
+  return !from || !to || STAGE_IDS.indexOf(from) <= STAGE_IDS.indexOf(to);
+}
+
+// src/shared/kfo-tables.js
+var KFO_PREFIX = "KFO";
+var SOLO_PREFIX = "SOLO";
+var HANDLE_PREFIX = "HANDLE";
+var FLIGHT_PART = "seq.gap-flight";
+var PROJECTIONS = Object.freeze({ corner: 1, centroid: 2, parallel: 3, ratio: 4, "centred-ratio": 5 });
+var CURVES = Object.freeze({ linear: 0, log: 1, exponential: 2, cube: 3, softlog: 4 });
+var SHAPES = Object.freeze({ center: 1, ends: 2 });
+var affine = (c0, cx, cy) => ({ kind: 0, c: [c0, cx, cy] });
+var X = affine(0, 1, 0);
+var Y = affine(0, 0, 1);
+var ONE_MINUS_X = affine(1, -1, 0);
+var ONE_MINUS_Y = affine(1, 0, -1);
+var handleAddress2 = (page, cell, component, part = null) => `${page.address}.${cell.address}.${component.address}${part === null || part === undefined ? "" : `.${part}`}`;
+var REGION_READINGS = Object.freeze({
+  adsrPad: { attack: ["attack", X], attackCurve: ["attack", ONE_MINUS_Y], decay: ["decaySustain", X], sustain: ["decaySustain", ONE_MINUS_Y], release: ["release", ONE_MINUS_X], releaseCurve: ["release", ONE_MINUS_Y], intensity: ["intensity", X] },
+  filterPads: { cutoff: ["pad", X], resonance: ["pad", ONE_MINUS_Y], shape: ["slider", X] },
+  delayQuadPad: { mix: ["mix", X], time: ["echo", X], feedback: ["echo", ONE_MINUS_Y], center: ["window", X], width: ["window", (component) => {
+    const { narrowest } = normalizeDelayQuadPad(component.delayQuadPad);
+    return affine(narrowest, 0, 1 - narrowest);
+  }] },
+  roomReverbPad: { mix: ["mix", X], crossover: ["tone", X], color: ["tone", ONE_MINUS_Y], length: ["room", X], size: ["room", ONE_MINUS_Y] },
+  warpChorusPad: { mix: ["mix", ONE_MINUS_Y], spread: ["mix", X], wander: ["clocks", ONE_MINUS_Y], depth: ["clocks", X] },
+  rotaryPad: { mix: ["mix", X], highRate: ["high", X], highWidth: ["high", ONE_MINUS_Y], lowRate: ["low", X], lowWidth: ["low", ONE_MINUS_Y], crossover: ["crossover", X] },
+  lfoPad: { attack: ["attack", X], shape: ["shapeRate", X], rate: ["shapeRate", Y], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
+  distortionPad: {
+    drive: ["pad", (component) => isDistortionQuad(component) ? Y : measure(distortionPadTriangle(), 0, distortionPadSegments().drive)],
+    color: ["pad", (component) => isDistortionQuad(component) ? X : measure(distortionPadTriangle(), 0, distortionPadSegments().color)],
+    mix: ["strip", X]
+  },
+  glideShiftPad: {
+    time: ["glide", Y],
+    timeMode: ["glide", { kind: 1, c: [0, 1, 0] }],
+    semitones: ["shift", Y],
+    direction: ["shift", { kind: 1, c: [0, 1, 0] }]
+  },
+  chorusPad: { mix: ["mix", ONE_MINUS_Y], width: ["mix", X], speed: ["lfo", ONE_MINUS_Y], depth: ["lfo", X] },
+  pabfoPad: { ratio: ["pad", affine(7 / 6, 0, -4 / 3)], window: ["pad", X] },
+  paxPan: {
+    panA1: ["pad", affine(-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2)],
+    panP: ["pad", { kind: 4, c: [-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2, PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2] }],
+    panA2: ["pad", affine(PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2)]
+  },
+  panPad: { panA: ["pad", affine(-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2)], panB: ["pad", affine(PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2)] },
+  duckPad: { attack: ["attack", X], attackBend: ["attack", ONE_MINUS_Y], hold: ["hold", X], depth: ["hold", Y], release: ["release", X], releaseBend: ["release", ONE_MINUS_Y], channel: ["channel", X], note: ["note", X] },
+  keyTracking: { direction: ["direction", { kind: 1, c: [1, 0, -1] }], curve: ["curve", affine(KEY_TRACKING_CURVE_READING.c0, KEY_TRACKING_CURVE_READING.cx, KEY_TRACKING_CURVE_READING.cy)], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
+  randomPad: { speed: ["slewSpeed", ONE_MINUS_Y], slew: ["slewSpeed", X], placement: ["window", X], width: ["window", ONE_MINUS_Y] },
+  ...Object.fromEntries(Object.values(COMPONENT_CONTROLS).map((layout) => [layout.kind, Object.fromEntries(layout.handleReadings.map(([axis, region, up, step]) => [axis, [region, step ? { kind: 1, c: [0, 1, 0] } : up ? ONE_MINUS_Y : X]]))]))
+});
+var cornerList = (corners) => {
+  const c = Array(9).fill(0);
+  corners.slice(0, 4).forEach((point, i) => {
+    c[2 * i] = num(point.x);
+    c[2 * i + 1] = num(point.y);
+  });
+  c[8] = Math.min(4, corners.length);
+  return c;
+};
+var measure = (corners, projection, segment = null, index = 0) => ({ kind: 2, c: [...cornerList(corners), projection, ...segment ? [segment[0].x, segment[0].y, segment[1].x, segment[1].y] : [0, 0, 0, 0], Math.round(num(index))] });
+function motionHandleList(project3) {
+  const out = [];
+  for (const page of list(project3?.pages))
+    for (const cell of list(page?.layout?.cells))
+      for (const component of list(cell?.components)) {
+        for (const handle of motionHandles(component))
+          out.push({ address: handleAddress2(page, cell, component, handle.part), key: handle.key, handle, page, cell, component, part: handle.part, family: motionFamily(handle) });
+      }
+  return out;
+}
+var kttLfoBlocks = (project3) => list(project3?.blocks).filter((instance) => instance?.partId === "mod.lfo").sort((a, b) => String(a.address).localeCompare(String(b.address)));
+function kttSourceValue(project3, component) {
+  const trigger = kttTrigger(component);
+  if (trigger === KTT_TRIGGER_KEYS)
+    return 0;
+  if (trigger === KTT_TRIGGER_NONE)
+    return 1;
+  const k = kttLfoBlocks(project3).findIndex((instance) => instance.id === trigger);
+  return k < 0 ? 1 : 2 + k;
+}
+var soloAddress = (handleAddressText) => `${SOLO_PREFIX}.${handleAddressText}`;
+function motionPlayers(project3) {
+  const out = [], blockOf2 = (id, partId) => id ? list(project3.blocks).find((instance) => instance.id === id && instance.partId === partId) || null : null;
+  for (const page of list(project3?.pages))
+    for (const cell of list(page?.layout?.cells))
+      for (const component of list(cell?.components)) {
+        if (!isMotionRecorder(component))
+          continue;
+        const motion2 = normalizeMotion(component.motion), flight = isFlightKfo(component), linked = blockOf2(motion2.blockId, flight ? FLIGHT_PART : KFO_PART_ID);
+        const block = flight ? null : linked, kttBlock = flight ? null : blockOf2(motion2.kttBlockId, KTT_PART_ID), ktt = Boolean(kttBlock) && isKtt(component);
+        const base = { page, cell, component, family: recorderFamily(component), flight, period: motion2.period, targets: motion2.targets };
+        out.push({ ...base, address: `${KFO_PREFIX}.${block ? block.address : `${page.address}.${cell.address}.${component.address}`}`, block, flightBlock: flight ? linked : null, triggered: false, active: !ktt });
+        if (kttBlock)
+          out.push({ ...base, address: `${KFO_PREFIX}.${kttBlock.address}`, block: kttBlock, flightBlock: null, triggered: true, active: ktt });
+      }
+  return out;
+}
+
 // src/shared/pads.js
 var makeId3 = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 var PAD_IDS = Object.freeze({ triangle: "blank_triangle_pad", quad: "blank_quad_pad" });
@@ -15867,6 +16236,7 @@ var BLANK_COMPONENTS = [
   { id: "waterfall_quad", name: "Waterfall graph", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A waterfall graph: the spectrum over time of the audio wired into its Waterfall block (util.waterfall), and nothing else. Frequency runs left to right (20 Hz to 20 kHz, logarithmic), time runs down (the newest row at the top), and each point is Color 3 as strongly as its level over the component background, as in the spectrum strip. Along the bottom runs its frequency scale: 100 Hz, 1 kHz and 10 kHz, each a tick with its words under its place on the axis. Bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Waterfall block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "waterfall_linear_quad", name: "Linear waterfall graph", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A waterfall graph on a linear frequency axis with a squeezed top: the spectrum over time of the audio wired into its Waterfall block (util.waterfall), and nothing else. Frequency runs left to right (20 Hz to 20 kHz, linear in two straight pieces: 20 Hz to 10 kHz over the first 95 % of the width, where every hertz is as wide, and 10 kHz to 20 kHz squeezed into the last 5 %), time runs down (the newest row at the top), and each point is Color 3 as strongly as its level over the component background, as in the Waterfall graph. Along the bottom runs its frequency scale: 2.5 kHz, 5 kHz, 7.5 kHz and 10 kHz (where the squeezed part begins), each a tick with its words under its place on the axis. Bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Waterfall block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "spectrum_strip_quad", name: "Spectrum strip", type: "blank", width: 300, height: 90, shape: "quad", gesture: "display", behavior: "A spectrum strip: the spectrum now of the audio wired into its Spectrum strip block (util.spectrum-strip), and nothing else. It is one row of the waterfall graph with no time axis: frequency bands side by side, 20 Hz at the left side and 20 kHz at the right (logarithmic), each running from the top side to the bottom side, and each band is filled with Color 3 as strongly as its level at this moment: a quiet band is the plain component background, a loud one all Color 3. It has no scale and no words: the bands fill the component, bent and squished with its polygon. It has no slider and no paths. Placing one adds a Spectrum strip block; draw an audio arrow into that block in Architecture.", paths: [] },
+  { id: "voice_scope_quad", name: "Voice scope", type: "blank", width: 400, height: 300, shape: "quad", gesture: "display", behavior: "A voice scope: 16 rectangular divisions, one per voice slot, each an oscilloscope of that voice's own wave of the audio wired into its Voice Scope block (util.voice-scope, in Voice). A division draws its voice only while that voice sounds, from its note's start to the end of its release, so a chord lights one division per note and each goes empty as its voice ends. The divisions are a grid that follows the component's shape (4 × 4, 8 × 2, 2 × 8, 16 × 1 or 1 × 16, whichever keeps them nearest square), with divider lines between them, bent and squished with its polygon. It has no slider and no paths. Placing one adds a Voice Scope block in Voice; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "tuner_quad", name: "Tuner · quad", type: "blank", width: 220, height: 150, shape: "quad", gesture: "display", behavior: "A tuner: three words of text, in a row, about the audio wired into its Tuner block (util.tuner), and nothing else: the nearest note with its octave (A4), how far the sound is from that note in cents (-50 to +50, whole, signed: +7 ct is sharp, -12 ct is flat) and the frequency it measured (440.0 Hz), against the synth's own A4 (voice.tuning, 440 Hz without one). The words are component text in the value tier, in one row across the middle of the quad, each centred in its third of the width, moving with the component's polygon. A sound with no clear pitch (silence, noise, a chord) changes nothing: it shows dashes until its first reading; after that it keeps the last reading until a new pitch comes through. It has no slider and no paths. Placing one adds a Tuner block; draw an audio arrow into that block in Architecture (an oscillator's output, say).", paths: [] },
   { id: "tuner_tri", name: "Tuner · triangle", type: "blank", width: 220, height: 190, shape: "triangle", gesture: "display", behavior: "A tuner: three words of text, in a row, about the audio wired into its Tuner block (util.tuner), and nothing else: the nearest note with its octave (A4), how far the sound is from that note in cents (-50 to +50, whole, signed: +7 ct is sharp, -12 ct is flat) and the frequency it measured (440.0 Hz), against the synth's own A4 (voice.tuning, 440 Hz without one). The words are component text in the value tier, in one row across the lower, wide part of the triangle, each centred in its third of the width there, moving with the component's polygon. A sound with no clear pitch (silence, noise, a chord) changes nothing: it shows dashes until its first reading; after that it keeps the last reading until a new pitch comes through. It has no slider and no paths. Placing one adds a Tuner block; draw an audio arrow into that block in Architecture (an oscillator's output, say).", paths: [] },
   { id: "scope_tri_trace", name: "Oscilloscope · triangle, trace", type: "blank", width: 200, height: 170, shape: "triangle", gesture: "display", behavior: "A plain oscilloscope: the moving trace of the audio signal along its median from the apex to the base midpoint, swinging across the triangle's width, bent and squished with the component's polygon, and nothing else. It has no slider, no paths and no label. It shows the audio wired into its Scope block (util.scope). Placing one adds a Scope block; draw an audio arrow into that block in Architecture. The product feeds it that block's samples; with Sound off Lemnos plays a stand-in wave that is never saved or exported.", paths: [] },
@@ -16036,6 +16406,13 @@ var COMPONENT_NORMALIZERS = {
     component.shape = "quad";
     component.paths = [];
     component.spectrumStrip = normalizeSpectrumStrip(component.spectrumStrip);
+    delete component.measures;
+  },
+  voiceScope: (component) => {
+    component.gesture = "display";
+    component.shape = "quad";
+    component.paths = [];
+    component.voiceScope = normalizeVoiceScope(component.voiceScope);
     delete component.measures;
   },
   tuner: (component) => {
@@ -16601,8 +16978,15 @@ function cardUnder(sheet, bounds3, size) {
   const y = side === "below" ? Math.min(below, Math.max(m, H - m - size.height)) : b.y - gap - size.height;
   return { rect: box(x, y, size.width, size.height), side };
 }
-function kfoExitPlace(sheet, bounds3, card, words = "EXIT") {
-  const row = num(card?.size?.row, 20), m = num(card?.size?.margin, 0), gap = row * MOD_STACK_GAP, height = row, width = textButtonRows(words) * row;
+var kfoExitPlace = (sheet, bounds3, card, words = "EXIT") => floatingPlace(sheet, bounds3, card, textButtonRows(words) * num(card?.size?.row, 20));
+function kfoMorePlace(sheet, bounds3, card, moreWords = "More", exitWords = "EXIT") {
+  const row = num(card?.size?.row, 20), gap = row * MOD_STACK_GAP, more = textButtonRows(moreWords) * row, exit = textButtonRows(exitWords) * row;
+  const spot = floatingPlace(sheet, bounds3, card, more + gap + exit), c = card?.rect;
+  const leftOfCard = Boolean(c) && spot.x + spot.width <= c.x + 0.000001 && spot.y === c.y;
+  return leftOfCard ? { exit: box(spot.x, spot.y, exit, spot.height), more: box(spot.x + exit + gap, spot.y, more, spot.height) } : { more: box(spot.x, spot.y, more, spot.height), exit: box(spot.x + more + gap, spot.y, exit, spot.height) };
+}
+function floatingPlace(sheet, bounds3, card, width) {
+  const row = num(card?.size?.row, 20), m = num(card?.size?.margin, 0), gap = row * MOD_STACK_GAP, height = row;
   const W = num(sheet?.width, 900), H = num(sheet?.height, 520), b = { x: num(bounds3?.x), y: num(bounds3?.y), width: num(bounds3?.width), height: num(bounds3?.height) };
   const across3 = (x2) => clamp(x2, m, Math.max(m, W - m - width)), c = card?.rect;
   const opposite = card?.side === "above" ? b.y + b.height + gap : b.y - gap - height;
@@ -16629,16 +17013,16 @@ var PATTERN_GAP = 0.12;
 var PATTERN_PAD = 0.08;
 var PATTERN_NUMBER = 0.22;
 var PATTERN_ROTATE = 0.3;
-function kfoPatternLayout(rect, rotateSide = null) {
+function kfoPatternLayout(rect, rotateSide = null, { rotate = true } = {}) {
   const r = { x: num(rect?.x), y: num(rect?.y), width: Math.max(0, num(rect?.width)), height: Math.max(0, num(rect?.height)) };
   const fixed3 = Number.isFinite(rotateSide) && rotateSide > 0 ? Math.min(rotateSide, r.width * 0.5) : null;
   const down2 = r.height / (3 + 2 * PATTERN_GAP);
-  const side = Math.max(0.001, fixed3 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down2) : Math.min((r.width - fixed3) / (1 + PATTERN_GAP), down2));
-  const gap = side * PATTERN_GAP, pad2 = side * PATTERN_PAD, corner = side * PATTERN_NUMBER, turn = fixed3 === null ? side * PATTERN_ROTATE : fixed3, wide = side + gap + turn, tall = 3 * side + 2 * gap;
+  const side = Math.max(0.001, !rotate ? Math.min(r.width, down2) : fixed3 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down2) : Math.min((r.width - fixed3) / (1 + PATTERN_GAP), down2));
+  const gap = side * PATTERN_GAP, pad2 = side * PATTERN_PAD, corner = side * PATTERN_NUMBER, turn = !rotate ? 0 : fixed3 === null ? side * PATTERN_ROTATE : fixed3, wide = rotate ? side + gap + turn : side, tall = 3 * side + 2 * gap;
   const x = r.x + (r.width - wide) / 2, y0 = r.y + (r.height - tall) / 2;
   const cards = [0, 1, 2].map((index) => {
     const y = y0 + index * (side + gap);
-    return { box: box(x, y, side, side), number: box(x + pad2, y + pad2, corner, corner), art: box(x + pad2, y + pad2 + corner, side - 2 * pad2, side - 2 * pad2 - corner), rotate: box(x + side + gap, y + (side - turn) / 2, turn, turn) };
+    return { box: box(x, y, side, side), number: box(x + pad2, y + pad2, corner, corner), art: box(x + pad2, y + pad2 + corner, side - 2 * pad2, side - 2 * pad2 - corner), rotate: rotate ? box(x + side + gap, y + (side - turn) / 2, turn, turn) : null };
   });
   return { rect: box(x, y0, wide, tall), cards };
 }
@@ -17139,6 +17523,146 @@ function renderMoreSettingsCardSvg(model, layout, options = {}) {
   const divider = `<line class="lm-role-divider" x1="${round4(r.x)}" y1="${round4(r.y + row)}" x2="${round4(r.x + r.width)}" y2="${round4(r.y + row)}"${look.paint("outline")}/>`;
   return `<svg class="mod-card more-card" id="layout2-more-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="more-card-heading">${heading}</g>${rows}</g></svg>`;
 }
+var KFO_SETTINGS_WORDS = Object.freeze({ type: "Type", kfo: "KFO", ktt: "KTT", trigger: "Trigger", change: "Change", keys: "Keys", none: "None (Fire only)" });
+var KFO_SETTINGS_PARAMS = Object.freeze({ "motion.kfo": Object.freeze(["period", "direction", "depth", "phase"]), "motion.ktt": Object.freeze(["speed", "direction", "depth", "mode", "edge"]) });
+var KFO_SETTINGS_LINE_ROWS = 2;
+var STRIP_SLIDER_ROWS = 4;
+var STRIP_READOUT_ROWS = 2.6;
+var STRIP_GAP_ROWS = 1.2;
+function kfoSettingsModel({ componentId = null, kind = null, rows = [], trigger = null } = {}) {
+  const kept = list(rows).filter(Boolean), shown = trigger ? { words: String(trigger.words || "") } : null, type = kind ? { ktt: kind.ktt === true } : null;
+  return { componentId, kind: type, rows: kept, trigger: shown, empty: !type && !kept.length && !shown };
+}
+var KIND_LABELS = () => [KFO_SETTINGS_WORDS.kfo, KFO_SETTINGS_WORDS.ktt];
+var choiceRows = (labels) => list(labels).map((words) => textButtonRows(words));
+var sum = (values) => values.reduce((a, b) => a + b, 0);
+function stripItems(model) {
+  const item = (name, control, extra) => ({ ...extra, name, control, rows: Math.max(labelRows(name), control) });
+  const out = model.kind ? [item(KFO_SETTINGS_WORDS.type, sum(choiceRows(KIND_LABELS())), { kind: true })] : [];
+  for (const row of model.rows)
+    out.push(item(row.name, row.kind === "choice" ? sum(choiceRows(row.labels)) : STRIP_SLIDER_ROWS + STRIP_READOUT_ROWS, { row }));
+  if (model.trigger)
+    out.push(item(KFO_SETTINGS_WORDS.trigger, wordsRows(model.trigger.words) + 0.6 + textButtonRows(KFO_SETTINGS_WORDS.change), { trigger: true }));
+  return out;
+}
+function stripLines(model, width, row) {
+  const lines = [];
+  for (const item of stripItems(model)) {
+    const line = lines.at(-1), need = item.rows * row;
+    if (!line || line.used + STRIP_GAP_ROWS * row + need > width)
+      lines.push({ items: [item], used: need });
+    else {
+      line.items.push(item);
+      line.used += STRIP_GAP_ROWS * row + need;
+    }
+  }
+  return lines;
+}
+var kfoSettingsLines = (model, width, row) => stripLines(model, width, row).length;
+function buttonsIn(b, widths) {
+  const total = sum(widths) || 1;
+  let x = b.x;
+  return widths.map((w) => {
+    const out = box(x, b.y, b.width * w / total, b.height);
+    x += out.width;
+    return out;
+  });
+}
+function kfoSettingsLayout(model, rect2, row) {
+  const pad2 = row * 0.22, width = rect2.width - 2 * pad2, lines = stripLines(model, width, row), tall = KFO_SETTINGS_LINE_ROWS * row;
+  const items = lines.flatMap((line, index) => {
+    let x = rect2.x + pad2 + (width - line.used) / 2;
+    const y = rect2.y + (rect2.height - lines.length * tall) / 2 + index * tall;
+    return line.items.map((item) => {
+      const w = item.rows * row, b = box(x, y, w, tall), label = box(x, y, w, row), under = box(x, y + row, w, row);
+      x += w + STRIP_GAP_ROWS * row;
+      if (item.kind)
+        return { box: b, kind: true, label, choices: buttonsIn(under, choiceRows(KIND_LABELS())) };
+      if (item.trigger) {
+        const change = textButtonRows(KFO_SETTINGS_WORDS.change) * row;
+        return { box: b, trigger: true, label, words: box(under.x, under.y, under.width - change, row), change: box(under.x + under.width - change, under.y, change, row) };
+      }
+      if (item.row.kind === "choice")
+        return { box: b, row: item.row, label, choices: buttonsIn(under, choiceRows(item.row.labels)), slider: null, readout: null };
+      const readout = STRIP_READOUT_ROWS * row;
+      return { box: b, row: item.row, label, choices: [], slider: box(under.x, under.y + row * 0.2, under.width - readout - pad2, row * 0.6), readout: box(under.x + under.width - readout, under.y, readout, row) };
+    });
+  });
+  return { rect: rect2, row, items };
+}
+function kfoSettingsControls(model, layout) {
+  const out = [], press = (id, control, b, extra = {}) => out.push({ componentId: model.componentId, ...extra, id, control, action: "press", box: b, point: centre4(b) });
+  for (const item of layout.items) {
+    if (item.kind) {
+      item.choices.forEach((b, at2) => press(`kfo-kind:${at2 ? "ktt" : "kfo"}`, "kfo-kind", b, { ktt: at2 === 1 }));
+      continue;
+    }
+    if (item.trigger) {
+      press("kfo-trigger-change", "kfo-trigger-change", item.change);
+      continue;
+    }
+    const row = item.row, key = `${row.instanceId}|${row.paramId}`;
+    if (row.locked)
+      continue;
+    const ref = { instanceId: row.instanceId, paramId: row.paramId, format: row.format || null, componentId: row.driven?.componentId || model.componentId, pathId: row.driven?.pathId || null };
+    if (row.kind === "choice") {
+      item.choices.forEach((b, choice2) => press(`more-choice:${key}:${choice2}`, "more-choice", b, { ...ref, choice: choice2 }));
+      continue;
+    }
+    const value = clamp(num(row.position), 0, 1);
+    out.push({ ...ref, id: `more-value:${key}`, control: row.driven ? "param-level" : "block-value", action: "adjust", axis: "x", range: "unipolar", box: item.slider, value, point: modSliderPoint(item.slider, "x", value, "unipolar") });
+  }
+  return out;
+}
+function renderKfoSettingsSvg(model, layout, options = {}) {
+  const design = normalizeModDesign(options.design), styles = options.labelStyles || [], unit = num(options.unit, REFERENCE_UNIT), dot2 = options.levelDot || defaultLevelDot;
+  const look = modLook(design), controls = new Map(kfoSettingsControls(model, layout).map((control) => [control.id, control])), r = layout.rect;
+  const radius = (b) => cornerRx(options.radius, b);
+  const say = (words2, b, id, { kind, ...extra } = {}) => {
+    const w = look.words(id, kind);
+    return text(words2, b, styles, w.kind, { tier: w.tier, ...extra });
+  };
+  const inner = (b) => box(b.x + b.width * 0.04, b.y + b.height * 0.15, b.width * 0.92, b.height * 0.7);
+  const words = (b) => box(b.x + b.width * 0.08, b.y, b.width * 0.84, b.height);
+  const choice2 = (b, control, label, chosen) => {
+    const i = inner(b);
+    return `<g class="mod-control more-card-choice${chosen ? " open" : ""}" ${control ? controlAttributes(control) : ""} role="radio" aria-checked="${chosen}" aria-label="${escOrBlank(label)}">${hit(b)}${chosen ? rect(i, "lm-role-press lm-selected", radius(i)) : rect(i, "lm-role-divider lm-dashed", `${radius(i)}${look.paint("frames")}`)}${say(label, words(b), "buttonText", { anchor: "middle" })}</g>`;
+  };
+  const items = layout.items.map((item) => {
+    if (item.kind)
+      return `<g class="kfo-settings-kind" role="radiogroup" aria-label="${escOrBlank(KFO_SETTINGS_WORDS.type)}">${say(KFO_SETTINGS_WORDS.type, item.label, "paramLabel")}${KIND_LABELS().map((label2, at2) => choice2(item.choices[at2], controls.get(`kfo-kind:${at2 ? "ktt" : "kfo"}`), label2, model.kind.ktt === (at2 === 1))).join("")}</g>`;
+    if (item.trigger) {
+      const i = inner(item.change), change = controls.get("kfo-trigger-change");
+      return `<g class="kfo-settings-trigger">${say(KFO_SETTINGS_WORDS.trigger, item.label, "paramLabel")}${say(model.trigger.words, item.words, "paramLabel")}<g class="mod-control kfo-settings-button" ${controlAttributes(change)} role="button" aria-label="${escOrBlank(KFO_SETTINGS_WORDS.change)}">${hit(item.change)}${rect(i, "lm-role-divider lm-dashed", `${radius(i)}${look.paint("frames")}`)}${say(KFO_SETTINGS_WORDS.change, words(item.change), "buttonText", { anchor: "middle" })}</g></g>`;
+    }
+    const row = item.row, key = `${row.instanceId}|${row.paramId}`, label = say(row.name, item.label, "paramLabel");
+    if (row.kind === "choice")
+      return `<g class="kfo-settings-row" data-more-row="${escOrBlank(key)}" role="radiogroup" aria-label="${escOrBlank(row.name)}">${label}${list(row.labels).map((words2, at2) => choice2(item.choices[at2], controls.get(`more-choice:${key}:${at2}`), words2, num(row.choice, 0) === at2)).join("")}</g>`;
+    const control = controls.get(`more-value:${key}`);
+    return `<g class="kfo-settings-row" data-more-row="${escOrBlank(key)}">${label}${sliderMark(clamp(num(row.position), 0, 1), item.slider, control, dot2, unit, { range: "unipolar", percent: item.readout, styles, format: row.format ? JSON.stringify(row.format) : "", look })}</g>`;
+  }).join("");
+  const body = rect(r, "mod-card-body lm-role-surface", `${radius(r)}${look.paint("outline")}`);
+  return `<svg class="mod-card kfo-settings" id="layout2-kfo-settings" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${items}</g></svg>`;
+}
+var kttTriggerCardModel = ({ componentId = null, items = [], chosen = null } = {}) => ({ componentId, items: list(items).filter((item) => item && typeof item.value === "string"), chosen });
+var kttTriggerCardSize = (model, sheet, sizing = {}) => cardSizeOf(model.items.length + 1, sheet, { ...sizing, share: MOD_CARD_WIDTH.min * 1.4 });
+function kttTriggerCardPlace(sheet, change, size) {
+  const m = num(size.margin, 0), W = num(sheet.width), H = num(sheet.height), gap = size.row * MOD_STACK_GAP;
+  const x = clamp(change.x + change.width - size.width, m, Math.max(m, W - m - size.width));
+  const under = change.y + change.height / 2 < H / 2, y = under ? change.y + change.height + gap : change.y - gap - size.height;
+  return box(x, y, size.width, size.height);
+}
+function kttTriggerCardLayout(model, rect2, size) {
+  const row = size.row, pad2 = row * 0.22;
+  return { rect: rect2, row, heading: box(rect2.x + pad2, rect2.y, rect2.width - 2 * pad2, row), rows: model.items.map((_, index) => box(rect2.x + pad2, rect2.y + row * (index + 1), rect2.width - 2 * pad2, row)) };
+}
+var kttTriggerCardControls = (model, layout) => model.items.map((item, index) => ({ id: `kfo-trigger:${item.value}`, control: "kfo-trigger", action: "press", box: layout.rows[index], point: centre4(layout.rows[index]), componentId: model.componentId, trigger: item.value }));
+function renderKttTriggerCardSvg(model, layout, options = {}) {
+  const unit = num(options.unit, REFERENCE_UNIT), r = layout.rect, row = layout.row, controls = new Map(kttTriggerCardControls(model, layout).map((control) => [control.id, control]));
+  const { say, line, body, entry } = listCardMarks(options, row);
+  const rows = model.items.map((item, index) => entry(layout.rows[index], controls.get(`kfo-trigger:${item.value}`), item.name, item.value === model.chosen, { kind: "trigger" })).join("");
+  return `<svg class="mod-card ktt-trigger-card" id="layout2-ktt-trigger-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body(r)}${line(r.x, r.y + row, r.x + r.width, r.y + row)}${say(KFO_SETTINGS_WORDS.trigger, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}<g role="listbox" aria-label="${escOrBlank(KFO_SETTINGS_WORDS.trigger)}">${rows}</g></g></svg>`;
+}
 function infoCardSize(rect2, { labelSize = 14, scale = 1, styles = [] } = {}) {
   const row = num(labelSize, 14) * MOD_ROW_HEIGHT, pad2 = row * INFO_PAD, size = num(textStyleOf(styles, "paragraph").fontSize, 12);
   return {
@@ -17271,13 +17795,13 @@ function wordPieces(word, fits) {
   }
   return rest ? [...pieces, lead + rest] : pieces;
 }
-var helpControlRows = (model) => list(model?.groups).reduce((sum, group) => sum + HELP_ROWS.heading + group.rows.length * HELP_ROWS.action, 0);
+var helpControlRows = (model) => list(model?.groups).reduce((sum2, group) => sum2 + HELP_ROWS.heading + group.rows.length * HELP_ROWS.action, 0);
 function helpCardSize(model, sheet, { labelSize = 14, scale = 1 } = {}) {
   const sizing = { labelSize: num(labelSize, 14), scale };
   const full = cardSizeOf(1, sheet, sizing), width = Math.min(num(sheet.width) - 2 * full.margin, HELP_CARD_WIDTH * num(sheet.width));
   const fullText = full.row / MOD_ROW_HEIGHT, column = width / 2 - 2 * full.row * 0.44;
   const tipLines = list(model?.tips).map((tip) => wrapWords(tip, Math.max(8, Math.floor(column / (fullText * TEXT_CHAR_WIDTH)))));
-  const tipRows = HELP_ROWS.heading + tipLines.reduce((sum, lines) => sum + lines.length * HELP_ROWS.line + HELP_ROWS.gap, 0);
+  const tipRows = HELP_ROWS.heading + tipLines.reduce((sum2, lines) => sum2 + lines.length * HELP_ROWS.line + HELP_ROWS.gap, 0);
   const size = cardSizeOf(1 + Math.max(helpControlRows(model), tipRows), sheet, sizing);
   return { ...size, width, tipLines };
 }
@@ -17403,6 +17927,7 @@ var ACTION_KINDS = Object.freeze({
   scopeTrace: NONE,
   waterfall: NONE,
   spectrumStrip: NONE,
+  voiceScope: NONE,
   tuner: NONE,
   levelText: NONE,
   label: NONE,
@@ -17410,7 +17935,7 @@ var ACTION_KINDS = Object.freeze({
 });
 var rects = new WeakMap;
 var rectsFrame = 0;
-function measure(element) {
+function measure2(element) {
   const raf = globalThis.requestAnimationFrame;
   if (typeof raf !== "function")
     return element.getBoundingClientRect();
@@ -17427,15 +17952,15 @@ function measure(element) {
   return rect2;
 }
 function hostScale(host) {
-  const rect2 = measure(host.element);
+  const rect2 = measure2(host.element);
   return rect2.width / Math.max(1, host.sheet.width);
 }
 var hostToClient = (host, point) => {
-  const rect2 = measure(host.element), scale = hostScale(host);
+  const rect2 = measure2(host.element), scale = hostScale(host);
   return { x: rect2.left + point.x * scale, y: rect2.top + point.y * scale };
 };
 var clientToHost = (host, x, y) => {
-  const rect2 = measure(host.element), scale = hostScale(host);
+  const rect2 = measure2(host.element), scale = hostScale(host);
   return { x: (x - rect2.left) / scale, y: (y - rect2.top) / scale };
 };
 var rectToClient = (host, rect2) => {
@@ -17511,7 +18036,7 @@ function pageTargetElement(sheetElement, target) {
 var pageTarget = (host, target) => ({ ...target, kind: "page", id: `page:${target.componentId}:${target.part}`, point: hostToClient(host, target.point), anchor: target.anchor && hostToClient(host, target.anchor), neighbours: target.neighbours && Object.fromEntries(Object.entries(target.neighbours).map(([direction, part]) => [direction, `page:${target.componentId}:${part}`])), rect: target.rect && rectToClient(host, target.rect), outline: target.outline && target.outline.map((point) => hostToClient(host, point)), element: pageTargetElement(host.sheetElement, target) });
 var BUTTON_SELECTOR = "[data-label-action]";
 var buttonTarget = (element) => {
-  const box2 = measure(element), rect2 = { left: box2.left, top: box2.top, right: box2.right, bottom: box2.bottom };
+  const box2 = measure2(element), rect2 = { left: box2.left, top: box2.top, right: box2.right, bottom: box2.bottom };
   return { kind: "button", id: `button:${element.dataset.buttonLabelId}`, labelId: element.dataset.buttonLabelId, labelAction: element.dataset.labelAction, action: "press", point: { x: (rect2.left + rect2.right) / 2, y: (rect2.top + rect2.bottom) / 2 }, rect: rect2, element };
 };
 var buttonTargets = (host) => (host?.kind === "page" || host?.kind === "mod") && !host.card && host.sheetElement ? [...host.sheetElement.querySelectorAll(BUTTON_SELECTOR)].filter((element) => !cellVeiled(element.dataset.cellId)).map(buttonTarget) : [];
@@ -18093,7 +18618,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     },
     travel(dx, dy) {
       const host = currentHost();
-      if (!host || !held || host.kind !== held.kind && !(held.kind === "page" && host.kind === "mod"))
+      if (!host || !held || host.kind !== held.kind && !(held.kind === "page" && host.kind === "mod") && !(held.kind === "mod" && (host.kind === "kfo" || host.kind === "pick")))
         return;
       if (held.kind === "mod") {
         const { level } = held;
@@ -18262,7 +18787,7 @@ var modButtonRows = (pageIds = []) => {
 var PAGE_BUTTON_WIDTH = 3.1;
 var buttonWidth = (id) => id === "exit" ? 2.4 : PAGE_BUTTON_WIDTH;
 var BUTTON_GAP3 = 0.3;
-var rowWidth = (row) => row.reduce((sum, id) => sum + buttonWidth(id), 0) + BUTTON_GAP3 * (row.length - 1);
+var rowWidth = (row) => row.reduce((sum2, id) => sum2 + buttonWidth(id), 0) + BUTTON_GAP3 * (row.length - 1);
 var modWindowSpan = (window2) => {
   const ys = list(window2?.outline).map((p) => num(p.y));
   return ys.length > 2 ? { top: Math.min(...ys), bottom: Math.max(...ys) } : { top: num(window2?.y) - num(window2?.ry, num(window2?.r)), bottom: num(window2?.y) + num(window2?.ry, num(window2?.r)) };
@@ -18440,14 +18965,14 @@ function modSwitchRows(ids, { x = 0, y = 0, width, h, gap, textSize }) {
   const items = shown.map((item) => ({ item, width: modSwitchParts(0, 0, h, MOD_SWITCH_WORDS[item.id], textSize).box.width }));
   const rows = [];
   for (const entry of items) {
-    const row = rows.at(-1), used = row ? row.reduce((sum, item) => sum + item.width + gap, 0) : 0;
+    const row = rows.at(-1), used = row ? row.reduce((sum2, item) => sum2 + item.width + gap, 0) : 0;
     if (row && used + entry.width <= width)
       row.push(entry);
     else
       rows.push([entry]);
   }
   const switches = rows.flatMap((row, index) => {
-    const total = row.reduce((sum, item) => sum + item.width, 0) + gap * (row.length - 1);
+    const total = row.reduce((sum2, item) => sum2 + item.width, 0) + gap * (row.length - 1);
     let left = x + (width - total) / 2;
     return row.map(({ item, width: w }) => {
       const parts = modSwitchParts(left, y + index * (h + gap), h, MOD_SWITCH_WORDS[item.id], textSize);
@@ -18508,6 +19033,10 @@ function modSoloColumn(bounds3, sheet) {
   const left = num(bounds3?.x) + num(bounds3?.width) / 2 < pageWidth / 2;
   return box2(left ? pageWidth - width : 0, 0, width, num(sheet?.height, 520));
 }
+function modKfoPatternRect(sheet, bounds3, margin = 0) {
+  const column = modSoloColumn(bounds3, sheet), m = num(margin, 0), width = column.width - 2 * m, height = column.height - 2 * m;
+  return width > 0 && height > 0 ? box2(column.x + m, column.y + m, width, height) : null;
+}
 function modSoloCardRect(layout, size) {
   const column = layout.soloRect, margin = modMeasure(layout.sheet) * BAND_MARGIN, width = num(size?.width), height = num(size?.height);
   const x = clamp(column.x + (column.width - width) / 2, margin, Math.max(margin, num(layout.sheet?.width, 900) - margin - width));
@@ -18521,6 +19050,7 @@ function modSoloPatternRect(layout, card) {
 var MOD_SOLO_TITLE = "solo [K]inetic [F]requency [O]scillator";
 var MOD_SOLO_TITLE_SIZE = 0.055;
 var MOD_KFO_TITLE = "[K]inetic [F]requency [O]scillator";
+var MOD_KTT_TITLE = "[K]inetic [T]riggered [T]rajectory";
 function pageTitleRect(sheet, spans, margin, across3 = null) {
   if (!spans.length)
     return null;
@@ -18550,6 +19080,23 @@ function areaTitleRect(sheet, areas, margin) {
 }
 function modKfoTitleRect(sheet, taken = [], margin = 0, areas = []) {
   return areaTitleRect(sheet, areas, margin) || pageTitleRect(sheet, spansOf(taken), num(margin));
+}
+function modKfoSettingsPlace(sheet, taken = [], margin = 0, areas = [], height = 0) {
+  if (!(num(height) > 0))
+    return { settings: null, title: modKfoTitleRect(sheet, taken, margin, areas) };
+  const m = num(margin), width = num(sheet?.width, 900) - 2 * m;
+  const area = ["top", "bottom"].map((side) => list(areas).find((a) => a?.side === side)).find((a) => a && num(a.height) >= num(height));
+  if (area)
+    return { settings: { box: box2(m, num(area.y) + (num(area.height) - height) / 2, width, height), at: area.side }, title: pageTitleRect(sheet, spansOf(taken), m) };
+  const spans = spansOf(taken);
+  const free = spans.length ? (() => {
+    const highest = Math.min(...spans.map((s) => s.top)), lowest = Math.max(...spans.map((s) => s.bottom)), pageHeight = num(sheet?.height, 520);
+    const top = { at: "top", y: m, height: highest - 2 * m }, bottom = { at: "bottom", y: lowest + m, height: pageHeight - lowest - 2 * m };
+    return top.height > bottom.height ? top : bottom;
+  })() : { at: "bottom", y: num(sheet?.height, 520) - m - height, height };
+  const y = free.height >= height ? free.y + (free.height - height) / 2 : free.at === "top" ? m : num(sheet?.height, 520) - m - height;
+  const settings = { box: box2(m, y, width, height), at: free.at };
+  return { settings, title: modKfoTitleRect(sheet, [...taken, settings.box], margin, areas) };
 }
 var MOD_LFO_TITLE = "[L]ow [F]requency [O]scillators";
 var MOD_ENV_TITLE = "[ENV]elope generators";
@@ -18672,6 +19219,7 @@ var modSurfaceZones = (layout, picking = null) => {
   return [...layout.params.zones, ...buttons, ...Object.values(layout.ports).map((port) => port.box)];
 };
 var MOD_EXIT_LABEL = "EXIT";
+var MOD_KFO_MORE_LABEL = "More";
 var MOD_PRESETS_EXIT_LABEL = "Exit Preset Manager";
 var modBackdropColors = (colors, groups) => {
   const page = groups?.[colorRole("page")];
@@ -18784,7 +19332,7 @@ function renderModKfoVeilSvg(veils, options = {}) {
   const ringPoints = list(options.ring?.outline).map((p) => ({ x: round7(num(p.x)), y: round7(num(p.y)) })), state = options.ring?.state;
   const ring = ringPoints.length < 3 ? "" : state === "armed" || state === "recording" ? `<path class="mod-recording lm-role-recording lm-bold${state === "armed" ? " armed" : ""}" d="${outlinePath(ringPoints)}"${look.paint("ring")}/>` : state === "pick" ? `<path class="mod-kfo-outline lm-role-highlight" d="${outlinePath(ringPoints)}"/>` : "";
   const targets = list(options.targets).map((target) => ({ selected: Boolean(target?.selected), points: list(Array.isArray(target) ? target : target?.points).map((p) => ({ x: round7(num(p.x)), y: round7(num(p.y)) })) })).filter((target) => target.points.length > 2).map((target) => `<path class="mod-kfo-outline ${target.selected ? "selected lm-role-recording" : "lm-role-highlight"}" d="${outlinePath(target.points)}"/>`).join("");
-  const title = options.title?.box ? `<g class="mod-kfo-title" aria-hidden="true">${text(MOD_KFO_TITLE, options.title.box, options.labelStyles || [], "paragraph", { anchor: "middle", tier: w.tier })}</g>` : "";
+  const title = options.title?.box ? `<g class="mod-kfo-title" aria-hidden="true">${text(options.titleWords || MOD_KFO_TITLE, options.title.box, options.labelStyles || [], "paragraph", { anchor: "middle", tier: w.tier })}</g>` : "";
   const rotates = list(options.rotates).map((control) => `<g class="mod-control kfo-target-rotate" ${controlAttributes(control)} data-rotation="${num(control.rotation)}" role="button" aria-label="Rotate one corner">${hit(control.box)}${rotateButtonMarks(control.box, control, look)}</g>`).join("");
   return `<svg class="mod-card mod-kfo-veil" id="layout2-mod-kfo" viewBox="0 0 ${round7(width)} ${round7(height)}" width="${round7(width)}" height="${round7(height)}">${roleRoot(options, unit)}${covers}${words}${title}${targets}${ring}${rotates}</g></svg>`;
 }
@@ -18818,6 +19366,12 @@ function renderModKfoExitSvg(place, control, options = {}) {
   const body = options.body ? `<rect class="mod-card-body lm-role-surface" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${roundCorners(options.radius, r)}/>` : "";
   const mark = `<g class="mod-control mod-button mod-exit" ${controlAttributes(control)} role="button" aria-label="${escOrBlank(MOD_EXIT_LABEL)}">${hit(r)}${body}<rect class="lm-role-recording" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${roundCorners(options.radius, r)}${look.paint("frames")}/>${text(MOD_EXIT_LABEL, inset(r), options.labelStyles || [], w.kind, { anchor: "middle", tier: "recording" })}</g>`;
   return `<svg class="mod-card mod-kfo-exit" id="layout2-mod-kfo-exit" viewBox="${round7(r.x)} ${round7(r.y)} ${round7(r.width)} ${round7(r.height)}" width="${round7(r.width)}" height="${round7(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${mark}</g></svg>`;
+}
+function renderModKfoMoreSvg(place, control, options = {}) {
+  const look = modLook(normalizeModDesign(options.design)), unit = num(options.unit, REFERENCE_UNIT), r = place, corners = roundCorners(options.radius, r);
+  const w = look.words("buttonText"), lit = options.lit === true;
+  const mark = `<g class="mod-control mod-button mod-kfo-more" ${controlAttributes(control)} role="button" aria-pressed="${lit}" aria-label="${escOrBlank(MOD_KFO_MORE_LABEL)}">${hit(r)}<rect class="mod-card-body lm-role-surface" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${corners}/><rect class="lm-role-press${lit ? " lm-on" : ""}" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${corners}/><rect class="lm-role-divider" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${corners}${look.paint("frames")}/>${text(MOD_KFO_MORE_LABEL, inset(r), options.labelStyles || [], w.kind, { anchor: "middle", tier: w.tier })}</g>`;
+  return `<svg class="mod-card mod-kfo-more" id="layout2-mod-kfo-more" viewBox="${round7(r.x)} ${round7(r.y)} ${round7(r.width)} ${round7(r.height)}" width="${round7(r.width)}" height="${round7(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${mark}</g></svg>`;
 }
 function modPageButtonMarks(b, { words, current = false } = {}, { look, styles = [], radius = 0 } = {}) {
   const corners = roundCorners(radius, b), w = look.words("buttonText");
@@ -18856,7 +19410,7 @@ function tutorialColumn(window2, sheet, margin, rowTop) {
   return left > right ? box3(m, y, left, h) : box3(window2.x + window2.r + m, y, right, h);
 }
 function tutorialButtons(area, sheet, margin, row) {
-  const across3 = [buttonWidth("page"), buttonWidth("page"), buttonWidth("exit")], span2 = across3.reduce((sum, w) => sum + w, 0) + 2 * BUTTON_GAP3;
+  const across3 = [buttonWidth("page"), buttonWidth("page"), buttonWidth("exit")], span2 = across3.reduce((sum2, w) => sum2 + w, 0) + 2 * BUTTON_GAP3;
   const down2 = area && (area.side === "left" || area.side === "right");
   const room = area || { x: 0, y: num(sheet?.height, 520) - margin - row, width: num(sheet?.width, 900), height: row };
   const h = down2 ? Math.min(row, room.width / buttonWidth("page"), room.height / (3 + 2 * BUTTON_GAP3)) : Math.min(row, room.height, room.width / span2);
@@ -19336,7 +19890,7 @@ var REGION_CONE = 60;
 var GAP_TOLERANCE = 0.15;
 var LINED_UP_WAY = 0.5;
 var LINED_UP_TOLERANCE = 0.1;
-var centroidOf = (points) => ({ x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length });
+var centroidOf = (points) => ({ x: points.reduce((sum2, p) => sum2 + p.x, 0) / points.length, y: points.reduce((sum2, p) => sum2 + p.y, 0) / points.length });
 var insidePolygon = (point, points) => {
   let inside = false;
   for (let i = 0, j = points.length - 1;i < points.length; j = i++) {
@@ -19569,43 +20123,6 @@ function musicalKeyboardOwnsCode(code, navigation, capsLock = false) {
   return musicalNoteForCode(code, navigation) !== null && musicalKeyboardPolicyOwns(code, navigation, capsLock);
 }
 
-// src/shared/engine-support.js
-var ALLOCATION_PART_ID = "voice.allocation";
-var PORTAMENTO_PART_ID = "note.portamento";
-var PITCH_SHIFT_PART_ID = "note.pitch-shift";
-var UNISON_PART_ID = "voice.unison";
-var TUNING_PART_ID = "voice.tuning";
-var MPE_PART_ID = "note.mpe";
-var TEMPO_PART_ID = "clock.tempo";
-var MIDI_INPUT_PART_ID = "note.midi-input";
-var MOD_WHEEL_PART_ID = "mod.wheel";
-var ONE_PER_SYNTH = Object.freeze([MIDI_INPUT_PART_ID, MPE_PART_ID, ALLOCATION_PART_ID, TUNING_PART_ID, UNISON_PART_ID, PORTAMENTO_PART_ID, PITCH_SHIFT_PART_ID, TEMPO_PART_ID]);
-var signalPorts = (part) => list(part?.ports).filter((port) => port.id !== PARAMS_PORT && port.kind !== "event");
-var isEngineModule = (part) => ["audio", "modulation"].includes(part?.engine) && String(part?.entry || "").endsWith(".hpp") && signalPorts(part).some((port) => port.rate === "sample");
-var ARROW_ENGINE_SUPPORT = Object.freeze({
-  audio: Object.freeze({ built: "yes", why: "Wires audio, summed per channel into one input. From Voice into Global it is where the voices are summed; an arrow against the stages (Global into Voice or Shared, Voice into Shared) is left out, with an engine.stage.backward error." }),
-  modulation: Object.freeze({ built: "partly", why: "Wires a control output into a port, or a route into a parameter. Into a parameter, an LFO or ENV counts only if it is an aux source (Mod mode tab). It runs forward through the stages: Shared into anything, Voice into Voice or Global (the newest sounding note's value), Global into Global; an arrow against them is left out, with an engine.stage.backward error." }),
-  note: Object.freeze({ built: "no", why: "Not needed; the engine ignores Note arrows. Every voice block gets every keyboard, MIDI and sequencer note, whatever Note arrows are drawn." }),
-  trigger: Object.freeze({ built: "no", why: "Not built; the engine ignores Trigger arrows." }),
-  bias: Object.freeze({ built: "no", why: "Not built into the engine: a Bias arrow into or out of a block is left out, with an engine.bias warning." })
-});
-function blockStages(project3, library) {
-  const scratch = structuredClone({ blocks: list(project3?.blocks), architecture: project3?.architecture || {} });
-  const architecture = normalizeArchitecture(scratch), stages = new Map;
-  for (const node of architecture.nodes) {
-    if (node.type !== "block")
-      continue;
-    const part = findPart(library, findInstance(scratch, node.instanceId)?.partId);
-    if (part && isEngineModule(part))
-      stages.set(node.instanceId, stageOf(node, scratch, library));
-  }
-  return stages;
-}
-function routeCanPlay(stages, sourceId, key) {
-  const from = stages.get(sourceId), to = stages.get(String(key).split("|")[0]);
-  return !from || !to || STAGE_IDS.indexOf(from) <= STAGE_IDS.indexOf(to);
-}
-
 // library/runtime/frame.js
 function createFrame({ raf = null } = {}) {
   const schedule = () => raf || (typeof globalThis.requestAnimationFrame === "function" ? (run3) => globalThis.requestAnimationFrame(run3) : null);
@@ -19673,90 +20190,6 @@ function createFrame({ raf = null } = {}) {
   return { request, cancel, query, invalidate };
 }
 
-// src/shared/kfo-tables.js
-var KFO_PREFIX = "KFO";
-var SOLO_PREFIX = "SOLO";
-var HANDLE_PREFIX = "HANDLE";
-var FLIGHT_PART = "seq.gap-flight";
-var PROJECTIONS = Object.freeze({ corner: 1, centroid: 2, parallel: 3, ratio: 4, "centred-ratio": 5 });
-var CURVES = Object.freeze({ linear: 0, log: 1, exponential: 2, cube: 3, softlog: 4 });
-var SHAPES = Object.freeze({ center: 1, ends: 2 });
-var affine = (c0, cx, cy) => ({ kind: 0, c: [c0, cx, cy] });
-var X = affine(0, 1, 0);
-var Y = affine(0, 0, 1);
-var ONE_MINUS_X = affine(1, -1, 0);
-var ONE_MINUS_Y = affine(1, 0, -1);
-var handleAddress2 = (page, cell, component, part = null) => `${page.address}.${cell.address}.${component.address}${part === null || part === undefined ? "" : `.${part}`}`;
-var REGION_READINGS = Object.freeze({
-  adsrPad: { attack: ["attack", X], attackCurve: ["attack", ONE_MINUS_Y], decay: ["decaySustain", X], sustain: ["decaySustain", ONE_MINUS_Y], release: ["release", ONE_MINUS_X], releaseCurve: ["release", ONE_MINUS_Y], intensity: ["intensity", X] },
-  filterPads: { cutoff: ["pad", X], resonance: ["pad", ONE_MINUS_Y], shape: ["slider", X] },
-  delayQuadPad: { mix: ["mix", X], time: ["echo", X], feedback: ["echo", ONE_MINUS_Y], center: ["window", X], width: ["window", (component) => {
-    const { narrowest } = normalizeDelayQuadPad(component.delayQuadPad);
-    return affine(narrowest, 0, 1 - narrowest);
-  }] },
-  roomReverbPad: { mix: ["mix", X], crossover: ["tone", X], color: ["tone", ONE_MINUS_Y], length: ["room", X], size: ["room", ONE_MINUS_Y] },
-  warpChorusPad: { mix: ["mix", ONE_MINUS_Y], spread: ["mix", X], wander: ["clocks", ONE_MINUS_Y], depth: ["clocks", X] },
-  rotaryPad: { mix: ["mix", X], highRate: ["high", X], highWidth: ["high", ONE_MINUS_Y], lowRate: ["low", X], lowWidth: ["low", ONE_MINUS_Y], crossover: ["crossover", X] },
-  lfoPad: { attack: ["attack", X], shape: ["shapeRate", X], rate: ["shapeRate", Y], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
-  distortionPad: {
-    drive: ["pad", (component) => isDistortionQuad(component) ? Y : measure2(distortionPadTriangle(), 0, distortionPadSegments().drive)],
-    color: ["pad", (component) => isDistortionQuad(component) ? X : measure2(distortionPadTriangle(), 0, distortionPadSegments().color)],
-    mix: ["strip", X]
-  },
-  glideShiftPad: {
-    time: ["glide", Y],
-    timeMode: ["glide", { kind: 1, c: [0, 1, 0] }],
-    semitones: ["shift", Y],
-    direction: ["shift", { kind: 1, c: [0, 1, 0] }]
-  },
-  chorusPad: { mix: ["mix", ONE_MINUS_Y], width: ["mix", X], speed: ["lfo", ONE_MINUS_Y], depth: ["lfo", X] },
-  pabfoPad: { ratio: ["pad", affine(7 / 6, 0, -4 / 3)], window: ["pad", X] },
-  paxPan: {
-    panA1: ["pad", affine(-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2)],
-    panP: ["pad", { kind: 4, c: [-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2, PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2] }],
-    panA2: ["pad", affine(PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2)]
-  },
-  panPad: { panA: ["pad", affine(-PAN_PAD_NARROWEST / 2, 1, -(1 - PAN_PAD_NARROWEST) / 2)], panB: ["pad", affine(PAN_PAD_NARROWEST / 2, 1, (1 - PAN_PAD_NARROWEST) / 2)] },
-  duckPad: { attack: ["attack", X], attackBend: ["attack", ONE_MINUS_Y], hold: ["hold", X], depth: ["hold", Y], release: ["release", X], releaseBend: ["release", ONE_MINUS_Y], channel: ["channel", X], note: ["note", X] },
-  keyTracking: { direction: ["direction", { kind: 1, c: [1, 0, -1] }], curve: ["curve", affine(KEY_TRACKING_CURVE_READING.c0, KEY_TRACKING_CURVE_READING.cx, KEY_TRACKING_CURVE_READING.cy)], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
-  randomPad: { speed: ["slewSpeed", ONE_MINUS_Y], slew: ["slewSpeed", X], placement: ["window", X], width: ["window", ONE_MINUS_Y] },
-  ...Object.fromEntries(Object.values(COMPONENT_CONTROLS).map((layout) => [layout.kind, Object.fromEntries(layout.handleReadings.map(([axis, region, up, step]) => [axis, [region, step ? { kind: 1, c: [0, 1, 0] } : up ? ONE_MINUS_Y : X]]))]))
-});
-var cornerList = (corners) => {
-  const c = Array(9).fill(0);
-  corners.slice(0, 4).forEach((point, i) => {
-    c[2 * i] = num(point.x);
-    c[2 * i + 1] = num(point.y);
-  });
-  c[8] = Math.min(4, corners.length);
-  return c;
-};
-var measure2 = (corners, projection, segment = null, index = 0) => ({ kind: 2, c: [...cornerList(corners), projection, ...segment ? [segment[0].x, segment[0].y, segment[1].x, segment[1].y] : [0, 0, 0, 0], Math.round(num(index))] });
-function motionHandleList(project3) {
-  const out = [];
-  for (const page of list(project3?.pages))
-    for (const cell of list(page?.layout?.cells))
-      for (const component of list(cell?.components)) {
-        for (const handle of motionHandles(component))
-          out.push({ address: handleAddress2(page, cell, component, handle.part), key: handle.key, handle, page, cell, component, part: handle.part, family: motionFamily(handle) });
-      }
-  return out;
-}
-var soloAddress = (handleAddressText) => `${SOLO_PREFIX}.${handleAddressText}`;
-function motionPlayers(project3) {
-  const out = [];
-  for (const page of list(project3?.pages))
-    for (const cell of list(page?.layout?.cells))
-      for (const component of list(cell?.components)) {
-        if (!isMotionRecorder(component))
-          continue;
-        const motion2 = normalizeMotion(component.motion), flight = isFlightKfo(component), linked = motion2.blockId ? list(project3.blocks).find((instance) => instance.id === motion2.blockId && instance.partId === (flight ? FLIGHT_PART : "motion.kfo")) : null;
-        const block = flight ? null : linked || null;
-        out.push({ address: `${KFO_PREFIX}.${block ? block.address : `${page.address}.${cell.address}.${component.address}`}`, page, cell, component, family: recorderFamily(component), block, flight, flightBlock: flight ? linked || null : null, period: motion2.period, targets: motion2.targets });
-      }
-  return out;
-}
-
 // library/runtime/motion.js
 var PLAY_WAIT_MS = 400;
 var EMPTY_SLOTS = Object.freeze([null, null, null]);
@@ -19797,9 +20230,11 @@ function createMotion(options) {
     const handles = motionHandleList(entry);
     for (const player of motionPlayers(entry)) {
       const state = runtime.motionRuntime.get(player.component.id);
-      values.set(`${player.address}.play`, state ? pushedPlaying(state) : 0);
+      values.set(`${player.address}.play`, !player.active ? 0 : state ? pushedPlaying(state) : player.triggered ? 1 : 0);
       values.set(`${player.address}.slot`, state?.slot ?? 3);
       values.set(`${player.address}.recording`, state?.recording ? 1 : 0);
+      if (player.triggered)
+        values.set(`${player.address}.source`, kttSourceValue(entry, player.component));
       const targets = new Map(kfoTargetsOf(runtime.kfoTargets, player.component).map((target) => [target.componentId, target]));
       for (const handle of handles) {
         if (handle.page !== player.page || handle.family !== player.family)
@@ -19879,6 +20314,8 @@ function createMotion(options) {
     if (opt.sound?.engine) {
       const onPage = displayAnimationOn(entry) ? new Set(entriesOf(sheet).map(({ component }) => component)) : new Set;
       for (const player of motionPlayers(entry)) {
+        if (!player.active)
+          continue;
         const state = runtime.motionRuntime.get(player.component.id) || (watch(`${player.address}.playing`) >= 0.5 ? recorderState(player.component) : null);
         if (state && mirrorPlaying(state, watch(`${player.address}.playing`)))
           changedCards = true;
@@ -19922,7 +20359,8 @@ function createMotion(options) {
     for (const state of runtime.motionRuntime.values()) {
       endTake(state);
       disarm(state);
-      state.playing = false;
+      if (!state.triggered)
+        state.playing = false;
     }
     for (const solo of Object.values(runtime.soloStore.components))
       solo.armed = false;
@@ -20464,6 +20902,7 @@ var WATERFALL_SPECTRUM = "WATERFALL";
 var STRIP_SPECTRUM = "STRIP";
 var SCOPE_SPECTRUM = "SCOPE";
 var TUNER_SPECTRUM = "TUNER";
+var VOICE_SCOPE_SPECTRUM = "VOICES";
 var ENV_STAGES = Object.freeze([["idle", 0], ["idle", 0], ["attack", null], ["attack", 1], ["decay", null], ["sustain", 0], ["release", null]]);
 function adsrClockFromEnvelope(stage, progress) {
   const [name, t] = ENV_STAGES[Math.round(Number(stage))] || ENV_STAGES[0];
@@ -20471,7 +20910,7 @@ function adsrClockFromEnvelope(stage, progress) {
 }
 function padBlock(project3, component) {
   const part = list(componentType(component)?.parts)[0], blocks = list(project3?.blocks);
-  const bound = seqBlockId(component) || waterfallBlockId(component) || spectrumStripBlockId(component) || scopeBlockId(component) || tunerBlockId(component);
+  const bound = seqBlockId(component) || waterfallBlockId(component) || spectrumStripBlockId(component) || scopeBlockId(component) || voiceScopeBlockId(component) || tunerBlockId(component);
   if (bound)
     return blocks.find((instance) => instance.id === bound && instance.partId === part) || null;
   for (const path of list(component?.paths))
@@ -20482,7 +20921,7 @@ function padBlock(project3, component) {
     }
   return null;
 }
-var SPECTRUM_PREFIXES = Object.freeze({ [WATERFALL_PART]: WATERFALL_SPECTRUM, [SPECTRUM_STRIP_PART]: STRIP_SPECTRUM, [SCOPE_PART]: SCOPE_SPECTRUM, [TUNER_PART]: TUNER_SPECTRUM });
+var SPECTRUM_PREFIXES = Object.freeze({ [WATERFALL_PART]: WATERFALL_SPECTRUM, [SPECTRUM_STRIP_PART]: STRIP_SPECTRUM, [SCOPE_PART]: SCOPE_SPECTRUM, [VOICE_SCOPE_PART]: VOICE_SCOPE_SPECTRUM, [TUNER_PART]: TUNER_SPECTRUM });
 var spectrumAddress = (block) => block ? `${SPECTRUM_PREFIXES[block.partId] || FILTER_SPECTRUM}.${block.address}` : "";
 
 // library/runtime/pad-motion.js
@@ -20525,14 +20964,6 @@ var PADS = [
       const step = address ? watch(`${SEQ_WATCH}.${address}.step`) : undefined;
       setStepSeqClockStep(clock, Number.isFinite(step) ? step : -1);
     }
-  },
-  {
-    selector: "[data-distortion-glyph]",
-    id: (group) => group.dataset.distortionGlyph,
-    clocks: DISTORTION_PAD_CLOCKS,
-    create: createDistortionPadClock,
-    place: placeDistortionGlyph,
-    set: (clock) => advanceDistortionPadClock(clock, globalThis.performance?.now?.() ?? Date.now())
   },
   {
     selector: "[data-pabfo-wave]",
@@ -20789,6 +21220,7 @@ function createGapFlights({ project: project3 = () => null, sound = null, root =
 function createScopes({ project: project3, sound = null, root = globalThis.document, host, standIn = null, frame: loop = createFrame() }) {
   let frame = 0;
   const drawn = new Map;
+  const voicesDrawn = new Map;
   function signal(component, seconds, entry = project3()) {
     if (!displayAnimationOn(entry) && drawn.has(component.id))
       return drawn.get(component.id);
@@ -20796,14 +21228,37 @@ function createScopes({ project: project3, sound = null, root = globalThis.docum
     drawn.set(component.id, now2);
     return now2;
   }
+  function voiceSignals(component, entry = project3()) {
+    if (!displayAnimationOn(entry) && voicesDrawn.has(component.id))
+      return voicesDrawn.get(component.id);
+    const address = sound?.on ? spectrumAddress(padBlock(entry, component)) : "";
+    const now2 = Array.from({ length: VOICE_SCOPE_SLOTS }, (_, voice) => address ? sound.voiceScope?.(address, voice) ?? null : null);
+    voicesDrawn.set(component.id, now2);
+    return now2;
+  }
+  function drawVoices(entry) {
+    const found = new Map;
+    for (const element of loop.query(root, "[data-voice-scope]")) {
+      const id = element.dataset.voiceScope;
+      if (!found.has(id)) {
+        const hit3 = host(element, id);
+        found.set(id, hit3 ? { ...hit3, signals: voiceSignals(hit3.component, entry), divisions: voiceScopeDivisions(hit3.component, hit3.geometry) } : null);
+      }
+      const hit2 = found.get(id), slot = Number(element.dataset.voiceSlot);
+      if (!hit2 || !hit2.divisions[slot])
+        continue;
+      element.setAttribute("points", voiceScopeTracePoints(hit2.component, hit2.geometry, hit2.divisions[slot], hit2.signals[slot]).map((point) => `${point.x},${point.y}`).join(" "));
+    }
+    return found.size > 0;
+  }
   function tick(time) {
     frame = 0;
     if (!displayAnimationOn(project3()))
       return;
-    const traces = loop.query(root, "[data-scope-trace]");
-    if (!traces.length)
+    const traces = loop.query(root, "[data-scope-trace]"), entry = project3(), voices = drawVoices(entry);
+    if (!traces.length && !voices)
       return;
-    const entry = project3(), seconds = time / 1000;
+    const seconds = time / 1000;
     for (const element of traces) {
       const found = host(element, element.dataset.scopeTrace);
       if (!found)
@@ -20817,7 +21272,7 @@ function createScopes({ project: project3, sound = null, root = globalThis.docum
     if (!frame && displayAnimationOn(project3()))
       frame = loop.request(tick) ? 1 : 0;
   }
-  return { ensureLoop, signal };
+  return { ensureLoop, signal, voiceSignals };
 }
 
 // library/runtime/tuner.js
@@ -21135,9 +21590,16 @@ function createAnimationWarning({ project: project3, persist = () => {}, render 
     for (const [name, value] of Object.entries(prescreenColors(project3())))
       overlay.style.setProperty(name, value);
     overlay.innerHTML = `<div class="lemnos-animation-warning-card"><p>${ANIMATION_WARNING_TEXT}</p><div class="lemnos-animation-warning-buttons">` + ANIMATION_WARNING_CHOICES.map((choice2) => `<button type="button" data-animation-warning="${choice2.id}">${choice2.word}</button>`).join("") + "</div></div>";
-    overlay.addEventListener("pointerdown", (event) => event.stopPropagation());
+    let pressed = false;
+    overlay.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+      pressed = true;
+    });
     overlay.addEventListener("click", (event) => {
       event.stopPropagation();
+      if (!pressed)
+        return;
+      pressed = false;
       const id = event.target.closest?.("[data-animation-warning]")?.dataset.animationWarning;
       if (id)
         choose(id);
@@ -21429,15 +21891,30 @@ function createFullScreen({ doc = () => globalThis.document, changed = () => {} 
 var OVERLAY_ID5 = "lemnos-start";
 var START_TEXT = "Start sound";
 var START_BUSY_TEXT = "Starting…";
-var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: MOD_SWITCH_WORDS.backgroundAnimation, displayAnimation: MOD_SWITCH_WORDS.displayAnimation, about: "About", back: "Back" });
+var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: MOD_SWITCH_WORDS.backgroundAnimation, displayAnimation: MOD_SWITCH_WORDS.displayAnimation, about: "About", back: "Back", version: "Version", updated: "Updated", beta: "This synth is in beta.", learnMore: "Learn more" });
 var words = (value) => typeof value === "string" ? value : "";
 function webAddress(value) {
   const typed = words(value).trim(), url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(typed) ? `https://${typed}` : typed;
   return /^https?:\/\/\S+$/i.test(url) ? url : "";
 }
+var calendarDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(words(value)) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : "";
 function normalizeStartMenu(value) {
-  const about = value?.about;
-  return { logoUrl: words(value?.logoUrl), logoName: words(value?.logoName), about: { text: words(about?.text), designer: words(about?.designer), url: webAddress(about?.url) } };
+  const about = value?.about, beta = value?.beta;
+  return {
+    logoUrl: words(value?.logoUrl),
+    logoName: words(value?.logoName),
+    about: { text: words(about?.text), designer: words(about?.designer), url: webAddress(about?.url) },
+    version: words(value?.version).trim(),
+    updated: calendarDate(value?.updated),
+    beta: { enabled: beta?.enabled === true, text: words(beta?.text) }
+  };
+}
+function shownDate(date, locale = undefined) {
+  return calendarDate(date) ? new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+}
+function versionLine(menu, locale = undefined) {
+  const { version, updated } = normalizeStartMenu(menu);
+  return [version && `${START_MENU_WORDS.version} ${version}`, updated && `${START_MENU_WORDS.updated} ${shownDate(updated, locale)}`].filter(Boolean).join(" · ");
 }
 function createStartScreen({ project: project3, doc = () => globalThis.document, look = () => {}, passes = () => false, persist = () => {}, render = () => {}, animationWarning = null }) {
   let overlay = null, onKey = null, sync = () => {};
@@ -21450,11 +21927,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
     onKey = null;
     sync = () => {};
   }
-  function open({ start = () => true, phone: enterPhone = () => {}, tutorial: startTutorial = () => {} } = {}) {
-    const document2 = doc();
-    if (!document2?.body)
-      return;
-    close();
+  function build(document2, { start = null, enterPhone = () => {}, startTutorial = () => {}, preview: preview2 = false } = {}) {
     look();
     const entry = project3(), menuDesign = normalizeStartMenu(entry?.design?.startMenu), name = words(entry?.name);
     const make = (tag, className, text3) => {
@@ -21472,8 +21945,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       return node;
     };
     const shown2 = make("div");
-    overlay = shown2;
-    shown2.id = OVERLAY_ID5;
+    shown2.id = preview2 ? `${OVERLAY_ID5}-preview` : OVERLAY_ID5;
     shown2.setAttribute("aria-label", name || "Start");
     for (const [variable, value] of Object.entries(prescreenColors(entry)))
       shown2.style.setProperty(variable, value);
@@ -21485,6 +21957,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       title.setAttribute("alt", name);
     } else
       title = make("h1", "lemnos-start-title", name);
+    const versionText = versionLine(menuDesign), version = versionText ? make("p", "lemnos-start-version", versionText) : null;
     const sound = button("sound", START_TEXT, "lemnos-start-sound"), phone = phoneAvailable(entry) ? button("phone", START_MENU_WORDS.phone) : null, tutorial = entry?.tutorial?.steps?.length ? button("tutorial", START_MENU_WORDS.tutorial) : null;
     const toggle2 = (id) => {
       const node = button(id, null, "lemnos-start-switch"), pill = make("span", "lemnos-start-pill"), state2 = make("span", "lemnos-start-state");
@@ -21494,8 +21967,14 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       return { node, state: state2 };
     };
     const { node: animation, state } = toggle2("animation"), { node: displays, state: displayState } = toggle2("displayAnimation"), about = button("about", START_MENU_WORDS.about);
-    const buttons = [sound, phone, tutorial, animation, displays, about].filter(Boolean);
-    menu.append(title, ...buttons);
+    let beta = null, learnMore = null;
+    if (menuDesign.beta.enabled) {
+      beta = make("div", "lemnos-start-beta");
+      learnMore = button("learnMore", START_MENU_WORDS.learnMore);
+      beta.append(make("span", "", START_MENU_WORDS.beta), learnMore);
+    }
+    const buttons = [sound, phone, tutorial, animation, displays, about, learnMore].filter(Boolean);
+    menu.append(...[title, version, sound, phone, tutorial, animation, displays, about, beta].filter(Boolean));
     const aboutPage = make("div", "lemnos-start-about-page"), back = button("back", START_MENU_WORDS.back);
     if (menuDesign.about.text.trim())
       aboutPage.append(make("p", "lemnos-start-about-text", menuDesign.about.text.trim()));
@@ -21508,21 +21987,29 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       aboutPage.append(link);
     }
     aboutPage.append(back);
-    shown2.append(menu, aboutPage);
+    const betaPage = beta ? make("div", "lemnos-start-about-page lemnos-start-beta-page") : null, betaBack = beta ? button("betaBack", START_MENU_WORDS.back) : null;
+    if (betaPage) {
+      if (menuDesign.beta.text.trim())
+        betaPage.append(make("p", "lemnos-start-about-text", menuDesign.beta.text.trim()));
+      betaPage.append(betaBack);
+    }
+    shown2.append(...[menu, aboutPage, betaPage].filter(Boolean));
     let starting = false, page = "menu";
     const draw = () => {
-      shown2.className = ["lemnos-start", starting && "lemnos-starting", page === "about" && "lemnos-start-about"].filter(Boolean).join(" ");
+      shown2.className = ["lemnos-start", preview2 && "lemnos-start-preview", starting && "lemnos-starting", page === "about" && "lemnos-start-about", page === "beta" && "lemnos-start-beta-shown"].filter(Boolean).join(" ");
       shown2.setAttribute("aria-busy", String(starting));
       sound.textContent = starting ? START_BUSY_TEXT : START_TEXT;
-      menu.inert = page === "about";
+      menu.inert = page !== "menu";
       aboutPage.inert = page !== "about";
+      if (betaPage)
+        betaPage.inert = page !== "beta";
     };
     const turn = (to, focus) => {
       page = to;
       draw();
       focus.focus?.();
     };
-    sync = () => {
+    const syncSwitches = () => {
       const on = sheetAnimationOn(project3()?.design?.sheetAnimation);
       animation.setAttribute("aria-checked", String(on));
       state.textContent = on ? "On" : "Off";
@@ -21531,9 +22018,9 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       displayState.textContent = moving ? "On" : "Off";
     };
     draw();
-    sync();
+    syncSwitches();
     const press = async (then = () => {}) => {
-      if (starting)
+      if (!start || starting)
         return;
       starting = true;
       draw();
@@ -21561,41 +22048,61 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       if (setBackgroundAnimation({ enabled: false }, { project: project3() }))
         persist();
       render();
-      sync();
+      syncSwitches();
     });
     displays.addEventListener("click", () => {
       if (setDisplayAnimation(project3(), !displayAnimationOn(project3())))
         persist();
       render();
-      sync();
+      syncSwitches();
     });
     about.addEventListener("click", () => turn("about", back));
     back.addEventListener("click", () => turn("menu", about));
+    learnMore?.addEventListener("click", () => turn("beta", betaBack));
+    betaBack?.addEventListener("click", () => turn("menu", learnMore));
     shown2.addEventListener("pointerdown", (event) => event.stopPropagation());
-    onKey = (event) => {
+    const keydown = (event) => {
       if (event.target?.closest?.('[role="dialog"], [role="alertdialog"]') || passes(event))
         return;
       event.stopPropagation();
-      const list4 = page === "about" ? [back] : buttons, at2 = list4.indexOf(document2.activeElement);
-      if (event.key === "Escape" && page === "about") {
+      const list4 = page === "about" ? [back] : page === "beta" ? [betaBack] : buttons, at2 = list4.indexOf(document2.activeElement);
+      const home = () => page === "about" ? turn("menu", about) : turn("menu", learnMore);
+      if (event.key === "Escape" && page !== "menu") {
         event.preventDefault?.();
-        turn("menu", about);
+        home();
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         event.preventDefault?.();
         list4[at2 < 0 ? 0 : (at2 + (event.key === "ArrowUp" ? list4.length - 1 : 1)) % list4.length].focus?.();
       } else if ((event.key === "Enter" || event.key === " ") && !shown2.contains?.(document2.activeElement)) {
         event.preventDefault?.();
-        if (page === "about")
-          turn("menu", about);
+        if (page !== "menu")
+          home();
         else
           press();
       }
     };
-    globalThis.addEventListener?.("keydown", onKey, true);
-    document2.body.append(shown2);
-    sound.focus?.();
+    return { shown: shown2, sound, keydown, syncSwitches };
   }
-  return { open, close, sync: () => sync(), isOpen: () => overlay !== null };
+  function open({ start = () => true, phone: enterPhone = () => {}, tutorial: startTutorial = () => {} } = {}) {
+    const document2 = doc();
+    if (!document2?.body)
+      return;
+    close();
+    const built = build(document2, { start, enterPhone, startTutorial });
+    overlay = built.shown;
+    sync = built.syncSwitches;
+    onKey = built.keydown;
+    globalThis.addEventListener?.("keydown", onKey, true);
+    document2.body.append(overlay);
+    built.sound.focus?.();
+  }
+  function preview(host) {
+    const document2 = doc();
+    if (!document2 || !host)
+      return;
+    host.append(build(document2, { preview: true }).shown);
+  }
+  return { open, close, preview, sync: () => sync(), isOpen: () => overlay !== null };
 }
 
 // library/runtime/update-check.js
@@ -21894,16 +22401,17 @@ function createPageRuntime(options) {
   const kfoTargets = createKfoStore(), soloStore = createSoloStore(), motionRuntime = new Map;
   const motionStateFor = (component) => {
     if (!motionRuntime.has(component.id))
-      motionRuntime.set(component.id, createRecorderState());
+      motionRuntime.set(component.id, recorderStateFor(component));
     return motionRuntime.get(component.id);
   };
+  const allComponents = () => projectCells2(project3()).flatMap((cell) => list(cell.components));
   const motionStores = { kfoTargets, soloStore, motionRuntime };
   let motionLoadedFor;
   setPatchMotionSource({
-    snapshot: () => hasPatchPicker(project3()) ? motionSnapshot(motionStores, projectCells2(project3()).flatMap((cell) => list(cell.components))) : null,
+    snapshot: () => hasPatchPicker(project3()) ? motionSnapshot(motionStores, allComponents()) : null,
     restore: (saved) => {
       if (hasPatchPicker(project3()))
-        restoreMotion(motionStores, saved);
+        restoreMotion(motionStores, saved, allComponents());
     }
   });
   function tutorialFlash(sheet) {
@@ -21951,6 +22459,10 @@ function createPageRuntime(options) {
       scopeSignals: { get: (id) => {
         const component = componentById(sheet, entry, id);
         return component ? scopes.signal(component, performance.now() / 1000, entry) : null;
+      } },
+      voiceScopeSignals: { get: (id) => {
+        const component = componentById(sheet, entry, id);
+        return component ? scopes.voiceSignals(component, entry) : null;
       } },
       tunerReadouts: { get: (id) => tuners.readouts(id) }
     };
@@ -22079,7 +22591,7 @@ function createPageRuntime(options) {
       motionLoadedFor = projectKey;
       if (hasPatchPicker(entry)) {
         const { presets, choice: choice2 } = patchPresetLibrary.presetState(entry);
-        restoreMotion(motionStores, choice2.preset === null ? null : presets[choice2.preset]?.patch?.motion);
+        restoreMotion(motionStores, choice2.preset === null ? null : presets[choice2.preset]?.patch?.motion, allComponents());
       }
     }
     const sheet = opt.sheet(), components = (sheet?.cells || []).flatMap((cell) => cell.components);
@@ -22122,8 +22634,23 @@ function createPageRuntime(options) {
     targetedOn = element;
     markTargeted(opt.doc, opt.target.owner);
     if (gradient)
-      placeSheetGradients(opt.doc, sheetGradientFollowTarget(opt.doc, project3()));
+      queueGradient(typeof gradient === "function" ? gradient : () => placeSheetGradients(opt.doc, sheetGradientFollowTarget(opt.doc, project3())));
     return true;
+  }
+  let gradientFrame = 0, gradientPlace = null;
+  function queueGradient(place) {
+    gradientPlace = place;
+    if (gradientFrame)
+      return;
+    const run2 = () => {
+      gradientFrame = 0;
+      const placeNow = gradientPlace;
+      gradientPlace = null;
+      placeNow?.();
+    };
+    if (typeof globalThis.requestAnimationFrame !== "function")
+      return run2();
+    gradientFrame = globalThis.requestAnimationFrame(run2);
   }
   const diagram = createDiagramDialog({ project: project3, library, doc: () => opt.doc });
   const animationWarning = createAnimationWarning({ project: project3, persist: () => opt.persist(), render: () => {
@@ -22778,6 +23305,18 @@ function createModHost(ctx) {
       return { outline, family, rotation: turn, paths: handles.map((handle) => (soloSlotMotion(ctx.runtime.soloStore, handle, slot)?.points || []).map((point) => motionSheetPoint(handle, entry.geometry, rotateMotionPoint(motionFamily(handle), point, turn)))) };
     });
   }
+  function clearOf(rect2, other, margin) {
+    if (!rect2 || !other || other.y >= rect2.y + rect2.height || other.y + other.height <= rect2.y || other.x >= rect2.x + rect2.width || other.x + other.width <= rect2.x)
+      return rect2;
+    const above = other.y - margin - rect2.y, below = rect2.y + rect2.height - (other.y + other.height + margin);
+    if (Math.max(above, below) <= 0)
+      return null;
+    return above >= below ? { ...rect2, height: above } : { ...rect2, y: other.y + other.height + margin, height: below };
+  }
+  function recorderPatterns(entry) {
+    const outline = componentOutline(entry.component, entry.geometry), slots = ctx.runtime.motionRuntime.get(entry.component.id)?.slots || [];
+    return [1, 2, 3].map((slot) => ({ outline, paths: [(selectedMotion({ slots, slot }, entry.component)?.points || []).map((point) => motionSheetPoint(entry.component, entry.geometry, point))] }));
+  }
   const isPresetPicker = (component) => hasPaletteManager(component) || hasPatchManager(component);
   const showsCard = (component) => isPresetPicker(component) || isBackgroundAnimation(component);
   const presetLibraryOf = (component) => isPatchPicker(component) ? patchPresetLibrary : palettePresetLibrary;
@@ -22951,6 +23490,22 @@ function createModHost(ctx) {
     const component = modEntry(sheet, ctx.state.modComponent)?.component;
     return isMotionRecorder(component) ? component : null;
   }
+  function kfoSettingsModelFor(component, sheet) {
+    if (isFlightKfo(component))
+      return null;
+    const project3 = ctx.project(), library = ctx.state.library, blockId = motionBlockId(component), instance = blockId ? findInstance(project3, blockId) : null;
+    const kttBlock = component.motion?.kttBlockId ? findInstance(project3, component.motion.kttBlockId) : null, kind = kttBlock?.partId === "motion.ktt" ? { ktt: isKtt(component) } : null;
+    const part = instance && findPart(library, instance.partId), raws = part ? designerParameters(part) : [];
+    const rows = list(part && KFO_SETTINGS_PARAMS[part.id]).map((id) => raws.find((raw) => raw.id === id)).filter(Boolean).map((raw) => moreSettingsRow(project3, library, instance, blockParameter(project3, library, instance, raw), sheet)).filter(Boolean);
+    const trigger = isKtt(component) ? { words: kttTriggerItems(component).find((item) => item.value === kttTrigger(component))?.name || KFO_SETTINGS_WORDS.keys } : null;
+    const model = kfoSettingsModel({ componentId: component.id, kind, rows, trigger });
+    return model.empty ? null : model;
+  }
+  function kttTriggerItems(component) {
+    const project3 = ctx.project(), stages = blockStages(project3, ctx.state.library), own = kttTrigger(component);
+    const lfos = kttLfoBlocks(project3).filter((instance) => instance.id === own || ["shared", "global"].includes(stages.get(instance.id)));
+    return [{ value: KTT_TRIGGER_KEYS, name: KFO_SETTINGS_WORDS.keys }, ...lfos.map((instance) => ({ value: instance.id, name: instance.name || instance.alias || instance.address || instance.id })), { value: KTT_TRIGGER_NONE, name: KFO_SETTINGS_WORDS.none }];
+  }
   const kfoRecording = (recorder) => {
     const runtime = recorder && ctx.runtime.motionRuntime.get(recorder.id);
     return Boolean(runtime?.armed || runtime?.recording);
@@ -22995,17 +23550,41 @@ function createModHost(ctx) {
       const geometry = layout2CellGeometry(sheet, cell);
       return geometry ? { points: componentOutline(component, geometry), selected: chosen.has(component.id) } : null;
     }).filter(Boolean);
-    const exitRect = kfoExitPlace(sheet, boundsOfPoints(outline), card, MOD_EXIT_LABEL), [exit] = exitCardControls(exitRect);
+    const settingsModel = recording ? null : kfoSettingsModelFor(entry.component, sheet), open = Boolean(settingsModel) && ctx.state.kfoMore === entry.component.id;
+    const buttons = settingsModel ? kfoMorePlace(sheet, boundsOfPoints(outline), card, MOD_KFO_MORE_LABEL, MOD_EXIT_LABEL) : { more: null, exit: kfoExitPlace(sheet, boundsOfPoints(outline), card, MOD_EXIT_LABEL) };
+    const exitRect = buttons.exit, [exit] = exitCardControls(exitRect), moreRect = buttons.more;
+    const more = moreRect ? { id: "kfo-more", control: "kfo-more", action: "press", box: moreRect, point: { x: moreRect.x + moreRect.width / 2, y: moreRect.y + moreRect.height / 2 }, componentId: entry.component.id } : null;
     const placed2 = pageEntries(sheet).map(({ cell, component }) => {
       const geometry = layout2CellGeometry(sheet, cell);
       return geometry ? boundsOfPoints(componentOutline(component, geometry)) : null;
     }).filter(Boolean);
-    const title = modKfoTitleRect(sheet, [...placed2, card.rect, exitRect], card.size.margin, pageAreaRects(sheet, shownPageAreas(ctx.project())));
-    const veils = renderModKfoVeilSvg(recording ? others() : [modKfoVeil(outline)], { sheet, words: !recording, ring, targets, rotates, title, labelStyles: options.labelStyles, design, roleStyle: options.roleStyle, roleFilters: options.roleFilters, unit: componentUnit(entry.component, entry.geometry) });
+    const row = card.size.row, margin = card.size.margin;
+    const lines = open ? kfoSettingsLines(settingsModel, num(sheet.width) - 2 * margin - row * 0.44, row) : 0;
+    const place = modKfoSettingsPlace(sheet, [...placed2, card.rect, exitRect, ...moreRect ? [moreRect] : []], margin, pageAreaRects(sheet, shownPageAreas(ctx.project())), lines * KFO_SETTINGS_LINE_ROWS * row), title = place.title;
+    const settings = open && place.settings ? (() => {
+      const layoutOf2 = kfoSettingsLayout(settingsModel, place.settings.box, row);
+      return { model: settingsModel, rect: place.settings.box, layout: layoutOf2, controls: kfoSettingsControls(settingsModel, layoutOf2) };
+    })() : null;
+    const change = settings && ctx.state.kttTriggerList === entry.component.id ? settings.layout.items.find((item) => item.trigger)?.change : null;
+    const triggers = change ? (() => {
+      const listModel = kttTriggerCardModel({ componentId: entry.component.id, items: kttTriggerItems(entry.component), chosen: kttTrigger(entry.component) }), size = kttTriggerCardSize(listModel, sheet, { labelSize, scale });
+      const rect2 = kttTriggerCardPlace(sheet, change, size), layoutOf2 = kttTriggerCardLayout(listModel, rect2, size);
+      return { model: listModel, size, rect: rect2, layout: layoutOf2, controls: kttTriggerCardControls(listModel, layoutOf2) };
+    })() : null;
+    const pathsRect = open ? clearOf(modKfoPatternRect(sheet, boundsOfPoints(outline), margin), settings?.rect, margin) : null;
+    const paths = pathsRect ? (() => {
+      const layoutOf2 = kfoPatternLayout(pathsRect, null, { rotate: false });
+      return { layout: layoutOf2, controls: kfoPatternControls(model, layoutOf2) };
+    })() : null;
+    const veils = renderModKfoVeilSvg(recording ? others() : [modKfoVeil(outline)], { sheet, words: !recording, ring, targets, rotates, title, titleWords: isKtt(entry.component) ? MOD_KTT_TITLE : undefined, labelStyles: options.labelStyles, design, roleStyle: options.roleStyle, roleFilters: options.roleFilters, unit: componentUnit(entry.component, entry.geometry) });
     const flight = isFlightKfo(entry.component);
-    modDrawn = { controls: [...flight ? [] : kfoCardControls(model, layout), ...rotates, exit], zones: [...flight ? [] : [card.rect], ...rotates.map((control) => control.box), exitRect] };
+    modDrawn = {
+      controls: [...triggers ? triggers.controls : [], ...flight ? [] : kfoCardControls(model, layout), ...rotates, ...more ? [more] : [], exit, ...settings ? settings.controls : [], ...paths ? paths.controls : []],
+      zones: [...triggers ? [triggers.rect] : [], ...flight ? [] : [card.rect], ...rotates.map((control) => control.box), ...moreRect ? [moreRect] : [], exitRect, ...settings ? [settings.rect] : [], ...paths ? [paths.layout.rect] : []]
+    };
     const cardOptions = { ...options, design, unit: card.size.unit };
-    return veils + (flight ? "" : renderKfoCardSvg(model, layout, { ...cardOptions, attributes: `style="left:${card.rect.x}px;top:${card.rect.y}px"` })) + renderModKfoExitSvg(exitRect, exit, { ...cardOptions, body: true, attributes: `style="left:${exitRect.x}px;top:${exitRect.y}px"` });
+    const at2 = (rect2) => `style="left:${rect2.x}px;top:${rect2.y}px"`;
+    return veils + (flight ? "" : renderKfoCardSvg(model, layout, { ...cardOptions, attributes: at2(card.rect) })) + (more ? renderModKfoMoreSvg(moreRect, more, { ...cardOptions, lit: open, attributes: at2(moreRect) }) : "") + renderModKfoExitSvg(exitRect, exit, { ...cardOptions, body: true, attributes: at2(exitRect) }) + (settings ? renderKfoSettingsSvg(settings.model, settings.layout, { ...cardOptions, attributes: at2(settings.rect) }) : "") + (paths ? renderKfoPatternsSvg(model, paths.layout, recorderPatterns(entry), { ...cardOptions, attributes: at2(paths.layout.rect) }) : "") + (triggers ? renderKttTriggerCardSvg(triggers.model, triggers.layout, { ...cardOptions, unit: triggers.size.unit, attributes: at2(triggers.rect) }) : "");
   }
   function renderModOverlay(sheet) {
     if (tutorialActive())
@@ -23077,6 +23656,8 @@ function createModHost(ctx) {
     ctx.state.animationCategory = null;
     ctx.state.morePage = null;
     ctx.state.infoPage = null;
+    ctx.state.kttTriggerList = null;
+    ctx.state.kfoMore = null;
     enterModMode(componentId);
     ctx.render();
   }
@@ -23167,6 +23748,8 @@ function createModHost(ctx) {
     ctx.state.animationCategory = null;
     ctx.state.morePage = null;
     ctx.state.infoPage = null;
+    ctx.state.kttTriggerList = null;
+    ctx.state.kfoMore = null;
     if (ctx.state.modMode && !ctx.state.modLeaveAt)
       leaveModMode();
     else
@@ -23460,6 +24043,37 @@ function createModHost(ctx) {
     const sheet = ctx.layout2ForProject(), component = modEntry(sheet, control.componentId)?.component;
     if (!component)
       return;
+    if (control.control === "kfo-more") {
+      ctx.state.kfoMore = ctx.state.kfoMore === component.id ? null : component.id;
+      ctx.state.kttTriggerList = null;
+      return ctx.render();
+    }
+    if (control.control === "kfo-kind") {
+      if (control.ktt === true === isKtt(component))
+        return;
+      component.motion = normalizeMotion({ ...component.motion, triggered: control.ktt === true });
+      const state = ctx.runtime.motionRuntime.get(component.id);
+      if (state) {
+        disarm(state);
+        state.triggered = isKtt(component);
+        state.playing = isKtt(component);
+      }
+      ctx.state.kttTriggerList = null;
+      ctx.persist();
+      ctx.sound.update(ctx.soundProject());
+      return ctx.render();
+    }
+    if (control.control === "kfo-trigger-change") {
+      ctx.state.kttTriggerList = ctx.state.kttTriggerList === component.id ? null : component.id;
+      return ctx.render();
+    }
+    if (control.control === "kfo-trigger") {
+      component.motion = normalizeMotion({ ...component.motion, trigger: control.trigger });
+      ctx.state.kttTriggerList = null;
+      ctx.persist();
+      ctx.sound.update(ctx.soundProject());
+      return ctx.render();
+    }
     const recorder = isMotionRecorder(component), runtime = recorder && ctx.runtime.motionStateFor(component), now2 = performance.now() / 1000;
     if (!recorder && ["kfo-record", "kfo-play", "kfo-slot"].includes(control.control)) {
       const driver = auxDriverOf(component, sheet);
@@ -23663,6 +24277,7 @@ function createCursorHandoff(options) {
   const cursorDot = preferences.cursorDot !== false;
   let active = null, pressed = null, source = "", highlighted = null;
   let lastX = 0, lastY = 0, freeX = 0, freeY = 0, overHost = false, seen = false;
+  let touchId = null, touchX = 0, touchY = 0;
   let stepped = null, stepAnchor = null, goalX = null, lastStep = null;
   let virtual = false, realX = null, realY = null, virtualAnchor = null;
   let suppressMenu = false;
@@ -23740,12 +24355,8 @@ function createCursorHandoff(options) {
     element.classList.toggle(STATE_CLASSES.held, held);
     element.classList.toggle(STATE_CLASSES.available, !held);
   }
-  function refresh() {
+  function decide() {
     const element = host();
-    if (element) {
-      element.classList?.add?.("nav-host");
-      element.classList?.toggle?.("nav-cursor-host", cursorDot);
-    }
     const held = active || pressed;
     let next = null;
     if (held)
@@ -23759,6 +24370,15 @@ function createCursorHandoff(options) {
       next = element && overHost && seen ? find(lastX, lastY) : null;
     }
     highlighted = next;
+    return next;
+  }
+  function refresh() {
+    const element = host();
+    if (element) {
+      element.classList?.add?.("nav-host");
+      element.classList?.toggle?.("nav-cursor-host", cursorDot);
+    }
+    const next = decide();
     highlight(next ? { ...next, ...locate(next) || {} } : null, { virtual, x: lastX, y: lastY });
     markTarget(next);
     placeDot();
@@ -23784,7 +24404,7 @@ function createCursorHandoff(options) {
     travel(dx / s, dy / s, active);
     refresh();
   }
-  function take(address) {
+  function take(address, event = null) {
     if (holding())
       return true;
     if (!host())
@@ -23804,10 +24424,14 @@ function createCursorHandoff(options) {
     active = target;
     freeX = lastX;
     freeY = lastY;
+    const finger = event?.pointerType === "touch";
+    touchId = finger ? event.pointerId : null;
+    touchX = lastX;
+    touchY = lastY;
     begin(target);
     hideCursor(true);
     refresh();
-    if (!locked())
+    if (!finger && !locked())
       lockPointer(lockElement);
     return true;
   }
@@ -23835,6 +24459,7 @@ function createCursorHandoff(options) {
     const target = active, wasLocked = locked();
     active = null;
     source = "";
+    touchId = null;
     if (wasLocked)
       doc.exitPointerLock?.();
     hideCursor(false);
@@ -23965,7 +24590,7 @@ function createCursorHandoff(options) {
     if (action === ADJUST_ACTION) {
       if (repeat)
         return holding() || Boolean(highlighted);
-      return take(address);
+      return take(address, event);
     }
     if (STEP_ACTIONS[action]) {
       if (!host())
@@ -24034,6 +24659,17 @@ function createCursorHandoff(options) {
   }
   const onPointerMove = (event) => {
     if (active) {
+      if (touchId !== null) {
+        if (event.pointerId !== touchId)
+          return;
+        const dx = event.clientX - touchX, dy = event.clientY - touchY;
+        touchX = event.clientX;
+        touchY = event.clientY;
+        freeX = touchX;
+        freeY = touchY;
+        queueTravel(dx, dy);
+        return;
+      }
       if (!locked()) {
         freeX = event.clientX;
         freeY = event.clientY;
@@ -24094,9 +24730,10 @@ function createCursorHandoff(options) {
     if (address === PRIMARY_POINTER) {
       if (!overHost)
         return;
-      refresh();
+      decide();
       if (actionDown(address, { event }))
         event.preventDefault?.();
+      refresh();
       return;
     }
     if (actionFor(address) && actionDown(address, { event })) {
@@ -24105,6 +24742,8 @@ function createCursorHandoff(options) {
     }
   };
   const onPointerUp = (event) => {
+    if (touchId !== null && event.pointerId !== touchId)
+      return;
     actionUp(`Mouse:${event.button}`);
     if (event.pointerType === "touch") {
       overHost = false;
@@ -24143,6 +24782,7 @@ function createCursorHandoff(options) {
       const target = active;
       active = null;
       source = "";
+      touchId = null;
       hideCursor(false);
       end(target);
     }
@@ -24717,6 +25357,7 @@ function connectEngine(node) {
         flights: message.flights || [],
         watchAddresses: message.watch || [],
         spectrumAddresses: message.spectra || [],
+        voiceScopeAddresses: message.voiceScopes || [],
         param: (address) => byAddress.get(address) || null,
         setParam: (param, value) => send({ type: "param", param, value }),
         noteOn: (note, velocity = 1) => send({ type: "noteOn", note, velocity }),
@@ -24732,7 +25373,8 @@ function connectEngine(node) {
         setSequence: (flight, numbers) => send({ type: "sequence", flight, numbers: Array.from(numbers) }),
         flight: (flight, ball) => send({ type: "flight", flight, flying: Boolean(ball?.flying), strike: ball?.strike ?? -1, height: ball?.height ?? 0.5, across: ball?.across ?? 0 }),
         watch: () => ask({ type: "watch" }),
-        spectrum: (n2 = 2048) => ask({ type: "spectrum", n: n2 })
+        spectrum: (n2 = 2048) => ask({ type: "spectrum", n: n2 }),
+        voices: (n2 = 2048) => ask({ type: "voices", n: n2 })
       });
     };
   });
@@ -24774,7 +25416,8 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
     shape: "",
     sent: new Map,
     watched: new Map,
-    spectra: new Map
+    spectra: new Map,
+    voiceScopes: new Map
   };
   const takes = new Map;
   const sequences = new Map;
@@ -24801,6 +25444,7 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       sound.engine = engine;
       sound.sent = new Map;
       sound.spectra = new Map;
+      sound.voiceScopes = new Map;
       sound.issues = result.issues || [];
       push();
       for (const [key, xy] of takes) {
@@ -24840,6 +25484,11 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
         if (sound.engine === engine)
           sound.spectra = new Map(engine.spectrumAddresses.map((address, i) => [address, signals[i]]));
       });
+    if (engine?.voiceScopeAddresses?.length)
+      engine.voices(2048).then(({ scopes }) => {
+        if (sound.engine === engine)
+          sound.voiceScopes = new Map(engine.voiceScopeAddresses.map((address, i) => [address, scopes[i]]));
+      });
     if (engine?.watchAddresses.length)
       engine.watch().then((values) => {
         if (sound.engine === engine)
@@ -24869,7 +25518,7 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
       clearTimeout(scopeTimer);
       sound.engine?.node.disconnect();
       sound.context?.close();
-      Object.assign(sound, { context: null, engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, issues: [] });
+      Object.assign(sound, { context: null, engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, voiceScopes: new Map, issues: [] });
       set("off");
     },
     update(project3, { addresses = null, structural = true } = {}) {
@@ -24932,6 +25581,13 @@ function createSound({ build, shape = () => "", paramValues, onChange = () => {}
     },
     scope(address, count = 96, span2 = 1024) {
       const samples = sound.spectra.get(address);
+      if (!samples?.length)
+        return null;
+      const window2 = steady(samples, span2);
+      return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
+    },
+    voiceScope(address, voice, count = 96, span2 = 1024) {
+      const samples = sound.voiceScopes.get(address)?.[voice];
       if (!samples?.length)
         return null;
       const window2 = steady(samples, span2);

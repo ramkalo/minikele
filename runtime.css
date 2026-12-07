@@ -153,22 +153,23 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 /* The start screen of an exported synth (start-screen.js), its start menu: the page's color as a wash over the whole
    synth, which shows through it blurred. Under the prescreen and the update notice, in the prescreen's colors. Its words
    are paragraph text; its title is edge label text at 8 times its size (text-styles.js TITLE_MULTIPLE, --lm-title-size),
-   in the edge labels' color, and a logo in its place is as tall as that title. The menu and the about page share one
-   place and fade into each other (.lemnos-start-about on the screen). */
-.lemnos-start { position: fixed; inset: 0; z-index: 800; display: grid; place-items: center; padding: 6vmin; box-sizing: border-box; overflow: auto; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
-.lemnos-start-menu, .lemnos-start-about-page { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2vmin; max-width: 100%; transition: opacity 160ms ease, visibility 160ms; }
+   in the edge labels' color, and a logo in its place is as tall as that title. The menu, the about page and the beta page
+   share one place and fade into each other (.lemnos-start-about or .lemnos-start-beta-shown on the screen). The screen
+   is a size container, so its parts follow it (cqmin): the whole window, or the Start tab's preview box. */
+.lemnos-start { position: fixed; inset: 0; z-index: 800; container-type: size; display: grid; place-items: center; padding: 6vmin; box-sizing: border-box; overflow: auto; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
+.lemnos-start-menu, .lemnos-start-about-page { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqmin; max-width: 100%; transition: opacity 160ms ease, visibility 160ms; }
 .lemnos-start-about-page { max-width: min(60ch, 100%); opacity: 0; visibility: hidden; }
-.lemnos-start-about .lemnos-start-menu { opacity: 0; visibility: hidden; }
-.lemnos-start-about .lemnos-start-about-page { opacity: 1; visibility: visible; }
-.lemnos-start-title { margin: 0 0 4vmin; max-width: 100%; color: var(--prescreen-title); font-family: var(--lm-edge-family); font-weight: var(--lm-edge-weight); font-size: var(--lm-title-size); letter-spacing: var(--lm-edge-tracking); text-transform: var(--lm-edge-case, none); line-height: 1; -webkit-text-stroke: var(--lm-edge-outline-width, 0) var(--lm-edge-outline, transparent); paint-order: stroke fill; overflow-wrap: anywhere; }
+.lemnos-start:is(.lemnos-start-about, .lemnos-start-beta-shown) .lemnos-start-menu { opacity: 0; visibility: hidden; }
+.lemnos-start-about .lemnos-start-about-page:not(.lemnos-start-beta-page), .lemnos-start-beta-shown .lemnos-start-beta-page { opacity: 1; visibility: visible; }
+.lemnos-start-title { margin: 0 0 4cqmin; max-width: 100%; color: var(--prescreen-title); font-family: var(--lm-edge-family); font-weight: var(--lm-edge-weight); font-size: var(--lm-title-size); letter-spacing: var(--lm-edge-tracking); text-transform: var(--lm-edge-case, none); line-height: 1; -webkit-text-stroke: var(--lm-edge-outline-width, 0) var(--lm-edge-outline, transparent); paint-order: stroke fill; overflow-wrap: anywhere; }
 .lemnos-start-title.lemnos-start-logo { height: var(--lm-title-size); width: auto; object-fit: contain; }
-.lemnos-start button { min-width: 32vmin; padding: 10px 24px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: var(--prescreen-button); border: 1px solid var(--prescreen-lines); border-radius: 4px; }
+.lemnos-start button { min-width: 32cqmin; padding: 10px 24px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: var(--prescreen-button); border: 1px solid var(--prescreen-lines); border-radius: 4px; }
 .lemnos-start button:is(:hover, :focus-visible) { border-color: var(--prescreen-text); outline: none; }
 /* Start sound: the largest button, the words' color with the page's color for its words. */
-.lemnos-start button.lemnos-start-sound { min-width: 48vmin; margin-bottom: 2vmin; padding: 24px 48px; color: var(--prescreen-page); background: var(--prescreen-text); border-color: var(--prescreen-text); }
+.lemnos-start button.lemnos-start-sound { min-width: 48cqmin; margin-bottom: 2cqmin; padding: 24px 48px; color: var(--prescreen-page); background: var(--prescreen-text); border-color: var(--prescreen-text); }
 .lemnos-start button.lemnos-start-sound:is(:hover, :focus-visible) { outline: 2px solid var(--prescreen-text); outline-offset: 3px; }
 /* Background Animations: its name, a pill with a knob that sits left (off) or right (on), and On or Off. */
-.lemnos-start button.lemnos-start-switch { display: flex; align-items: center; justify-content: center; gap: 1.5vmin; }
+.lemnos-start button.lemnos-start-switch { display: flex; align-items: center; justify-content: center; gap: 1.5cqmin; }
 .lemnos-start-pill { position: relative; flex: none; width: 2.6em; height: 1.3em; box-sizing: border-box; border: 1px solid var(--prescreen-lines); border-radius: 999px; }
 .lemnos-start-knob { position: absolute; top: 50%; left: .2em; width: .8em; height: .8em; border-radius: 50%; background: var(--prescreen-lines); transform: translateY(-50%); transition: left 160ms ease, background-color 160ms ease; }
 .lemnos-start-switch[aria-checked="true"] .lemnos-start-pill { border-color: var(--prescreen-text); }
@@ -177,6 +178,12 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 .lemnos-start-about-page p { margin: 0; }
 .lemnos-start-about-text { line-height: 1.55; white-space: pre-line; }
 .lemnos-start-about-link { color: inherit; overflow-wrap: anywhere; }
+/* The version line under the title, and the beta warning under the buttons: its line with Learn more beside it. */
+.lemnos-start-version { margin: -2cqmin 0 2cqmin; }
+.lemnos-start-beta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2cqmin; margin-top: 2cqmin; }
+.lemnos-start .lemnos-start-beta button { min-width: 0; }
+/* The Start tab's preview: the same screen in the stage's box, over the stage, not the window. */
+.lemnos-start.lemnos-start-preview { position: absolute; z-index: auto; padding: 4%; -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--prescreen-page); }
 html .lemnos-start, html .lemnos-start * { cursor: auto !important; }
 html .lemnos-start button, html .lemnos-start a { cursor: pointer !important; }
 /* From the press until the sound is on: Start sound reads "Starting…". */

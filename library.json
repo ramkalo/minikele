@@ -2689,7 +2689,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "mod.lfo",
-      "version": "4.0.1",
+      "version": "4.0.2",
       "kind": "dsp",
       "category": "mod",
       "engine": "modulation",
@@ -2896,6 +2896,7 @@
         "void setParams(double rate, double shape, double intensity, double low, double high, double attack, double retrigger = 0, double sync = 0, double tempo = 120)",
         "void noteOn()",
         "double currentPhase() const",
+        "double wave() const",
         "double value() const",
         "void process(float* out, int offset, int n)",
         "double advance(int n)"
@@ -2914,8 +2915,8 @@
         {
           "path": "src/dsp/mod/Lfo.hpp",
           "role": "entry",
-          "sha256": "752b80128f9c73e43ae896d8400afd7145852f9715a92410909861f485583577",
-          "bytes": 4348
+          "sha256": "041eaabde3610dc0fd4fce2532615f12bb3772e0e5fdff4d9282971148cfdf37",
+          "bytes": 4541
         },
         {
           "path": "src/dsp/mod/lfoMath.hpp",
@@ -2948,7 +2949,7 @@
           "bytes": 6423
         }
       ],
-      "bundleHash": "216adb9cffe6b216ce888895c4b6afc3fb5edc4f1243e60d46d11c86f9fa2520"
+      "bundleHash": "5b634e6c785e3ba5fa1abbdfa761a35ecccd7b1193878802187c888dfd9ed9df"
     },
     {
       "schema": "lemnos-part/1",
@@ -3323,7 +3324,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "motion.kfo",
-      "version": "3.0.5",
+      "version": "3.0.6",
       "kind": "dsp",
       "category": "motion",
       "engine": "motion",
@@ -3371,7 +3372,7 @@
       "perf": {},
       "root": "dsp",
       "manifestPath": "library/parts/dsp/motion.kfo.json",
-      "purpose": "motion.kfo in the engine: every KFO and SOLOKFO of a project played from tables the engine generator bakes\n(src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles' paths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
+      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
       "parameters": [
         {
           "id": "period",
@@ -3451,7 +3452,10 @@
         }
       ],
       "api": [
-        "enum class KfoPlayerKind : int { Linked = 0, Free = 1, Solo = 2, Flight = 3 }",
+        "enum class KfoPlayerKind : int { Linked = 0, Free = 1, Solo = 2, Flight = 3, Triggered = 4 }",
+        "constexpr int KTT_SOURCE_KEYS",
+        "constexpr int KTT_SOURCE_NONE",
+        "constexpr int KTT_SOURCE_LFO",
         "struct KfoPlayerSpec",
         "int kind",
         "int family",
@@ -3460,6 +3464,7 @@
         "int play, slot, recording, rotation",
         "int firstTarget, targetCount",
         "int flight",
+        "int speed",
         "struct KfoTargetSpec",
         "int handle",
         "int on",
@@ -3483,9 +3488,13 @@
         "int paramCount",
         "const ZoneSpec* zones",
         "int zoneCount",
+        "int lfoCount",
         "constexpr int KFO_WATCH_FIELDS",
         "class KfoHost",
         "void prepare(const KfoTables& tables, double sampleRate)",
+        "void keyEdge(bool press)",
+        "void setLfoWaves(const double* waves, int count)",
+        "bool isTracing(int player) const",
         "bool owns(int param) const",
         "void setTake(int player, int slot, const float* xy, int count)",
         "void setFlight(int player, bool on, double x, double y)",
@@ -3507,8 +3516,8 @@
         {
           "path": "src/dsp/motion/KfoHost.hpp",
           "role": "entry",
-          "sha256": "e6052dc9ff9322bf2e1510d97ef4b875e03426b6176874d115f5b29d06572c38",
-          "bytes": 11648
+          "sha256": "39bd27a4471ebcc929b6aabb5fa03075c557e30dcb8d3b67509442d720a8892b",
+          "bytes": 17956
         },
         {
           "path": "src/dsp/motion/HandleFeel.hpp",
@@ -3519,8 +3528,8 @@
         {
           "path": "src/dsp/motion/MotionPlayer.hpp",
           "role": "dependency",
-          "sha256": "3f70887ca7a241064db296beea4026901add408f8f6d15bb8357fad6b56f258c",
-          "bytes": 10240
+          "sha256": "9b975f30d732cc1531479115695726d96965858407d7238615d069066d1d5675",
+          "bytes": 15716
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3537,11 +3546,272 @@
         {
           "path": "test/dsp/kfo.test.cpp",
           "role": "test",
-          "sha256": "08a6a9b181c19a5f6061ea40045faf5013b6619efacffbf6677e427d06129f2d",
-          "bytes": 12601
+          "sha256": "128d3bcccd323cbe26a2d57119a8745cecbec2531a6386c033f5660c42d0f101",
+          "bytes": 18687
         }
       ],
-      "bundleHash": "d0b33e51c0d7b5a518fb7c095ceefa05b9c312e53a0b588ef6bfd9770554ccb7"
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "motion.ktt",
+      "version": "1.0.0",
+      "kind": "dsp",
+      "category": "motion",
+      "engine": "motion",
+      "stages": [
+        "shared"
+      ],
+      "name": "KTT",
+      "summary": "The block half of a KTT (kinetic triggered trajectory): linked to a motion pad beside its KFO block, it sets how that pad traces its motion each time its trigger fires while its KFO/KTT toggle is on KTT — speed, direction, depth, mode, edge — and fire, which fires it, as block parameters that components drive and MIDI reaches (LFO and ENV routes to them are not built yet). The engine plays every KTT (KfoHost.hpp) and sets the parameters its targets' paths set while it traces.",
+      "tags": [
+        "ktt",
+        "motion",
+        "recorder",
+        "handles",
+        "trigger"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/motion/KfoHost.hpp",
+      "tests": [
+        "test/dsp/kfo.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "component",
+          "name": "Motion pad",
+          "kind": "data",
+          "direction": "in",
+          "rate": "block",
+          "description": "The motion pad whose `motion.kttBlockId` names this block (it plays by it while its KFO/KTT toggle, `motion.triggered`, is on KTT): its targets and its trigger (`motion.trigger`: the keys, a Shared or Global LFO, or none), baked into the engine (src/shared/kfo-tables.js) and sent by the page as its source param; its takes, sent by the page as they are recorded (lemnos_set_motion)."
+        },
+        {
+          "id": "handles",
+          "name": "Target handles",
+          "kind": "control",
+          "direction": "out",
+          "rate": "frame",
+          "description": "While it traces, each block the motion point (MotionPlayer::traceAt at kttTraceU), turned by each target's rotation and scaled by depth around where the handle rested when the trace started (kfoDepthPoint), moves the target handles; each handle's paths set their parameters through their readings and feels (HandleFeel.hpp), which the engine owns until the trace ends and then hands back."
+        }
+      ],
+      "host": "The engine runs it (KfoHost in the generated Engine.hpp, before each block): the page sends each KTT's play (armed), slot, recording and source as params (KFO.*) and each take (lemnos_set_motion); the synth tells it the key edges (keyEdge, as the Shared envelopes open and close) and the Shared and Global LFOs' waves after each block (setLfoWaves). It reads back each player's point and each driven handle's point (lemnos_watch) to draw them.",
+      "notes": [
+        "A KTT plays (is armed) from the start; its Play button disarms and arms it. A KTT that does not play, or records a take, takes no trigger.",
+        "Slot 3 starts on the built-in roller coaster (KTT_COASTER, sketch SK056) until a take is recorded over it.",
+        "A motion pad with no KTT block plays as a KFO only.",
+        "An LFO trigger reads the LFO's wave at the end of each block, so a trace starts up to one block (at most 128 samples) after the crossing. A Voice LFO has one copy per voice and cannot be a trigger (engine.ktt.source)."
+      ],
+      "perf": {},
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/motion.ktt.json",
+      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
+      "parameters": [
+        {
+          "id": "speed",
+          "name": "Speed",
+          "kind": "float",
+          "min": 50,
+          "max": 20000,
+          "default": 1000,
+          "taper": "exp",
+          "unit": "ms",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "How long one trace takes, from the motion's first point to its last (a ping-pong goes there and back in this time), whatever the recording's own length."
+        },
+        {
+          "id": "direction",
+          "name": "Direction",
+          "kind": "enum",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Forward",
+            "Reverse",
+            "Ping-pong"
+          ],
+          "note": "How a trace reads the motion: first to last, last to first, or there and back within one Speed (kttTraceU)."
+        },
+        {
+          "id": "depth",
+          "name": "Depth",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 1,
+          "taper": "linear",
+          "unit": "%",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "How far the trace moves each target handle, around where the handle rested when the trace started (kfoDepthPoint): 1 the motion as recorded, 0 none."
+        },
+        {
+          "id": "mode",
+          "name": "Mode",
+          "kind": "enum",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Retrigger",
+            "Current override"
+          ],
+          "note": "Retrigger: a trigger during a trace starts it again from its start. Current override: the trace under way runs out, and triggers during it are ignored."
+        },
+        {
+          "id": "edge",
+          "name": "Edge",
+          "kind": "enum",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Press",
+            "Release",
+            "Both"
+          ],
+          "note": "Which way of its trigger fires it: a key pressed (an LFO crossing its middle going up, Fire going on), released (coming down, going off), or both."
+        },
+        {
+          "id": "fire",
+          "name": "Fire",
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "Fires the KTT whatever its trigger: going on is a press, going off a release (Edge says which fire it). A component, a MIDI note or a gamepad button that drives it fires the KTT."
+        }
+      ],
+      "api": [
+        "enum class KfoPlayerKind : int { Linked = 0, Free = 1, Solo = 2, Flight = 3, Triggered = 4 }",
+        "constexpr int KTT_SOURCE_KEYS",
+        "constexpr int KTT_SOURCE_NONE",
+        "constexpr int KTT_SOURCE_LFO",
+        "struct KfoPlayerSpec",
+        "int kind",
+        "int family",
+        "double period",
+        "int blockPeriod, blockDirection, blockDepth, blockPhase, blockPlay",
+        "int play, slot, recording, rotation",
+        "int firstTarget, targetCount",
+        "int flight",
+        "int speed",
+        "struct KfoTargetSpec",
+        "int handle",
+        "int on",
+        "int rotation",
+        "struct KfoHandleSpec",
+        "int x, y",
+        "int firstEntry, entryCount",
+        "struct KfoEntrySpec",
+        "int param",
+        "HandleReading reading",
+        "SlotFeel feel",
+        "struct KfoTables",
+        "const KfoPlayerSpec* players",
+        "int playerCount",
+        "const KfoTargetSpec* targets",
+        "int targetCount",
+        "const KfoHandleSpec* handles",
+        "int handleCount",
+        "const KfoEntrySpec* entries",
+        "int entryCount",
+        "int paramCount",
+        "const ZoneSpec* zones",
+        "int zoneCount",
+        "int lfoCount",
+        "constexpr int KFO_WATCH_FIELDS",
+        "class KfoHost",
+        "void prepare(const KfoTables& tables, double sampleRate)",
+        "void keyEdge(bool press)",
+        "void setLfoWaves(const double* waves, int count)",
+        "bool isTracing(int player) const",
+        "bool owns(int param) const",
+        "void setTake(int player, int slot, const float* xy, int count)",
+        "void setFlight(int player, bool on, double x, double y)",
+        "void process(int n, const double* values, Apply&& apply)",
+        "int watchCount() const",
+        "int watch(float* out, int capacity) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/motion/KfoHost.hpp",
+          "role": "entry",
+          "sha256": "39bd27a4471ebcc929b6aabb5fa03075c557e30dcb8d3b67509442d720a8892b",
+          "bytes": 17956
+        },
+        {
+          "path": "src/dsp/motion/HandleFeel.hpp",
+          "role": "dependency",
+          "sha256": "ef8bb08d722456f31a83dcabd788fb382746b4c28173475d25077c8b8fc4f244",
+          "bytes": 8530
+        },
+        {
+          "path": "src/dsp/motion/MotionPlayer.hpp",
+          "role": "dependency",
+          "sha256": "9b975f30d732cc1531479115695726d96965858407d7238615d069066d1d5675",
+          "bytes": 15716
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/dsp/kfo.test.cpp",
+          "role": "test",
+          "sha256": "128d3bcccd323cbe26a2d57119a8745cecbec2531a6386c033f5660c42d0f101",
+          "bytes": 18687
+        }
+      ],
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
     },
     {
       "schema": "lemnos-part/1",
@@ -4503,335 +4773,6 @@
         }
       ],
       "bundleHash": "ce6dc36644a1192c4a934dae625ef5dff6a8c63e017aacfa79860dfce64f5acb"
-    },
-    {
-      "schema": "lemnos-part/1",
-      "id": "seq.gap-flight",
-      "version": "1.0.4",
-      "kind": "dsp",
-      "category": "seq",
-      "engine": "note",
-      "stages": [
-        "shared"
-      ],
-      "name": "Gap Flight sequencer",
-      "summary": "A sample-accurate melody sequencer that plays a flight of the Gap Flight game back as it was flown: its notes at the moments they were struck, each one of the seven degrees of a scale in one octave, one note at a time, and the ball's height all the way, which Glide bends the pitch along. It runs at the flight's own speed times Speed, or with Sync at the synth's tempo, a gap between barriers a share of a bar; with Run, Length, Tonic, Scale, Octave, Gate, Glide, Sync and Speed.",
-      "tags": [
-        "sequencer",
-        "melody",
-        "scale",
-        "game",
-        "glide"
-      ],
-      "favorite": false,
-      "runtime": "dsp",
-      "entry": "src/dsp/seq/GapFlight.hpp",
-      "tests": [
-        "test/dsp/gap-flight.test.cpp"
-      ],
-      "ports": [
-        {
-          "id": "params",
-          "name": "Settings",
-          "kind": "control",
-          "direction": "in",
-          "rate": "block",
-          "description": "setParams(run, tempo, length, tonic, scale, octave, gate, glide, sync, speed); read as each note is struck, Sync, Speed and the tempo at once. tempo is the Tempo input's."
-        },
-        {
-          "id": "flight",
-          "name": "Flight",
-          "kind": "control",
-          "direction": "in",
-          "rate": "block",
-          "description": "setSequence(numbers, count): the flight, whole (a gap's seconds, how many gaps, how many notes, each note's at and degree, then 24 heights a gap). flight(flying, strike, height, across): what the ball of a game being flown does now; while flying the block sounds the notes it is told and plays nothing of its own."
-        },
-        {
-          "id": "notes",
-          "name": "Notes out",
-          "kind": "event",
-          "direction": "out",
-          "rate": "sample",
-          "description": "advance(maxSamples, sink) fires the due note into sink.noteOn(note, velocity) / sink.noteOff(note), bends it with sink.noteBend(note, semitones) while Glide is on, and returns how many samples may render before the next event; the host calls it repeatedly across a block."
-        },
-        {
-          "id": "ball",
-          "name": "Ball",
-          "kind": "control",
-          "direction": "out",
-          "rate": "block",
-          "description": "ball(across, height): where the ball is while a flight plays or a game is flown, how far across its gap (0..1) and how high (0 the field's ceiling, 1 its floor)."
-        },
-        {
-          "id": "tempo",
-          "name": "Tempo",
-          "kind": "clock",
-          "direction": "in",
-          "rate": "block",
-          "channels": 1,
-          "description": "The synth's tempo in BPM (clock.tempo; 120 with no Tempo block). It matters only with Sync on: a bar is four beats, and a gap is Speed's share of it."
-        }
-      ],
-      "host": "A host owns one GapFlight, calls prepare(sampleRate), sets the params and the flight, and inside each block alternates advance(remaining, sink) with rendering the returned number of samples, so every note lands on its exact sample.",
-      "notes": [
-        "Every note is struck at velocity 0.8 and one sounds at a time.",
-        "A note's pitch is MIDI 12·(octave + 1) + tonic + the scale's interval at its degree: the step sequencer's rows.",
-        "A flight holds at most 512 gaps, 4096 notes and 24 heights a gap, kept in the block: setSequence allocates nothing.",
-        "reset() drops the sounding note without a note-off (a panic) and rewinds.",
-        "With Sync off it does not follow the tempo: a gap lasts the seconds the flight says, divided by Speed's multiplier. With Sync on a gap is a share of a bar at the tempo. Either way a note, the path and the ball keep their place as a share of their gap, and a change under a playing flight keeps its place."
-      ],
-      "perf": {
-        "cpu": "Counters only; one note event per step."
-      },
-      "root": "dsp",
-      "manifestPath": "library/parts/dsp/seq.gap-flight.json",
-      "purpose": "Gap Flight: a melody sequencer that plays a flight back as it was flown. A flight is a run of the Gap Flight game\n(library/ui/gap-flight.js): a ball flown through barriers, each gap between two barriers taking the same time. What\nit keeps is the flight's timeline, not steps on a grid:\n- its **notes**, each struck at a moment (`at`, in gaps from the first) on a degree of the scale's seven, in one\n  octave, placed by Tonic, Scale and Octave as the step sequencer's rows are. One note sounds at a time: a note\n  sounds until the next one, shortened by Gate;\n- its **path**, the ball's height all the way, GAP_FLIGHT_PATH heights a gap (0 the field's ceiling, 1 its floor).\nLeft alone it does not follow the tempo: a gap lasts as long as it took to fly (`gap` seconds). Speed and Sync\nchange how long a gap lasts, and so the whole flight with it: its notes, its path and its ball are all in gaps.\n\nRun      — on plays the flight from its start at once; off releases what is sounding and rewinds.\nLength   — how many of the gaps are played, 0..512, always from the first, then round again; 0 plays nothing.\nTonic, Scale, Octave — where the seven degrees land (the step sequencer's).\nGate     — how much of the time to the next note a note sounds, 0.05..1.\nSync     — off, the flight plays as flown, Speed times as fast; on, a gap is a share of a bar at the tempo.\nSpeed    — 0..1, a slider's place. Sync off: GAP_FLIGHT_SPEED_RANGE to the power of 2·speed − 1 times as fast as\n           flown (a quarter as fast at 0, as flown at 0.5, four times as fast at 1). Sync on: a gap is the nearest\n           of GAP_FLIGHT_SYNC_BARS, in bars of four beats (a sixteenth of a bar at 0, two bars at 1).\nTempo    — 30..300 BPM; it matters only with Sync on.\nGlide    — on bends the sounding note so its pitch follows the ball's height: a height is a place on the scale\n           (GAP_FLIGHT_TOP at the ceiling to GAP_FLIGHT_BOTTOM at the floor, in degrees), and between two degrees the\n           pitch runs straight from one's note to the other's. The bend goes to the sink for that note alone.\n\nThe flight goes in whole (setSequence), as a KFO's take does. While a game is being flown the page says what the\nball does (flight): the block then sounds the notes it is told, bends them when Glide is on, and plays nothing of\nits own. Either way it knows where the ball is (ball): how far across its gap, and how high.\n\nThe clock is the step sequencer's: the host asks how far it may render before the next event, renders that far,\nand lets the event fire, so a note never waits for a block boundary.",
-      "parameters": [
-        {
-          "id": "run",
-          "name": "Run",
-          "kind": "bool",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "Stop",
-            "Run"
-          ],
-          "note": "On starts the sequence from its first step at once; off releases what is sounding and rewinds."
-        },
-        {
-          "id": "length",
-          "name": "Length",
-          "kind": "int",
-          "min": 0,
-          "max": 512,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "How many of the flight's gaps are played, always from the first, then round again; 0 plays nothing. A flight shorter than this plays whole."
-        },
-        {
-          "id": "tonic",
-          "name": "Tonic",
-          "kind": "enum",
-          "min": 0,
-          "max": 11,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "C",
-            "C#",
-            "D",
-            "D#",
-            "E",
-            "F",
-            "F#",
-            "G",
-            "G#",
-            "A",
-            "A#",
-            "B"
-          ],
-          "note": "The pitch class of the first degree."
-        },
-        {
-          "id": "scale",
-          "name": "Scale",
-          "kind": "enum",
-          "min": 0,
-          "max": 3,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "Major",
-            "Nat Min",
-            "Harm Min",
-            "Mel Min"
-          ],
-          "note": "The scale whose seven degrees the steps play (StepSequencer.hpp SCALE_INTERVALS)."
-        },
-        {
-          "id": "octave",
-          "name": "Octave",
-          "kind": "int",
-          "min": 1,
-          "max": 7,
-          "default": 4,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "The tonic is MIDI 12·(octave + 1) + tonic: octave 4 puts C at 60."
-        },
-        {
-          "id": "gate",
-          "name": "Gate",
-          "kind": "float",
-          "min": 0.05,
-          "max": 1,
-          "default": 0.5,
-          "taper": "linear",
-          "unit": "%",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "How much of the time to the next note a note sounds; at 1 it releases and restrikes as the next note starts."
-        },
-        {
-          "id": "glide",
-          "name": "Glide",
-          "kind": "bool",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "Off",
-            "On"
-          ],
-          "note": "On bends the sounding note so its pitch follows the ball's height: the field's ceiling is the tonic an octave up, its floor the seventh below the tonic, and between two degrees the pitch runs straight from one's note to the other's. Only this block's notes are bent (NoteSink::noteBend)."
-        },
-        {
-          "id": "sync",
-          "name": "Sync",
-          "kind": "bool",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "Off",
-            "On"
-          ],
-          "note": "Off, the flight plays as it was flown, Speed times as fast. On, a gap between barriers is a share of a bar at the synth's tempo, and Speed picks which."
-        },
-        {
-          "id": "speed",
-          "name": "Speed",
-          "kind": "float",
-          "min": 0,
-          "max": 1,
-          "default": 0.5,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "A slider's place. Sync off: the flight plays 4 to the power of 2·speed − 1 times as fast as flown (a quarter as fast at 0, as flown at 0.5, four times as fast at 1). Sync on: a gap is the nearest of 1/16, 1/8, 1/4, 1/2, 1 and 2 bars of four beats (1/16 at 0, 2 at 1)."
-        }
-      ],
-      "api": [
-        "constexpr int GAP_FLIGHT_GAPS",
-        "constexpr int GAP_FLIGHT_NOTES",
-        "constexpr int GAP_FLIGHT_PATH",
-        "constexpr int GAP_FLIGHT_HEADER",
-        "constexpr int GAP_FLIGHT_NUMBERS",
-        "constexpr double GAP_FLIGHT_TOP",
-        "constexpr double GAP_FLIGHT_SPEED_RANGE",
-        "constexpr double GAP_FLIGHT_SYNC_BARS[]",
-        "constexpr int GAP_FLIGHT_SYNC_STEPS",
-        "constexpr int GAP_FLIGHT_GLIDE_STEP",
-        "class GapFlight",
-        "void prepare(double sampleRate)",
-        "void reset()",
-        "void setParams(double run, double tempo, double length, double tonic, double scale, double octave, double gate, double glide, double sync, double speed)",
-        "void setSequence(const float* data, int count)",
-        "void flight(bool flying, int strike, double height, double across)",
-        "void rendered(int n)",
-        "int currentStep() const",
-        "bool ball(double& across, double& high) const",
-        "int advance(int maxSamples, NoteSink& sink)"
-      ],
-      "runtimeFacts": {
-        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
-        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
-        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
-        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
-        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
-        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
-        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
-        "dependencies": "None. The tests use the small harness in test/harness/."
-      },
-      "files": [
-        {
-          "path": "src/dsp/seq/GapFlight.hpp",
-          "role": "entry",
-          "sha256": "e2fb74a43d75038e9bfd5a1d34f5f26913c4a14a5101f9a002460ccd3c1b99dc",
-          "bytes": 15868
-        },
-        {
-          "path": "src/dsp/note/NoteSink.hpp",
-          "role": "dependency",
-          "sha256": "df2b8b0db733593da6b96e3a386bb576844fe227a285aa64308493e2db62911e",
-          "bytes": 1112
-        },
-        {
-          "path": "src/dsp/seq/StepSequencer.hpp",
-          "role": "dependency",
-          "sha256": "05ebc9d3c74fbe6510b7e6a62b1dfc114ae3b0f1634907409a51620dd9ce5d01",
-          "bytes": 6991
-        },
-        {
-          "path": "src/dsp/util/math.hpp",
-          "role": "dependency",
-          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
-          "bytes": 1522
-        },
-        {
-          "path": "test/harness/check.hpp",
-          "role": "harness",
-          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
-          "bytes": 4013
-        },
-        {
-          "path": "test/harness/signal.hpp",
-          "role": "harness",
-          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
-          "bytes": 1182
-        },
-        {
-          "path": "test/dsp/gap-flight.test.cpp",
-          "role": "test",
-          "sha256": "186cc3ee5fce9b5b59b7e28e9d9b656e3df477f2b6128335775c0b00bb26f6d4",
-          "bytes": 15880
-        }
-      ],
-      "bundleHash": "00b89653aa8f8255cbc06c134b51a345800036ec4dc4b6cab1d6ff59ec9f4adb"
     },
     {
       "schema": "lemnos-part/1",
@@ -6768,7 +6709,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "util.scope",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -6821,7 +6762,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.scope.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -6841,8 +6782,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "4fcde105adda86bda8a1e6914f567f4b40a66845ebf9f29217517377a7f8ce98",
-          "bytes": 803
+          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
+          "bytes": 838
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -6869,12 +6810,12 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
     },
     {
       "schema": "lemnos-part/1",
       "id": "util.spectrum-strip",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -6928,7 +6869,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.spectrum-strip.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -6948,8 +6889,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "4fcde105adda86bda8a1e6914f567f4b40a66845ebf9f29217517377a7f8ce98",
-          "bytes": 803
+          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
+          "bytes": 838
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -6976,12 +6917,12 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
     },
     {
       "schema": "lemnos-part/1",
       "id": "util.waterfall",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -7035,7 +6976,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.waterfall.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -7055,8 +6996,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "4fcde105adda86bda8a1e6914f567f4b40a66845ebf9f29217517377a7f8ce98",
-          "bytes": 803
+          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
+          "bytes": 838
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -7083,7 +7024,7 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
     },
     {
       "schema": "lemnos-part/1",

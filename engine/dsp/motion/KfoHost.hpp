@@ -1,6 +1,7 @@
 /**
- * motion.kfo in the engine: every KFO and SOLOKFO of a project played from tables the engine generator bakes
- * (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles' paths set.
+ * motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine
+ * generator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'
+ * paths set.
  *
  * - A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and
  *   play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or
@@ -9,6 +10,13 @@
  *   The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes
  *   (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is
  *   on from the start), unless a take is under way.
+ * - A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger
+ *   fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its
+ *   play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):
+ *   the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or
+ *   Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param
+ *   fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger
+ *   during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).
  * - A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod
  *   mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.
  * - A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its
@@ -34,7 +42,12 @@
 
 namespace dsp {
 
-enum class KfoPlayerKind : int { Linked = 0, Free = 1, Solo = 2, Flight = 3 };
+enum class KfoPlayerKind : int { Linked = 0, Free = 1, Solo = 2, Flight = 3, Triggered = 4 };
+
+/** A KTT's trigger, its page's `source` param: the keys, none (its block's fire alone), or LFO k at KTT_SOURCE_LFO + k. */
+constexpr int KTT_SOURCE_KEYS = 0;
+constexpr int KTT_SOURCE_NONE = 1;
+constexpr int KTT_SOURCE_LFO = 2;
 
 /** One player. Param indices are into the engine's params; −1 when it has none. */
 struct KfoPlayerSpec {
@@ -45,6 +58,9 @@ struct KfoPlayerSpec {
   int play, slot, recording, rotation;  // the page's levels; rotation: a SOLOKFO's
   int firstTarget, targetCount;
   int flight = -1;  // a Flight KFO's Gap Flight, by its place among them (the host's); −1: none
+  // A KTT's: its block's speed, mode, edge and fire params (blockDirection and blockDepth are its direction and depth),
+  // and the page's source param (KTT_SOURCE_*).
+  int speed = -1, mode = -1, edge = -1, fire = -1, source = -1;
 };
 
 struct KfoTargetSpec {
@@ -76,6 +92,7 @@ struct KfoTables {
   int paramCount;
   const ZoneSpec* zones = nullptr;  // a Zone reading's c0 indexes these
   int zoneCount = 0;
+  int lfoCount = 0;  // the LFOs a KTT may follow (setLfoWaves), in the order its source names them
 };
 
 /** What watch() reports per player and per handle: x, y, and playing (a player) or driven (a handle). */
@@ -88,7 +105,7 @@ class KfoHost {
     t = &tables;
     this->sampleRate = sampleRate > 0 ? sampleRate : 48000;
     players.assign(static_cast<std::size_t>(tables.playerCount), MotionPlayer());
-    for (int p = 0; p < tables.playerCount; p++) players[p].prepare(static_cast<MotionFamily>(tables.players[p].family), tables.players[p].period);
+    for (int p = 0; p < tables.playerCount; p++) players[p].prepare(static_cast<MotionFamily>(tables.players[p].family), tables.players[p].period, triggered(tables.players[p]) ? MotionBuiltin::Coaster : MotionBuiltin::Circle);
     lastPlay.assign(tables.playerCount, -1);
     lastSlot.assign(tables.playerCount, -1);
     lastBlockPlay.assign(tables.playerCount, 0);  // a block's play starts a KFO when on; off at the start stops nothing
@@ -103,7 +120,39 @@ class KfoHost {
     wasDriven.assign(tables.handleCount, 0);
     owned.assign(tables.paramCount, 0);
     ownedNow.assign(tables.paramCount, 0);
+    tracing.assign(tables.playerCount, 0);
+    traceAt.assign(tables.playerCount, 0.0);
+    lastFire.assign(tables.playerCount, 0);  // a fire param on from the start fires once
+    const std::size_t lfos = static_cast<std::size_t>(std::max(0, tables.lfoCount));
+    lfoWave.assign(lfos, 0.0);
+    lfoKnown.assign(lfos, 0);
+    lfoUp.assign(lfos, 0);
+    lfoDown.assign(lfos, 0);
+    keyPresses = keyReleases = 0;
   }
+
+  /** A key edge for the KTTs on the keys: `press` the first key down (or a new one, with Trigger on Retrigger), else the last key up. */
+  void keyEdge(bool press) noexcept { (press ? keyPresses : keyReleases)++; }
+
+  /**
+   * The LFOs' waves now (0…1, the shape before its window: lfoWave), `count` of them in the tables' order (lfoCount): a
+   * wave crossing 0.5 going up since the last call is an LFO press for the next process, coming down a release.
+   */
+  void setLfoWaves(const double* waves, int count) noexcept {
+    const int n = std::min(count, static_cast<int>(lfoWave.size()));
+    for (int k = 0; k < n; k++) {
+      const double now = waves[k];
+      if (lfoKnown[k]) {
+        if (lfoWave[k] < 0.5 && now >= 0.5) lfoUp[k]++;
+        else if (lfoWave[k] >= 0.5 && now < 0.5) lfoDown[k]++;
+      }
+      lfoWave[k] = now;
+      lfoKnown[k] = 1;
+    }
+  }
+
+  /** Whether player `player` is a KTT tracing now. */
+  bool isTracing(int player) const noexcept { return player >= 0 && player < static_cast<int>(tracing.size()) && tracing[player]; }
 
   /** Whether a player drives `param` now: setParam then only keeps its value for when none does. */
   bool owns(int param) const noexcept { return param >= 0 && param < static_cast<int>(owned.size()) && owned[param]; }
@@ -125,6 +174,11 @@ class KfoHost {
   void process(int n, const double* values, Apply&& apply) noexcept {
     if (!t) return;
     const double dt = n / sampleRate;
+    const auto consumeEdges = [this] {
+      keyPresses = keyReleases = 0;
+      std::fill(lfoUp.begin(), lfoUp.end(), 0);
+      std::fill(lfoDown.begin(), lfoDown.end(), 0);
+    };
     std::fill(ownedNow.begin(), ownedNow.end(), 0);
     std::swap(driven, wasDriven);
     std::fill(driven.begin(), driven.end(), 0);
@@ -147,6 +201,7 @@ class KfoHost {
       if (slot != lastSlot[p]) { player.select(slot); lastSlot[p] = slot; }
       const int play = at(values, spec.play) >= 0.5 ? 1 : 0;
       if (play != lastPlay[p]) { player.setPlaying(play); lastPlay[p] = play; }
+      if (triggered(spec)) { trace(p, spec, recording, dt, values, apply); continue; }
       const bool linked = spec.kind == static_cast<int>(KfoPlayerKind::Linked);
       KfoSettings settings;
       if (linked) {
@@ -160,20 +215,9 @@ class KfoHost {
       MotionPoint moved;
       if (!(linked ? player.kfoTick(dt, settings, moved) : player.tick(dt, moved))) continue;
       last[p] = moved;
-      const double depth = linked ? settings.depth : 1;
-      const MotionFamily family = static_cast<MotionFamily>(spec.family);
-      for (int k = 0; k < spec.targetCount; k++) {
-        const int target = spec.firstTarget + k;
-        const KfoTargetSpec& ts = t->targets[target];
-        if (ts.on >= 0 && at(values, ts.on) < 0.5) continue;
-        MotionPoint q = rotateMotionPoint(family, moved, at(values, ts.rotation >= 0 ? ts.rotation : spec.rotation));
-        if (depth < 1) {
-          if (!restValid[target]) { rest[target] = handlePoint(ts.handle, values); restValid[target] = 1; }
-          q = kfoDepthPoint(q, rest[target], depth);
-        }
-        drive(ts.handle, q, apply);
-      }
+      driveTargets(spec, moved, linked ? settings.depth : 1, values, apply);
     }
+    consumeEdges();
     for (int i = 0; i < t->paramCount; i++) if (owned[i] && !ownedNow[i]) apply(i, values[i]);
     std::swap(owned, ownedNow);
   }
@@ -193,6 +237,57 @@ class KfoHost {
 
  private:
   static double at(const double* values, int index, double fallback = 0) noexcept { return index >= 0 ? values[index] : fallback; }
+  static bool triggered(const KfoPlayerSpec& spec) noexcept { return spec.kind == static_cast<int>(KfoPlayerKind::Triggered); }
+
+  /** Turns `moved` for each target that is on, scales it by depth around where that target's handle rested, and drives it. */
+  template <class Apply>
+  void driveTargets(const KfoPlayerSpec& spec, MotionPoint moved, double depth, const double* values, Apply& apply) noexcept {
+    const MotionFamily family = static_cast<MotionFamily>(spec.family);
+    for (int k = 0; k < spec.targetCount; k++) {
+      const int target = spec.firstTarget + k;
+      const KfoTargetSpec& ts = t->targets[target];
+      if (ts.on >= 0 && at(values, ts.on) < 0.5) continue;
+      MotionPoint q = rotateMotionPoint(family, moved, at(values, ts.rotation >= 0 ? ts.rotation : spec.rotation));
+      if (depth < 1) {
+        if (!restValid[target]) { rest[target] = handlePoint(ts.handle, values); restValid[target] = 1; }
+        q = kfoDepthPoint(q, rest[target], depth);
+      }
+      drive(ts.handle, q, apply);
+    }
+  }
+
+  /**
+   * A KTT's block: the edges its trigger and its fire param made since the last one fire it (as its edge and mode say,
+   * and only while it plays and records no take); a trace under way drives its targets at its point and moves on by
+   * dt / its speed, and the block it reaches its end drives the end point and stops.
+   */
+  template <class Apply>
+  void trace(int p, const KfoPlayerSpec& spec, bool recording, double dt, const double* values, Apply& apply) noexcept {
+    MotionPlayer& player = players[p];
+    const KttSettings s = kttSettings(at(values, spec.speed, KTT_SPEED_DEFAULT_MS), at(values, spec.blockDirection), at(values, spec.blockDepth, 1), at(values, spec.mode), at(values, spec.edge));
+    int presses = 0, releases = 0;
+    const int source = static_cast<int>(roundHalfUp(at(values, spec.source, KTT_SOURCE_KEYS)));
+    if (source == KTT_SOURCE_KEYS) { presses += keyPresses; releases += keyReleases; }
+    const int lfo = source - KTT_SOURCE_LFO;
+    if (lfo >= 0 && lfo < static_cast<int>(lfoUp.size())) { presses += lfoUp[lfo]; releases += lfoDown[lfo]; }
+    const int fire = at(values, spec.fire) >= 0.5 ? 1 : 0;
+    if (fire != lastFire[p]) { (fire ? presses : releases)++; lastFire[p] = fire; }
+    if (recording || !player.isPlaying()) { tracing[p] = 0; wasPlaying[p] = 0; return; }
+    const int fires = s.edge == KttEdge::Press ? presses : s.edge == KttEdge::Release ? releases : presses + releases;
+    if (fires > 0 && (!tracing[p] || s.mode == KttMode::Retrigger)) {
+      // A trace from rest takes the targets' rests afresh; one started again keeps the rests it had.
+      if (!tracing[p]) for (int k = 0; k < spec.targetCount; k++) restValid[spec.firstTarget + k] = 0;
+      tracing[p] = 1;
+      traceAt[p] = 0;
+    }
+    if (!tracing[p]) return;
+    MotionPoint moved;
+    if (!player.traceAt(kttTraceU(traceAt[p], s.direction), moved)) { tracing[p] = 0; return; }
+    last[p] = moved;
+    driveTargets(spec, moved, s.depth, values, apply);
+    if (traceAt[p] >= 1) tracing[p] = 0;
+    else traceAt[p] = traceAt[p] + dt / s.seconds > 1 - 1e-9 ? 1.0 : traceAt[p] + dt / s.seconds;  // a step that lands on the end by rounding is the end
+  }
 
   /** Where handle h is: where a player put it last block or this one, else where the page says. */
   MotionPoint handlePoint(int h, const double* values) const noexcept {
@@ -230,6 +325,15 @@ class KfoHost {
   /** Each Flight KFO's ball: whether there is one, and where (setFlight). */
   std::vector<char> flightOn;
   std::vector<MotionPoint> flightPoint;
+  /** Each KTT: whether it traces, how far through (0…1 of its speed), and its fire param last block. */
+  std::vector<char> tracing;
+  std::vector<double> traceAt;
+  std::vector<int> lastFire;
+  /** The key edges since the last process (keyEdge), and each LFO's wave and its crossings since then (setLfoWaves). */
+  int keyPresses = 0, keyReleases = 0;
+  std::vector<double> lfoWave;
+  std::vector<char> lfoKnown;
+  std::vector<int> lfoUp, lfoDown;
 };
 
 }  // namespace dsp

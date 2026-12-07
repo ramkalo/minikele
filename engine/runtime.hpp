@@ -11,9 +11,10 @@
  * its note), Shared's outputs (one buffer every voice
  * and Global read), the buses that sum each voice's audio into Global, and the taps that carry a voice's control
  * output into Global from the newest sounding voice, and the mod wheel (a mouse scroll, Synth::wheel, and MIDI CC 1 on
- * note.midi-input's Mod wheel channel, both handed to Shared's and Global's Mod wheels, mod.wheel). Before each block the KFOs and SOLOKFOs play (dsp::KfoHost on the
- * generated KFO tables): a parameter one of them drives is theirs while they do, and setParam then only keeps its
- * value for when they stop.
+ * note.midi-input's Mod wheel channel, both handed to Shared's and Global's Mod wheels, mod.wheel). Before each block the KFOs, KTTs and SOLOKFOs play (dsp::KfoHost on
+ * the generated KFO tables): a parameter one of them drives is theirs while they do, and setParam then only keeps its
+ * value for when they stop. The KTTs fire on the keys as the Shared and Global envelopes open and close (keyOn, keyOff)
+ * and on the Shared and Global LFOs' waves, which Shared and Global report after each block (lfoWaves).
  *
  * Generated code relies on: ParamSpec, VoiceNote, NOTE_IDLE, sumInto/sumScaled/mulInto/copyChannels, MixGains/mixGains/mixInto,
  * and on Synth calling
@@ -30,6 +31,8 @@
  *   Global:      prepare(sr, maxBlock), setParam(index, value), noteOn(VoiceNote), noteOff(), duck(channel, note),
  *                wheel(travel), modWheel(raw),
  *                process(n, shared, taps, buses, left, right)
+ *   Shared and Global also have lfoWaves(out): each writes the wave (0..1) of its LFOs a KTT may follow into their
+ *   places among kfo.lfoCount values (the KFO tables' order).
  *   Shared and Global also have finished() (their envelopes done). Voice's finished() is its envelopes the designer
  *   set to end the note (Ends the note, the block's endsVoice) done, and Voice OWN_ENVELOPE says it has one: a voice
  *   without one is kept after its key while no key is held and Shared's or Global's envelopes still sound.
@@ -46,7 +49,9 @@
  *   filter pad shows, of each Waterfall block a waterfall graph shows, of each Spectrum strip block a spectrum strip shows, of each Scope block an oscilloscope shows and of
  *   each Tuner block a tuner shows,
  *   into its place among the Spectra buffers
- *   (every sounding voice adds its own, so they sum).
+ *   (every sounding voice adds its own, so they sum). Voice also has voiceScope(out, n): writes the Thru output of
+ *   each Voice Scope block a voice scope shows (the mean of its channels) into its place among the VoiceScopes buffers,
+ *   for this voice alone; the runtime keeps each voice slot's apart.
  *   A param reaches only the classes its PARAM_STAGE bits name (STAGE_*).
  */
 #pragma once
@@ -178,12 +183,15 @@ inline double peak(const float* buf, int n) noexcept {
   return p;
 }
 
-template <class Shared, class VoiceRoutes, class Voice, class Global, class Notes, int ParamCount, int BusChannels, int TapChannels, int PadWatch, int Spectra>
+template <class Shared, class VoiceRoutes, class Voice, class Global, class Notes, int ParamCount, int BusChannels, int TapChannels, int PadWatch, int Spectra,
+          int VoiceScopes>
 class Synth {
  public:
   static constexpr int SCOPE = 4096;
   /** Samples kept of each spectrum (the newest; lemnos_spectrum reads up to this many). */
   static constexpr int SPECTRUM_RING = 4096;
+  /** Samples kept of each voice scope's signal in each voice slot (the newest; lemnos_voice_scope reads up to this many). */
+  static constexpr int VOICE_SCOPE_RING = 2048;
 
   Synth(const ParamSpec* params, const unsigned char* paramStages, AllocationParams allocation, PortamentoParams portamento,
         PitchShiftParams pitchShift, TuningParams tuning, UnisonParams unison, MpeParams mpe, MidiInputParams midiInput, const dsp::KfoTables& kfo)
@@ -203,6 +211,10 @@ class Synth {
     for (int k = 0; k < Spectra; k++) spectrumNow[k] = spectrumData.data() + k * this->maxBlock;
     spectrumRing.assign(static_cast<std::size_t>(Spectra) * SPECTRUM_RING, 0.0f);
     spectrumAt = 0;
+    voiceScopeData.assign(static_cast<std::size_t>(VoiceScopes > 0 ? VoiceScopes : 1) * this->maxBlock, 0.0f);
+    for (int k = 0; k < VoiceScopes; k++) voiceScopeNow[k] = voiceScopeData.data() + k * this->maxBlock;
+    voiceScopeRing.assign(static_cast<std::size_t>(VoiceScopes) * dsp::MAX_VOICES * VOICE_SCOPE_RING, 0.0f);
+    voiceScopeAt = 0;
     allocator.prepare(sampleRate);
     shared.prepare(sampleRate, this->maxBlock);
     routes.prepare(sampleRate);
@@ -216,6 +228,7 @@ class Synth {
     global.prepare(sampleRate, this->maxBlock);
     notes.prepare(sampleRate);
     kfoHost.prepare(kfo, sampleRate);
+    lfoWaveNow.assign(static_cast<std::size_t>(std::max(1, kfo.lfoCount)), 0.0);
     for (int i = 0; i < ParamCount; i++) setParam(i, values[i]);
     std::fill(std::begin(active), std::end(active), false);
   }
@@ -455,6 +468,22 @@ class Synth {
     for (int i = 0; i < n; i++) out[i] = ring[(spectrumAt + SPECTRUM_RING - n + i) % SPECTRUM_RING];
   }
 
+  /**
+   * The last n samples (n ≤ VOICE_SCOPE_RING) of voice scope `index` in voice slot `voice`, oldest first: that voice's
+   * own copy of a Voice Scope block's Thru output, silence while the slot is not sounding.
+   */
+  void voiceScope(int index, int voice, float* out, int n) const noexcept {
+    n = std::clamp(n, 0, VOICE_SCOPE_RING);
+    if (index < 0 || index >= VoiceScopes || voice < 0 || voice >= dsp::MAX_VOICES) { std::fill(out, out + n, 0.0f); return; }
+    const float* ring = voiceScopeRing.data() + (static_cast<std::size_t>(index) * dsp::MAX_VOICES + voice) * VOICE_SCOPE_RING;
+    for (int i = 0; i < n; i++) out[i] = ring[(voiceScopeAt + VOICE_SCOPE_RING - n + i) % VOICE_SCOPE_RING];
+  }
+
+  /** Which voice slots sound now: 1 for each of the dsp::MAX_VOICES slots that is playing a note (to the end of its release), else 0. */
+  void voiceActive(float* out) const noexcept {
+    for (int v = 0; v < dsp::MAX_VOICES; v++) out[v] = active[v] ? 1.0f : 0.0f;
+  }
+
   const ParamSpec* paramSpecs() const noexcept { return params; }
 
  private:
@@ -474,6 +503,7 @@ class Synth {
       shared.spectrum(spectrumNow, n);
     }
     for (int c = 0; c < BusChannels; c++) std::fill(buses[c], buses[c] + n, 0.0f);
+    for (int v = 0; v < dsp::MAX_VOICES; v++) sounded[v] = active[v];
     for (int v = 0; v < dsp::MAX_VOICES; v++) {
       if (!active[v]) continue;
       Voice& voice = voices[v];
@@ -481,6 +511,10 @@ class Synth {
       const double ownBend = mpe.on() ? mpeNotes[v].bendSemitones() : 0;  // its note's own MPE bend
       voice.process(n, tuning.hz(tuning.pitch(glides[v].advance(n)) + bend + ownBend + noteBends[v]), routes, sharedOut, buses);
       if (Spectra > 0) voice.spectrum(spectrumNow, n);
+      if (VoiceScopes > 0) {
+        voice.voiceScope(voiceScopeNow, n);
+        for (int k = 0; k < VoiceScopes; k++) keepVoiceScope(k, v, voiceScopeNow[k], n);
+      }
       allocator.setLevel(v, voice.level());
       // A voice ends once its key is up and the envelopes set to end the note have finished. A voice with none rides
       // Shared's and Global's: once the last key is up, it is kept until they finish.
@@ -490,6 +524,14 @@ class Synth {
       }
       // A slot the allocator retired (polyphony lowered) stops too.
       if (!allocator.isActive(v)) active[v] = false;
+    }
+    // A voice scope's silent slots keep silence, so every slot's ring stays on one write position and a new note never
+    // shows the last note's tail.
+    if (VoiceScopes > 0) {
+      for (int v = 0; v < dsp::MAX_VOICES; v++)
+        if (!sounded[v])
+          for (int k = 0; k < VoiceScopes; k++) keepVoiceScope(k, v, nullptr, n);
+      voiceScopeAt = (voiceScopeAt + n) % VOICE_SCOPE_RING;
     }
     // The taps: what the newest sounding voice's control outputs say; with none sounding, their last value held.
     if (TapChannels > 0) {
@@ -501,6 +543,12 @@ class Synth {
       }
     }
     global.process(n, sharedOut, taps, buses, left, right);
+    // The KTTs that follow an LFO see its wave as it ends this block; one crossing its middle fires them next block.
+    if (kfo.lfoCount > 0) {
+      shared.lfoWaves(lfoWaveNow.data());
+      global.lfoWaves(lfoWaveNow.data());
+      kfoHost.setLfoWaves(lfoWaveNow.data(), kfo.lfoCount);
+    }
     if (Spectra > 0) {
       global.spectrum(spectrumNow, n);
       for (int k = 0; k < Spectra; k++) {
@@ -513,6 +561,12 @@ class Synth {
       scopeRing[scopeAt] = 0.5f * (left[i] + right[i]);
       scopeAt = (scopeAt + 1) % SCOPE;
     }
+  }
+
+  /** Writes n samples of voice scope `k` in slot `voice` at the write position: `samples`, or silence for none. */
+  void keepVoiceScope(int k, int voice, const float* samples, int n) noexcept {
+    float* ring = voiceScopeRing.data() + (static_cast<std::size_t>(k) * dsp::MAX_VOICES + voice) * VOICE_SCOPE_RING;
+    for (int i = 0; i < n; i++) ring[(voiceScopeAt + i) % VOICE_SCOPE_RING] = samples ? samples[i] : 0.0f;
   }
 
   /**
@@ -571,6 +625,7 @@ class Synth {
   /**
    * The envelopes in Shared and Global, one for the whole instrument, follow the keys: the first key opens them, a new
    * key while others are held opens them again only with Trigger on Retrigger, and the last key let go releases them.
+   * The KTTs on the keys fire the same way: a press each time the envelopes open, a release when they close.
    */
   void keyOn(int note, double velocity) noexcept {
     if (note < 0 || note >= dsp::NOTE_KEYS || keyDown[note]) return;
@@ -580,6 +635,7 @@ class Synth {
     const VoiceNote key{static_cast<double>(note), velocity, open};
     shared.noteOn(key);
     global.noteOn(key);
+    kfoHost.keyEdge(true);
   }
 
   void keyOff(int note) noexcept {
@@ -588,6 +644,7 @@ class Synth {
     if (--keysHeld > 0) return;
     shared.noteOff();
     global.noteOff();
+    kfoHost.keyEdge(false);
   }
 
   /** The newest voice still sounding (the one the latest note started on, else the first sounding), or −1. */
@@ -620,6 +677,7 @@ class Synth {
   MidiInputParams midiInputParams;
   const dsp::KfoTables& kfo;
   dsp::KfoHost kfoHost;
+  std::vector<double> lfoWaveNow;  // the Shared and Global LFOs' waves after a block, for the KTTs (kfo.lfoCount of them)
   double values[ParamCount > 0 ? ParamCount : 1] = {};
   int maxBlock = 128;
   double bend = 0;
@@ -666,6 +724,11 @@ class Synth {
   float* spectrumNow[Spectra > 0 ? Spectra : 1] = {};
   std::vector<float> spectrumRing;                    // each spectrum's newest SPECTRUM_RING samples
   int spectrumAt = 0;
+  std::vector<float> voiceScopeData;                  // this block's voice scope signal of the voice being played
+  float* voiceScopeNow[VoiceScopes > 0 ? VoiceScopes : 1] = {};
+  std::vector<float> voiceScopeRing;                  // each voice scope's newest VOICE_SCOPE_RING samples, per voice slot
+  int voiceScopeAt = 0;
+  bool sounded[dsp::MAX_VOICES] = {};                 // the slots that played this block (active as it began)
 };
 
 }  // namespace lemnos

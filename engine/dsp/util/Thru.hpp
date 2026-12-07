@@ -1,6 +1,6 @@
 /**
  * Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the
- * Waterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.
+ * Waterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.
  *
  * No state and no allocation.
  */

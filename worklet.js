@@ -32,6 +32,7 @@ var IMPORTS = {
   wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0, proc_exit: () => {} }
 };
 var SEQUENCE_NUMBERS = 3 + 2 * 4096 + 512 * 24;
+var VOICE_SLOTS = 16;
 
 class EngineCore {
   static create(module, { sampleRate: sampleRate2 = 48000, maxBlock = 128 } = {}) {
@@ -62,6 +63,7 @@ class EngineCore {
     this.watchAddresses = Array.from({ length: this.wasm.lemnos_watch_count() }, (_, index) => this.readString(this.wasm.lemnos_watch_address(index)));
     this.watchPtr = this.wasm.malloc(Math.max(1, this.watchAddresses.length) * 4);
     this.spectrumAddresses = Array.from({ length: this.wasm.lemnos_spectrum_count() }, (_, index) => this.readString(this.wasm.lemnos_spectrum_address(index)));
+    this.voiceScopeAddresses = Array.from({ length: this.wasm.lemnos_voice_scope_count() }, (_, index) => this.readString(this.wasm.lemnos_voice_scope_address(index)));
   }
   get heapF32() {
     return this.view("f32", Float32Array);
@@ -140,6 +142,18 @@ class EngineCore {
       return this.heapF32.slice(this.scratchPtr >> 2, (this.scratchPtr >> 2) + count);
     });
   }
+  voices(n = 2048) {
+    const count = Math.max(0, Math.min(2048, n | 0)), at = this.scratchPtr >> 2;
+    this.wasm.lemnos_voice_active(this.engine, this.scratchPtr);
+    const active = this.heapF32.slice(at, at + VOICE_SLOTS);
+    const scopes = this.voiceScopeAddresses.map((_, index) => Array.from({ length: VOICE_SLOTS }, (_2, voice) => {
+      if (!active[voice])
+        return null;
+      this.wasm.lemnos_voice_scope(this.engine, index, voice, this.scratchPtr, count);
+      return this.heapF32.slice(at, at + count);
+    }));
+    return { active, scopes };
+  }
   setMotion(player, slot, xy) {
     const index = typeof player === "number" ? player : this.players.indexOf(player);
     if (index < 0 || index >= this.players.length)
@@ -206,7 +220,7 @@ class LemnosEngineProcessor extends AudioWorkletProcessor {
     this.right = new Float32Array(maxBlock);
     try {
       this.core = EngineCore.create(module, { sampleRate, maxBlock });
-      this.port.postMessage({ type: "ready", params: this.core.params, players: this.core.players, flights: this.core.flights, watch: this.core.watchAddresses, spectra: this.core.spectrumAddresses });
+      this.port.postMessage({ type: "ready", params: this.core.params, players: this.core.players, flights: this.core.flights, watch: this.core.watchAddresses, spectra: this.core.spectrumAddresses, voiceScopes: this.core.voiceScopeAddresses });
     } catch (error) {
       this.core = null;
       this.port.postMessage({ type: "error", message: String(error?.message || error) });
@@ -262,6 +276,9 @@ class LemnosEngineProcessor extends AudioWorkletProcessor {
         break;
       case "spectrum":
         this.port.postMessage({ type: "reply", id: message.id, value: core.spectrum(message.n) });
+        break;
+      case "voices":
+        this.port.postMessage({ type: "reply", id: message.id, value: core.voices(message.n) });
         break;
       default:
         break;

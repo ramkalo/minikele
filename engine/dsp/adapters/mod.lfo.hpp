@@ -42,6 +42,9 @@ class ModLfo : public Wrapper<ModLfo, 8> {
   /** The LFO's phase, 0..1, for a pad that shows it. */
   double phase() const noexcept { return lfo.currentPhase(); }
 
+  /** The LFO's wave, 0..1, for a KTT that fires on it (KfoHost::setLfoWaves). */
+  double wave() const noexcept { return lfo.wave(); }
+
   void process(const Io& io, int offset, int n) DSP_NONBLOCKING {
     if (takeDirty()) apply();
     if (float* out = io.channel(Out, 0)) lfo.process(out, offset, n);

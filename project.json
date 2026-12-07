@@ -1,9 +1,9 @@
 {
   "id": "project_mx6vi3p1_rf3k7",
-  "schemaVersion": 104,
+  "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-07T02:56:55.699Z",
+  "updatedAt": "2026-12-07T17:45:31.484Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -1630,7 +1630,7 @@
                 "valueNormalized": 0.5,
                 "gesturePosition": {
                   "x": 0.5,
-                  "y": 0.6720442302361909
+                  "y": 0.8858145794684391
                 },
                 "pressed": false,
                 "initialValue": 0,
@@ -2630,7 +2630,7 @@
                       "x": 0.2425046248823119
                     }
                   },
-                  "active": "pad"
+                  "active": "slider"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -2642,10 +2642,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.4959078516657959,
+                "valueNormalized": 0.1530682408364163,
                 "gesturePosition": {
-                  "x": 0.4959078516657959,
-                  "y": 0.85
+                  "x": 0.1530682408364163,
+                  "y": 0.925
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -3094,8 +3094,8 @@
                       "y": 1
                     },
                     "decaySustain": {
-                      "x": 0.45636389914096565,
-                      "y": 0.5127872545892092
+                      "x": 0.49754943688273445,
+                      "y": 0.28704720920314397
                     },
                     "release": {
                       "x": 0.7620421210033832,
@@ -3105,7 +3105,7 @@
                       "x": 1
                     }
                   },
-                  "active": "decaySustain"
+                  "active": "attack"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -3117,10 +3117,10 @@
                 "width": 0.9999999999999998,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.4733601965574423,
+                "valueNormalized": 0.10983044425978494,
                 "gesturePosition": {
-                  "x": 0.4733601965574423,
-                  "y": 0.5031968136473023
+                  "x": 0.10983044425978494,
+                  "y": 0.1875
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -3582,7 +3582,7 @@
                       "x": 0.5485645282378078
                     }
                   },
-                  "active": "attack"
+                  "active": "decaySustain"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -3594,10 +3594,10 @@
                 "width": 1,
                 "height": 0.9999999999999999,
                 "rotation": 0,
-                "valueNormalized": 0.15886832887485147,
+                "valueNormalized": 0.42354063170886413,
                 "gesturePosition": {
-                  "x": 0.15886832887485147,
-                  "y": 0.1875
+                  "x": 0.42354063170886413,
+                  "y": 0.4825725089221911
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -3971,9 +3971,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.03,
+                "valueNormalized": 0.03005358,
                 "gesturePosition": {
-                  "x": 0.03,
+                  "x": 0.03005358,
                   "y": 0.8196
                 },
                 "pressed": false,
@@ -4071,7 +4071,7 @@
                 "name": "Distortion Quad Pad",
                 "blueprint": {
                   "id": "control.distortion-quad-pad",
-                  "version": "1.4.0"
+                  "version": "1.5.0"
                 },
                 "shape": "quad",
                 "gesture": "point",
@@ -4349,10 +4349,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.3500620499358351,
+                "valueNormalized": 0.49922707008763423,
                 "gesturePosition": {
-                  "x": 0.3500620499358351,
-                  "y": 0.4020919407339312
+                  "x": 0.49922707008763423,
+                  "y": 0.3119350169827646
                 },
                 "pressed": false,
                 "initialValue": 0
@@ -4472,7 +4472,8 @@
                 "motion": {
                   "targets": [],
                   "period": 4,
-                  "blockId": "block_mx6xrujt_f2dvo"
+                  "blockId": "block_mx6xrujt_f2dvo",
+                  "kttBlockId": "block_mxctz8t9_0v11x"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -4484,7 +4485,7 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.6530141830444336,
+                "valueNormalized": 0.507769498275908,
                 "gesturePosition": {
                   "x": 0.8772762417793274,
                   "y": 0.5471890568733215
@@ -7467,7 +7468,7 @@
                 "y": 0.5,
                 "rotation": 0,
                 "sideIndex": 0,
-                "offset": 0.5034488770047048,
+                "offset": 0.5,
                 "flipped": false,
                 "opacity": 1,
                 "previewValue": 0.5,
@@ -7601,7 +7602,7 @@
                 "y": 0.5,
                 "rotation": 0,
                 "sideIndex": 2,
-                "offset": 0.5008302771938073,
+                "offset": 0.5,
                 "flipped": false,
                 "opacity": 1,
                 "previewValue": 0.5,
@@ -8588,7 +8589,8 @@
                 "motion": {
                   "targets": [],
                   "period": 4,
-                  "blockId": "block_mx7y9hjn_9s0c6"
+                  "blockId": "block_mx7y9hjn_9s0c6",
+                  "kttBlockId": "block_mxctz8ta_slad1"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -8600,7 +8602,7 @@
                 "width": 1,
                 "height": 0.9999999999999999,
                 "rotation": 0,
-                "valueNormalized": 0.2759536802768707,
+                "valueNormalized": 0.5,
                 "gesturePosition": {
                   "x": 0.2759536802768707,
                   "y": 0.2311299741268158
@@ -8972,7 +8974,7 @@
                       "y": 0.21819959815753873
                     }
                   },
-                  "active": "tone"
+                  "active": "room"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -8984,10 +8986,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.33675736449805616,
+                "valueNormalized": 0.7484401062756489,
                 "gesturePosition": {
-                  "x": 0.33675736449805616,
-                  "y": 0.7642771059261426
+                  "x": 0.7484401062756489,
+                  "y": 0.19067376478532072
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9315,10 +9317,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.9180685532217358,
+                "valueNormalized": 0.8735362835328311,
                 "gesturePosition": {
-                  "x": 0.9180685532217358,
-                  "y": 0.4253594937035015
+                  "x": 0.8735362835328311,
+                  "y": 0.4174787578315189
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9680,8 +9682,8 @@
                       "y": 0.2975337671928313
                     },
                     "window": {
-                      "x": 0.47721824594335405,
-                      "y": 0.6159616511319969
+                      "x": 0.4602449418872151,
+                      "y": 0.7326214822343768
                     }
                   },
                   "active": "window"
@@ -9696,10 +9698,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.518327256044799,
+                "valueNormalized": 0.5250155488607493,
                 "gesturePosition": {
-                  "x": 0.518327256044799,
-                  "y": 0.374045915010121
+                  "x": 0.5250155488607493,
+                  "y": 0.3663107411171884
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9990,10 +9992,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.5029260762600973,
+                "valueNormalized": 0.5003916670484577,
                 "gesturePosition": {
-                  "x": 0.5029260762600973,
-                  "y": 1
+                  "x": 0.5003916670484577,
+                  "y": 0.1656609429930359
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -11038,10 +11040,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.15002729045401775,
+                "valueNormalized": 0.6640308354359187,
                 "gesturePosition": {
-                  "x": 0.15002729045401775,
-                  "y": 0.07636974447677397
+                  "x": 0.6640308354359187,
+                  "y": 0.2461861969587571
                 },
                 "pressed": false,
                 "initialValue": 0,
@@ -13167,7 +13169,7 @@
                 "velocity": {
                   "points": {
                     "split": {
-                      "x": 0.347067,
+                      "x": 0.351521,
                       "y": 0.5
                     },
                     "low": {
@@ -13175,7 +13177,7 @@
                       "y": 1
                     },
                     "high": {
-                      "x": 0.668813,
+                      "x": 0.637123,
                       "y": 0
                     }
                   },
@@ -13187,10 +13189,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.8143421099999999,
+                "valueNormalized": 0.81684251,
                 "gesturePosition": {
-                  "x": 0.8143421099999999,
-                  "y": 0.1616
+                  "x": 0.81684251,
+                  "y": 0.1653218736
                 },
                 "initialValue": 0,
                 "modMode": false,
@@ -13950,17 +13952,17 @@
                     }
                   },
                   "choices": {},
-                  "active": "detune"
+                  "active": "polyphony"
                 },
                 "x": 0.5,
                 "y": 0.5,
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.1,
+                "valueNormalized": 0.5,
                 "gesturePosition": {
-                  "x": 0.1,
-                  "y": 1
+                  "x": 0.5,
+                  "y": 0.663913
                 },
                 "initialValue": 0,
                 "pressed": false,
@@ -14681,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx6vtiyp_9gri3",
+  "activePageId": "page_mx72myyd_7pwqc",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -14897,7 +14899,10 @@
       "alias": "VCA-2",
       "name": "VCA",
       "userNotes": "",
-      "addedAt": "2026-12-03T19:33:49.200Z"
+      "addedAt": "2026-12-03T19:33:49.200Z",
+      "values": {
+        "gain": 1
+      }
     },
     {
       "id": "block_mx7zgu6z_nakcn",
@@ -14922,28 +14927,6 @@
       "addedAt": "2026-12-04T01:00:37.283Z"
     },
     {
-      "id": "block_mx8mdw3z_715ne",
-      "address": "DSP069",
-      "partId": "util.spectrum-strip",
-      "version": "1.0.0",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8",
-      "alias": "SPECTRUM-STRIP",
-      "name": "Spectrum strip",
-      "userNotes": "",
-      "addedAt": "2026-12-04T06:45:56.303Z"
-    },
-    {
-      "id": "block_mx9daci9_migwg",
-      "address": "DSP070",
-      "partId": "util.waterfall",
-      "version": "1.0.3",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8",
-      "alias": "WATERFALL-2",
-      "name": "Waterfall",
-      "userNotes": "",
-      "addedAt": "2026-12-04T19:19:00.561Z"
-    },
-    {
       "id": "block_mx9dhof8_lv0ek",
       "address": "DSP071",
       "partId": "fx.warp-chorus",
@@ -14955,17 +14938,6 @@
       "addedAt": "2026-12-04T19:24:42.596Z"
     },
     {
-      "id": "block_mx9dtteq_sdiv9",
-      "address": "DSP073",
-      "partId": "seq.gap-flight",
-      "version": "1.0.4",
-      "bundleHash": "00b89653aa8f8255cbc06c134b51a345800036ec4dc4b6cab1d6ff59ec9f4adb",
-      "alias": "GAP-FLIGHT-2",
-      "name": "Gap Flight sequencer",
-      "userNotes": "",
-      "addedAt": "2026-12-04T19:34:08.931Z"
-    },
-    {
       "id": "block_mx9hknsz_pkvt8",
       "address": "DSP074",
       "partId": "amp.pan-trio",
@@ -14975,31 +14947,6 @@
       "name": "Pan Trio",
       "userNotes": "",
       "addedAt": "2026-12-04T21:19:00.228Z"
-    },
-    {
-      "id": "block_mx9i87lf_9xw1c",
-      "address": "DSP075",
-      "partId": "amp.vca",
-      "version": "3.1.0",
-      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c",
-      "alias": "VCA-3",
-      "name": "VCA",
-      "userNotes": "",
-      "addedAt": "2026-12-04T21:37:18.963Z"
-    },
-    {
-      "id": "block_mx9if5ti_1zhs8",
-      "address": "DSP076",
-      "partId": "amp.vca",
-      "version": "3.1.0",
-      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c",
-      "alias": "VCA-4",
-      "name": "VCA",
-      "userNotes": "",
-      "addedAt": "2026-12-04T21:42:43.254Z",
-      "values": {
-        "gain": 1
-      }
     },
     {
       "id": "block_mx9ifcr2_zedb8",
@@ -15159,28 +15106,6 @@
       "addedAt": "2026-12-06T00:24:27.878Z"
     },
     {
-      "id": "block_mxb42jkz_1i27y",
-      "address": "DSP098",
-      "partId": "util.spectrum-strip",
-      "version": "1.0.0",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8",
-      "alias": "SPECTRUM-STRIP-2",
-      "name": "Spectrum strip",
-      "userNotes": "",
-      "addedAt": "2026-12-06T00:36:32.291Z"
-    },
-    {
-      "id": "block_mxb42rfv_wbond",
-      "address": "DSP099",
-      "partId": "util.spectrum-strip",
-      "version": "1.0.0",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8",
-      "alias": "SPECTRUM-STRIP-3",
-      "name": "Spectrum strip",
-      "userNotes": "",
-      "addedAt": "2026-12-06T00:36:42.475Z"
-    },
-    {
       "id": "block_mxb5slnr_xnmhe",
       "address": "DSP100",
       "partId": "util.spectrum-strip",
@@ -15212,6 +15137,38 @@
       "name": "Tempo",
       "userNotes": "",
       "addedAt": "2026-12-06T01:52:40.901Z"
+    },
+    {
+      "id": "block_mxctz8t9_0v11x",
+      "address": "DSP103",
+      "partId": "motion.ktt",
+      "version": "1.0.0",
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013",
+      "alias": "KTT",
+      "name": "KTT",
+      "userNotes": "",
+      "addedAt": "2026-12-07T05:29:34.557Z",
+      "values": {
+        "mode": 0,
+        "edge": 0,
+        "speed": 12212.753566131312,
+        "direction": 2
+      }
+    },
+    {
+      "id": "block_mxctz8ta_slad1",
+      "address": "DSP104",
+      "partId": "motion.ktt",
+      "version": "1.0.0",
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013",
+      "alias": "KTT-2",
+      "name": "KTT",
+      "userNotes": "",
+      "addedAt": "2026-12-07T05:29:34.558Z",
+      "values": {
+        "depth": 0.2109759774851737,
+        "speed": 6090.031754681997
+      }
     }
   ],
   "architecture": {
@@ -15243,8 +15200,8 @@
         "type": "endpoint",
         "endpoint": "output",
         "text": "",
-        "x": 2300,
-        "y": 340,
+        "x": 2220,
+        "y": 60,
         "lane": "audio",
         "stage": "global"
       },
@@ -15313,7 +15270,7 @@
         "type": "block",
         "instanceId": "block_mx6x7764_nn89h",
         "text": "",
-        "x": 1920,
+        "x": 1800,
         "y": 120,
         "lane": "audio",
         "stage": "voice"
@@ -15343,8 +15300,8 @@
         "type": "block",
         "instanceId": "block_mx6xsiu1_fj27k",
         "text": "",
-        "x": 860,
-        "y": 320,
+        "x": 1120,
+        "y": 260,
         "lane": "audio",
         "stage": "voice"
       },
@@ -15363,8 +15320,8 @@
         "type": "block",
         "instanceId": "block_mx72xxs0_us9u6",
         "text": "",
-        "x": 1900,
-        "y": 80,
+        "x": 1920,
+        "y": 60,
         "lane": "audio",
         "stage": "global"
       },
@@ -15453,28 +15410,8 @@
         "type": "block",
         "instanceId": "block_mx8a1t7n_fj8ug",
         "text": "",
-        "x": 1720,
-        "y": 540,
-        "lane": "audio",
-        "stage": "global"
-      },
-      {
-        "id": "block:block_mx8mdw3z_715ne",
-        "type": "block",
-        "instanceId": "block_mx8mdw3z_715ne",
-        "text": "",
-        "x": 1720,
-        "y": 700,
-        "lane": "audio",
-        "stage": "global"
-      },
-      {
-        "id": "block:block_mx9daci9_migwg",
-        "type": "block",
-        "instanceId": "block_mx9daci9_migwg",
-        "text": "",
-        "x": 1720,
-        "y": 620,
+        "x": 1760,
+        "y": 440,
         "lane": "audio",
         "stage": "global"
       },
@@ -15489,16 +15426,6 @@
         "stage": "global"
       },
       {
-        "id": "block:block_mx9dtteq_sdiv9",
-        "type": "block",
-        "instanceId": "block_mx9dtteq_sdiv9",
-        "text": "",
-        "x": 40,
-        "y": 560,
-        "lane": "note",
-        "stage": "shared"
-      },
-      {
         "id": "block:block_mx9hknsz_pkvt8",
         "type": "block",
         "instanceId": "block_mx9hknsz_pkvt8",
@@ -15509,34 +15436,14 @@
         "stage": "voice"
       },
       {
-        "id": "block:block_mx9i87lf_9xw1c",
-        "type": "block",
-        "instanceId": "block_mx9i87lf_9xw1c",
-        "text": "",
-        "x": 1120,
-        "y": 260,
-        "lane": "audio",
-        "stage": "voice"
-      },
-      {
-        "id": "block:block_mx9if5ti_1zhs8",
-        "type": "block",
-        "instanceId": "block_mx9if5ti_1zhs8",
-        "text": "",
-        "x": 1780,
-        "y": 280,
-        "lane": "audio",
-        "stage": "voice"
-      },
-      {
         "id": "block:block_mx9ifcr2_zedb8",
         "type": "block",
         "instanceId": "block_mx9ifcr2_zedb8",
         "text": "",
-        "x": 2060,
-        "y": 280,
+        "x": 340,
+        "y": 600,
         "lane": "audio",
-        "stage": "voice"
+        "stage": "global"
       },
       {
         "id": "block:block_mx9k2izm_jmrf3",
@@ -15593,20 +15500,20 @@
         "type": "block",
         "instanceId": "block_mxawc7hh_ux0uw",
         "text": "",
-        "x": 2320,
-        "y": 240,
+        "x": 660,
+        "y": 560,
         "lane": "audio",
-        "stage": "voice"
+        "stage": "global"
       },
       {
         "id": "block:block_mxawcgyy_kuqh4",
         "type": "block",
         "instanceId": "block_mxawcgyy_kuqh4",
         "text": "",
-        "x": 2320,
-        "y": 320,
+        "x": 660,
+        "y": 640,
         "lane": "audio",
-        "stage": "voice"
+        "stage": "global"
       },
       {
         "id": "block:block_mxayufl7_vyaji",
@@ -15614,7 +15521,7 @@
         "instanceId": "block_mxayufl7_vyaji",
         "text": "",
         "x": 40,
-        "y": 640,
+        "y": 560,
         "lane": "note",
         "stage": "shared"
       },
@@ -15669,32 +15576,12 @@
         "stage": "global"
       },
       {
-        "id": "block:block_mxb42jkz_1i27y",
-        "type": "block",
-        "instanceId": "block_mxb42jkz_1i27y",
-        "text": "",
-        "x": 1720,
-        "y": 380,
-        "lane": "audio",
-        "stage": "global"
-      },
-      {
-        "id": "block:block_mxb42rfv_wbond",
-        "type": "block",
-        "instanceId": "block_mxb42rfv_wbond",
-        "text": "",
-        "x": 1720,
-        "y": 460,
-        "lane": "audio",
-        "stage": "global"
-      },
-      {
         "id": "block:block_mxb5slnr_xnmhe",
         "type": "block",
         "instanceId": "block_mxb5slnr_xnmhe",
         "text": "",
-        "x": 1720,
-        "y": 220,
+        "x": 1760,
+        "y": 520,
         "lane": "audio",
         "stage": "global"
       },
@@ -15703,8 +15590,8 @@
         "type": "block",
         "instanceId": "block_mxb5stjy_ibz05",
         "text": "",
-        "x": 1720,
-        "y": 300,
+        "x": 1760,
+        "y": 600,
         "lane": "audio",
         "stage": "global"
       },
@@ -15716,6 +15603,26 @@
         "x": 40,
         "y": 80,
         "lane": "note",
+        "stage": "shared"
+      },
+      {
+        "id": "block:block_mxctz8t9_0v11x",
+        "type": "block",
+        "instanceId": "block_mxctz8t9_0v11x",
+        "text": "",
+        "x": 40,
+        "y": 160,
+        "lane": "motion",
+        "stage": "shared"
+      },
+      {
+        "id": "block:block_mxctz8ta_slad1",
+        "type": "block",
+        "instanceId": "block_mxctz8ta_slad1",
+        "text": "",
+        "x": 40,
+        "y": 240,
+        "lane": "motion",
         "stage": "shared"
       }
     ],
@@ -15794,75 +15701,9 @@
         "toChannel": ""
       },
       {
-        "id": "edge_mx8mer61_6osoy",
-        "from": "block:block_mx7ydjin_fvey4",
-        "to": "block:block_mx8mdw3z_715ne",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "audio-in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mx9danxp_l59lj",
-        "from": "block:block_mx7ydjin_fvey4",
-        "to": "block:block_mx9daci9_migwg",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "audio-in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
         "id": "edge_mx9ho83t_0qsz1",
         "from": "block:block_mx6x7764_nn89h",
         "to": "block:block_mx9dhof8_lv0ek",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "audio-in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mx9i8axg_x3cnt",
-        "from": "block:block_mx6xsiu1_fj27k",
-        "to": "block:block_mx9i87lf_9xw1c",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "out",
-        "toPort": "audio-in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mx9i8gud_uvnbr",
-        "from": "block:block_mx9i87lf_9xw1c",
-        "to": "block:block_mx6wyg3c_57b3m",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mx9ig5xy_m96yg",
-        "from": "block:block_mx6wyg3c_57b3m",
-        "to": "block:block_mx9if5ti_1zhs8",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "out",
-        "toPort": "audio-in",
-        "fromChannel": "",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mx9ig9ac_a9vwf",
-        "from": "block:block_mx9if5ti_1zhs8",
-        "to": "block:block_mx9ifcr2_zedb8",
         "kind": "audio",
         "label": "",
         "fromPort": "audio-out",
@@ -16094,28 +15935,6 @@
         "toPort": "cv"
       },
       {
-        "id": "edge_mxb4476v_8qmo4",
-        "from": "block:block_mx7ydjin_fvey4",
-        "to": "block:block_mxb42jkz_1i27y",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "audio-in",
-        "fromChannel": "L",
-        "toChannel": ""
-      },
-      {
-        "id": "edge_mxb448od_rcxh0",
-        "from": "block:block_mx7ydjin_fvey4",
-        "to": "block:block_mxb42rfv_wbond",
-        "kind": "audio",
-        "label": "",
-        "fromPort": "audio-out",
-        "toPort": "audio-in",
-        "fromChannel": "R",
-        "toChannel": ""
-      },
-      {
         "id": "edge_mxb5tcfy_vtrss",
         "from": "block:block_mx7ydjin_fvey4",
         "to": "block:block_mxb5slnr_xnmhe",
@@ -16169,6 +15988,28 @@
         "toPort": "audio-in",
         "fromChannel": "",
         "toChannel": ""
+      },
+      {
+        "id": "edge_mxdhpac8_szby4",
+        "from": "block:block_mx6xsiu1_fj27k",
+        "to": "block:block_mx6wyg3c_57b3m",
+        "kind": "audio",
+        "label": "",
+        "fromPort": "out",
+        "toPort": "in",
+        "fromChannel": "",
+        "toChannel": ""
+      },
+      {
+        "id": "edge_mxdi3jq0_lfk3q",
+        "from": "block:block_mx6x7764_nn89h",
+        "to": "block:block_mx9ifcr2_zedb8",
+        "kind": "audio",
+        "label": "",
+        "fromPort": "audio-out",
+        "toPort": "audio-in",
+        "fromChannel": "",
+        "toChannel": ""
       }
     ]
   },
@@ -16176,11 +16017,11 @@
     "profileId": "hybrid",
     "preferences": {},
     "tuning": {
+      "gamepadAdjustSpeed": 0.2,
+      "relativePixelsPerPixel": 1,
       "accelerationStart": 0,
       "accelerationFull": 10,
-      "maximumGain": 1,
-      "gamepadAdjustSpeed": 0.2,
-      "relativePixelsPerPixel": 1
+      "maximumGain": 1
     },
     "keymap": {
       "tab.prev": [
@@ -16342,7 +16183,7 @@
       "color2": "#0c0e18"
     },
     "sheetAnimation": {
-      "enabled": false,
+      "enabled": true,
       "kind": "sharks",
       "depth": 0.1,
       "color": "#000000"
@@ -16366,6 +16207,12 @@
         "text": "MiniKele is the first release in a series of soft synths for the Kele line of music production tools. Ram Kalo is the instrument architect, visual artist, and sound designer.\n\nAI agents assisted the coding process but the design and architecture decisions were made by a human.",
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
+      },
+      "version": "2612a",
+      "updated": "2026-12-07",
+      "beta": {
+        "enabled": true,
+        "text": "This synth is currently under development. I am aiming at a 2027 Q1 release date for the stable browser version. Apple, Windows, and Android Apps are on the road map.\n\nI recommend exporting the .json files for any patches you make just in case something breaks. Though my intention is that your patches should be saved in the browser cache and should persist through updates.\n\nIf you find any bugs, you may report them to this email:\n\n[email address coming soon]"
       }
     },
     "updateCheck": {

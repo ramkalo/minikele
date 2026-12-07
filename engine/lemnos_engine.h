@@ -104,6 +104,19 @@ int lemnos_spectrum_count(void);
 const char* lemnos_spectrum_address(int index);
 void lemnos_spectrum(const lemnos_engine* engine, int index, float* out, int n);
 
+/**
+ * What the voice scopes draw: lemnos_voice_scope_count signals, each named by lemnos_voice_scope_address —
+ * `VOICES.<block>`, the Thru output of a Voice Scope block (util.voice-scope, in Voice) a voice scope shows, kept apart
+ * for each of the 16 voice slots (left and right as their mean). Only blocks a voice scope shows are kept
+ * (src/shared/pad-watch.js voiceScopeBlocks). lemnos_voice_scope writes the last n samples (n ≤ 2048) of signal
+ * `index` in voice slot `voice` (0..15), oldest first: silence while the slot is not sounding. lemnos_voice_active
+ * writes 16 values, 1 for each slot sounding now (from its note's start to the end of its release), else 0.
+ */
+int lemnos_voice_scope_count(void);
+const char* lemnos_voice_scope_address(int index);
+void lemnos_voice_scope(const lemnos_engine* engine, int index, int voice, float* out, int n);
+void lemnos_voice_active(const lemnos_engine* engine, float* out);
+
 /** Every param as JSON, {"DSP001.cutoff": 1200, …}; writes at most capacity bytes and returns the full length. */
 int lemnos_get_state(const lemnos_engine* engine, char* out, int capacity);
 /** Sets every param the JSON names (unknown addresses are skipped); returns how many were set, or -1 if it is not JSON. */

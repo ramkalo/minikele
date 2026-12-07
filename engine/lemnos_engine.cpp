@@ -15,7 +15,8 @@
 
 using Engine = lemnos::Synth<lemnos::generated::Shared, lemnos::generated::VoiceRoutes, lemnos::generated::Voice, lemnos::generated::Global,
                              lemnos::generated::Notes, lemnos::generated::PARAM_COUNT, lemnos::generated::BUS_CHANNELS,
-                             lemnos::generated::TAP_CHANNELS, lemnos::generated::PAD_WATCH_COUNT, lemnos::generated::SPECTRUM_COUNT>;
+                             lemnos::generated::TAP_CHANNELS, lemnos::generated::PAD_WATCH_COUNT, lemnos::generated::SPECTRUM_COUNT,
+                             lemnos::generated::VOICE_SCOPE_COUNT>;
 
 struct lemnos_engine {
   Engine synth{lemnos::generated::PARAMS, lemnos::generated::PARAM_STAGE, lemnos::AllocationParams{lemnos::generated::POLYPHONY_PARAM, lemnos::generated::PRIORITY_PARAM, lemnos::generated::TRIGGER_PARAM},
@@ -114,6 +115,11 @@ int lemnos_watch(const lemnos_engine* engine, float* out, int capacity) { return
 int lemnos_spectrum_count(void) { return lemnos::generated::SPECTRUM_COUNT; }
 const char* lemnos_spectrum_address(int index) { return index >= 0 && index < lemnos::generated::SPECTRUM_COUNT ? lemnos::generated::SPECTRA[index] : ""; }
 void lemnos_spectrum(const lemnos_engine* engine, int index, float* out, int n) { engine->synth.spectrum(index, out, n); }
+
+int lemnos_voice_scope_count(void) { return lemnos::generated::VOICE_SCOPE_COUNT; }
+const char* lemnos_voice_scope_address(int index) { return index >= 0 && index < lemnos::generated::VOICE_SCOPE_COUNT ? lemnos::generated::VOICE_SCOPES[index] : ""; }
+void lemnos_voice_scope(const lemnos_engine* engine, int index, int voice, float* out, int n) { engine->synth.voiceScope(index, voice, out, n); }
+void lemnos_voice_active(const lemnos_engine* engine, float* out) { engine->synth.voiceActive(out); }
 
 int lemnos_get_state(const lemnos_engine* engine, char* out, int capacity) {
   std::string json = "{";

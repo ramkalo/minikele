@@ -1,12 +1,12 @@
 {
   "schema": "lemnos-pack-lock/2",
   "kind": "synth",
-  "name": "minikele-synth",
-  "exportedAt": "2026-12-07T02:58:36.106Z",
+  "name": "minikele-synth-26-12-07a",
+  "exportedAt": "2026-12-07T17:47:02.507Z",
   "project": {
     "id": "project_mx6vi3p1_rf3k7",
     "name": "minikele",
-    "schemaVersion": 104
+    "schemaVersion": 105
   },
   "parts": [
     {
@@ -36,8 +36,8 @@
     },
     {
       "id": "motion.kfo",
-      "version": "3.0.5",
-      "bundleHash": "d0b33e51c0d7b5a518fb7c095ceefa05b9c312e53a0b588ef6bfd9770554ccb7"
+      "version": "3.0.6",
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
     },
     {
       "id": "noise.coloured-noise",
@@ -86,23 +86,13 @@
     },
     {
       "id": "util.waterfall",
-      "version": "1.0.3",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
-    },
-    {
-      "id": "util.spectrum-strip",
-      "version": "1.0.0",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+      "version": "1.0.4",
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
     },
     {
       "id": "fx.warp-chorus",
       "version": "1.0.3",
       "bundleHash": "ee7d202e624d5f94272183c500568fd7809533d18f9b898edfb5555273afa767"
-    },
-    {
-      "id": "seq.gap-flight",
-      "version": "1.0.4",
-      "bundleHash": "00b89653aa8f8255cbc06c134b51a345800036ec4dc4b6cab1d6ff59ec9f4adb"
     },
     {
       "id": "amp.pan-trio",
@@ -121,13 +111,13 @@
     },
     {
       "id": "mod.lfo",
-      "version": "4.0.1",
-      "bundleHash": "216adb9cffe6b216ce888895c4b6afc3fb5edc4f1243e60d46d11c86f9fa2520"
+      "version": "4.0.2",
+      "bundleHash": "5b634e6c785e3ba5fa1abbdfa761a35ecccd7b1193878802187c888dfd9ed9df"
     },
     {
       "id": "util.scope",
-      "version": "1.0.2",
-      "bundleHash": "addd9e8eae6d7d96872490a12a41d7124a829d3b3f4bac27c318a518aae034c8"
+      "version": "1.0.3",
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
     },
     {
       "id": "note.pitch-shift",
@@ -155,9 +145,19 @@
       "bundleHash": "64df863bfb4cb3762adc09a73b8ba38cebff8d838116634a27724aea460134de"
     },
     {
+      "id": "util.spectrum-strip",
+      "version": "1.0.1",
+      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+    },
+    {
       "id": "clock.tempo",
       "version": "1.0.0",
       "bundleHash": "1c993bfbe395b30d86bd7e67141b02c54d37bb221a0cb76fe8f5a73590677dfa"
+    },
+    {
+      "id": "motion.ktt",
+      "version": "1.0.0",
+      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
     }
   ]
 }

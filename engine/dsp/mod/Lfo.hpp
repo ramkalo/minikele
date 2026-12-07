@@ -64,6 +64,9 @@ class Lfo {
   /** Where in its cycle the LFO is, 0..1. */
   double currentPhase() const noexcept { return phase; }
 
+  /** The wave now, 0..1: its shape at its phase, before Intensity, the window and Attack (a KTT fires on it crossing 0.5). */
+  double wave() const noexcept { return lfoWave(shape, phase); }
+
   /** The current output, −1..1. */
   double value() const noexcept { return lfoOutput(lfoWave(shape, phase), intensityNow, lowNow, highNow, gain()); }
 
