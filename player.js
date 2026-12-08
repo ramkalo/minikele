@@ -2369,7 +2369,8 @@ var CONTROL_BAR_DOT_SCALE = 0.25;
 var TAP_RESET_MS = 2000;
 var TAP_COUNT = 4;
 var TAPS = new Map;
-function tapTempo(key, now = Date.now(), taps = TAPS) {
+var clockNow = () => typeof performance !== "undefined" ? performance.now() : Date.now();
+function tapTempo(key, now = clockNow(), taps = TAPS) {
   const time = num(now), last = taps.get(key) || [];
   const kept = last.length && time - last[last.length - 1] <= TAP_RESET_MS && time > last[last.length - 1] ? [...last, time].slice(-TAP_COUNT) : [time];
   taps.set(key, kept);
@@ -2772,7 +2773,7 @@ function controlLayout({ kind, pathKind, rows = null, columns = null, own = true
     });
   }
   const pressAt = (u, v) => pressTargets().find((target) => inBox(target.box, num(u), num(v)))?.part ?? null;
-  function press(component, part, now = Date.now(), tapped = undefined) {
+  function press(component, part, now = clockNow(), tapped = undefined) {
     const target = parsePress(part);
     if (!target)
       return false;
@@ -3005,6 +3006,7 @@ function controlLayout({ kind, pathKind, rows = null, columns = null, own = true
     pressTargets,
     pressAt,
     press,
+    isTap: (part) => taps.has(String(part ?? "")),
     neighbours,
     pathValue,
     setPathValue,
@@ -18054,6 +18056,7 @@ function renderHelpCardSvg(model, layout, options = {}) {
 }
 
 // library/ui/action.js
+var TIMING_PART = "run";
 var ONE_DOT = Object.freeze({ adjust: "one", press: "none", pressOnGrab: false });
 var PER_REGION = Object.freeze({ adjust: "per-region", press: "none", pressOnGrab: false });
 var NONE = Object.freeze({ adjust: "none", press: "none", pressOnGrab: false });
@@ -18358,35 +18361,47 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     hold.note = note;
     call("noteOn", note, velocity);
   };
-  function pressPage(host, target, hold) {
+  function pressPage(host, target, hold, time) {
     const entry = targetEntry(host.sheet, target);
     if (!entry)
       return;
+    const timing = () => call("soundNow", entry.component);
     if (isStepSequencer(entry.component)) {
       call("touch", entry, { recorder: false });
       const result = pressStepKeyboard(entry.component, target.part);
       if (result.note !== null)
         sound(hold, result.note, HEX_KEY_VELOCITY);
+      if (result.changed && String(target.part) === TIMING_PART)
+        timing();
       if (result.changed)
         commit();
       return;
     }
     if (isRavaStepSequencer(entry.component)) {
       call("touch", entry, { recorder: false });
-      if (pressRavaStepSequencer(entry.component, target.part))
+      if (pressRavaStepSequencer(entry.component, target.part)) {
+        if (String(target.part) === TIMING_PART)
+          timing();
         commit();
+      }
       return;
     }
     if (isSlotDrop(entry.component)) {
       call("touch", entry, { recorder: false });
-      if (pressSlotDrop(entry.component, target.part))
+      if (pressSlotDrop(entry.component, target.part)) {
+        if (String(target.part) === TIMING_PART)
+          timing();
         commit();
+      }
       return;
     }
     if (isGapFlight(entry.component)) {
       call("touch", entry, { recorder: false });
-      if (pressGapFlight(entry.component, target.part))
+      if (pressGapFlight(entry.component, target.part)) {
+        if (String(target.part) === TIMING_PART)
+          timing();
         commit();
+      }
       return;
     }
     if (isPageSwitcher(entry.component)) {
@@ -18527,8 +18542,11 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     const controls = componentControls(entry.component);
     if (controls) {
       call("touch", entry, { recorder: false });
-      if (controls.press(entry.component, target.part))
+      if (controls.press(entry.component, target.part, time)) {
+        if (controls.isTap(target.part))
+          timing();
         commit();
+      }
       return;
     }
     if (isRotaryPad(entry.component)) {
@@ -18561,9 +18579,10 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     if (!isMotionRecorder(entry.component))
       return;
     call("touch", entry, { recorder: true });
-    if (String(target.part) === "play")
+    if (String(target.part) === "play") {
       recorder.play?.(entry);
-    else if (String(target.part) === "connect")
+      timing();
+    } else if (String(target.part) === "connect")
       call("connectKfo", entry.component.id);
   }
   const pageSide = (host, target) => target?.kind === "page" && (host.kind === "page" || host.kind === "mod" || host.kind === "pick" && pickPageTargets(host).some((item) => item.componentId === target.componentId));
@@ -18672,7 +18691,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         previous = target.kind === "page" || target.kind === "kfo" ? { kind: target.kind, id: target.id, cellId: target.cellId, componentId: target.componentId, part: target.part, band: target.band || null } : { kind: target.kind, id: target.id };
       call("highlight", target, info);
     },
-    press(target, contact) {
+    press(target, contact, time) {
       const host = currentHost();
       if (target?.kind === "button") {
         if (buttonTargets(host).some((item) => item.id === target.id))
@@ -18686,7 +18705,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
           mod.focus?.(target.componentId);
         const hold = { note: null, window: false, fullScreen: false, menu: false, grip: null };
         presses.set(pressKey(contact, target), hold);
-        return pressPage(pageHost(host, target), target, hold);
+        return pressPage(pageHost(host, target), target, hold, time);
       }
       if (host.kind === "pick" && target.kind === "pick")
         return call("pick", target.componentId);
@@ -21975,11 +21994,476 @@ function createFullScreen({ doc = () => globalThis.document, changed = () => {} 
   return { on, available, toggle: toggle2 };
 }
 
+// library/runtime/engine-client.js
+async function createEngine(context, { wasm, worklet, maxBlock = 128 } = {}) {
+  await context.audioWorklet.addModule(worklet);
+  const module = wasm instanceof WebAssembly.Module ? wasm : await WebAssembly.compile(typeof wasm === "string" || wasm instanceof URL ? await (await fetch(wasm)).arrayBuffer() : wasm);
+  let node;
+  try {
+    node = new AudioWorkletNode(context, "lemnos-engine", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { module, maxBlock } });
+  } catch (error) {
+    throw new Error(`The engine's worklet (${worklet}) loaded without registering "lemnos-engine": it threw while loading (see the console). ${error.message}`);
+  }
+  return connectEngine(node);
+}
+function connectEngine(node) {
+  const port = node.port, waiting = new Map;
+  let nextId = 1;
+  const ask = (message) => new Promise((resolve) => {
+    const id = nextId++;
+    waiting.set(id, resolve);
+    port.postMessage({ ...message, id });
+  });
+  const send = (message) => port.postMessage(message);
+  return new Promise((resolve, reject) => {
+    port.onmessage = (event) => {
+      const message = event.data;
+      if (message?.type === "reply") {
+        waiting.get(message.id)?.(message.value);
+        waiting.delete(message.id);
+        return;
+      }
+      if (message?.type === "error")
+        return reject(new Error(message.message));
+      if (message?.type !== "ready")
+        return;
+      resolve(engineApi(message, send, ask, {
+        node,
+        sampleRate: node.context?.sampleRate,
+        start: () => node.connect(node.context.destination),
+        close: () => node.disconnect()
+      }));
+    };
+  });
+}
+function decodeNative(value) {
+  if (Array.isArray(value))
+    return value.map(decodeNative);
+  if (!value || typeof value !== "object")
+    return value;
+  if (typeof value.f32 === "string") {
+    const text3 = atob(value.f32), bytes = new Uint8Array(text3.length);
+    for (let i = 0;i < text3.length; i++)
+      bytes[i] = text3.charCodeAt(i);
+    return new Float32Array(bytes.buffer, 0, bytes.length >> 2);
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, decodeNative(entry)]));
+}
+var nextNativeId = 1;
+function connectNativeEngine(host) {
+  const waiting = new Map, stops = [];
+  const ask = (message) => new Promise((resolve) => {
+    const id = nextNativeId++;
+    waiting.set(id, resolve);
+    host.send({ ...message, id });
+  });
+  const send = (message) => host.send(message);
+  const stopListening = () => {
+    for (const stop2 of stops.splice(0))
+      stop2();
+  };
+  let api = null;
+  return new Promise((resolve, reject) => {
+    stops.push(host.on("reply", (message) => {
+      const reply = waiting.get(message.id);
+      if (!reply)
+        return;
+      waiting.delete(message.id);
+      reply(decodeNative(message.value));
+    }));
+    stops.push(host.on("error", (message) => {
+      if (api)
+        return;
+      stopListening();
+      reject(new Error(message.message));
+    }));
+    stops.push(host.on("sampleRate", (message) => {
+      if (api)
+        api.sampleRate = message.value;
+    }));
+    stops.push(host.on("ready", (message) => {
+      if (api)
+        return;
+      api = engineApi(message, send, ask, {
+        host,
+        sampleRate: message.sampleRate,
+        start: () => send({ type: "start" }),
+        close: () => {
+          stopListening();
+          send({ type: "stop" });
+        }
+      });
+      resolve(api);
+    }));
+    send({ type: "connect" });
+  });
+}
+function engineApi(message, send, ask, own) {
+  const params = message.params, byAddress = new Map(params.map((param) => [param.address, param]));
+  return {
+    ...own,
+    params,
+    players: message.players || [],
+    flights: message.flights || [],
+    watchAddresses: message.watch || [],
+    spectrumAddresses: message.spectra || [],
+    voiceScopeAddresses: message.voiceScopes || [],
+    param: (address) => byAddress.get(address) || null,
+    setParam: (param, value) => send({ type: "param", param, value }),
+    noteOn: (note, velocity = 1) => send({ type: "noteOn", note, velocity }),
+    noteOff: (note) => send({ type: "noteOff", note }),
+    allNotesOff: () => send({ type: "allNotesOff" }),
+    pitchBend: (semitones) => send({ type: "bend", semitones }),
+    midi: (bytes) => send({ type: "midi", bytes: Array.from(bytes) }),
+    wheel: (travel) => send({ type: "wheel", travel }),
+    getState: () => ask({ type: "getState" }),
+    setState: (state) => ask({ type: "setState", state: typeof state === "string" ? state : JSON.stringify(state) }),
+    scope: (n2 = 1024) => ask({ type: "scope", n: n2 }),
+    setMotion: (player, slot, xy) => send({ type: "motion", player, slot, xy: Array.from(xy) }),
+    setSequence: (flight, numbers) => send({ type: "sequence", flight, numbers: Array.from(numbers) }),
+    flight: (flight, ball) => send({ type: "flight", flight, flying: Boolean(ball?.flying), strike: ball?.strike ?? -1, height: ball?.height ?? 0.5, across: ball?.across ?? 0 }),
+    watch: () => ask({ type: "watch" }),
+    spectrum: (n2 = 2048, indices = null) => ask({ type: "spectrum", n: n2, ...indices ? { indices: Array.from(indices) } : {} }),
+    voices: (n2 = 2048, indices = null) => ask({ type: "voices", n: n2, ...indices ? { indices: Array.from(indices) } : {} })
+  };
+}
+
+// library/runtime/issues.js
+var plural = (n2, one, many) => `${n2} ${n2 === 1 ? one : many}`;
+function issueSummary(issues = []) {
+  const count = (severity) => issues.filter((issue) => issue.severity === severity).length;
+  const errors = count("error"), warnings = count("warning"), gaps = count("gap");
+  const sound = [errors ? plural(errors, "error", "errors") : "", warnings ? plural(warnings, "warning", "warnings") : ""].filter(Boolean);
+  const parts = [sound.length ? `${sound.join(" · ")}: left out of the sound` : "", gaps ? `${gaps} not in the export yet` : ""].filter(Boolean);
+  return parts.join(" · ");
+}
+function renderIssueList(issues = []) {
+  if (!issues.length)
+    return "";
+  const rows = issues.map((issue) => `<li class="lemnos-issue lemnos-issue-${escOrBlank(issue.severity)}"><span class="lemnos-issue-severity">${escOrBlank(issue.severity)}</span> <code>${escOrBlank(issue.code)}</code> ${escOrBlank(issue.message)}</li>`).join("");
+  return `<ul class="lemnos-issues">${rows}</ul>`;
+}
+
+// library/runtime/sound.js
+var ASKED_MS = 500;
+function tracePoints(samples, count, span2) {
+  const window2 = steady(samples, span2);
+  return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
+}
+function steady(samples, count) {
+  const last = samples.length - count;
+  for (let i = last;i > 1; i--)
+    if (samples[i - 1] <= 0 && samples[i] > 0)
+      return samples.subarray(i, i + count);
+  return samples.subarray(Math.max(0, last));
+}
+var AUDIO_LATENCY_HINT = "interactive";
+function webAudioEngines() {
+  let context = null;
+  return {
+    async open() {
+      context = new AudioContext({ latencyHint: AUDIO_LATENCY_HINT });
+      await context.resume();
+    },
+    create: (result) => createEngine(context, { wasm: result.wasm, worklet: result.worklet }),
+    shutdown() {
+      context?.close();
+      context = null;
+    }
+  };
+}
+function nativeEngines(host) {
+  return { async open() {}, create: () => connectNativeEngine(host), shutdown() {} };
+}
+function createSound({ build, shape = () => "", paramValues, onChange = () => {}, engines = webAudioEngines() }) {
+  const sound = {
+    on: false,
+    status: "off",
+    message: "",
+    issues: [],
+    held: null,
+    engine: null,
+    shape: "",
+    sent: new Map,
+    watched: new Map,
+    spectra: new Map,
+    voiceScopes: new Map
+  };
+  const takes = new Map;
+  const sequences = new Map;
+  let rebuildTimer = 0, scopeTimer = 0;
+  const asked = new Map;
+  const now2 = () => globalThis.performance?.now?.() ?? Date.now();
+  const made = new WeakMap;
+  function madeOf(samples, key, make) {
+    let byKey = made.get(samples);
+    if (!byKey) {
+      byKey = new Map;
+      made.set(samples, byKey);
+    }
+    if (!byKey.has(key))
+      byKey.set(key, make());
+    return byKey.get(key);
+  }
+  const wanted = (addresses) => {
+    const at2 = now2();
+    return list(addresses).flatMap((address, index) => at2 - (asked.get(address) ?? -Infinity) <= ASKED_MS ? [index] : []);
+  };
+  const set = (status, message = "") => {
+    sound.status = status;
+    sound.message = message;
+    onChange();
+  };
+  async function load(project3) {
+    const current = shape(project3);
+    sound.shape = current;
+    set("building");
+    try {
+      const result = await build(project3);
+      if (!sound.on || sound.shape !== current)
+        return;
+      const engine = await engines.create(result);
+      if (!sound.on || sound.shape !== current) {
+        engine.close();
+        return;
+      }
+      const old = sound.engine;
+      sound.engine = engine;
+      sound.sent = new Map;
+      sound.spectra = new Map;
+      sound.voiceScopes = new Map;
+      sound.issues = result.issues || [];
+      push();
+      for (const [key, xy] of takes) {
+        const [player, slot] = key.split("|");
+        engine.setMotion(player, Number(slot), xy);
+      }
+      sequences.clear();
+      pushFlights(project3);
+      if (sound.held !== null)
+        engine.noteOn(sound.held, 0.8);
+      engine.start();
+      if (old) {
+        old.allNotesOff();
+        setTimeout(() => old.close(), 50);
+      }
+      set("on", issueSummary(sound.issues));
+    } catch (error) {
+      if (sound.shape === current)
+        set("error", error.message || String(error));
+    }
+  }
+  function push(addresses = null, values = undefined) {
+    if (sound.engine)
+      pushParams(sound.engine, paramValues(values), sound.sent, addresses);
+  }
+  function pushFlights(project3) {
+    for (const [address, numbers] of flightSequences(project3))
+      sound.setSequence(address, numbers);
+  }
+  function pollScope() {
+    clearTimeout(scopeTimer);
+    if (!sound.on)
+      return;
+    const engine = sound.engine;
+    const spectra = wanted(engine?.spectrumAddresses), voiceScopes = wanted(engine?.voiceScopeAddresses);
+    if (spectra.length)
+      engine.spectrum(2048, spectra).then((signals) => {
+        if (sound.engine === engine)
+          sound.spectra = new Map(engine.spectrumAddresses.map((address, i) => [address, signals[i]]));
+      });
+    if (voiceScopes.length)
+      engine.voices(2048, voiceScopes).then(({ scopes }) => {
+        if (sound.engine === engine)
+          sound.voiceScopes = new Map(engine.voiceScopeAddresses.map((address, i) => [address, scopes[i]]));
+      });
+    if (engine?.watchAddresses.length)
+      engine.watch().then((values) => {
+        if (sound.engine === engine)
+          sound.watched = new Map(engine.watchAddresses.map((address, i) => [address, values[i]]));
+      });
+    scopeTimer = setTimeout(pollScope, 30);
+  }
+  Object.assign(sound, {
+    async toggle(project3) {
+      if (sound.on)
+        return sound.stop();
+      return sound.start(project3);
+    },
+    async start(project3) {
+      if (sound.on)
+        return;
+      sound.on = true;
+      await engines.open();
+      pollScope();
+      await load(project3);
+    },
+    stop() {
+      sound.on = false;
+      sound.held = null;
+      clearTimeout(rebuildTimer);
+      clearTimeout(scopeTimer);
+      sound.engine?.close();
+      engines.shutdown();
+      Object.assign(sound, { engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, voiceScopes: new Map, issues: [] });
+      set("off");
+    },
+    update(project3, { addresses = null, structural = true, values = undefined } = {}) {
+      if (!sound.on)
+        return;
+      if (structural && shape(project3) !== sound.shape) {
+        clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => load(project3), 400);
+        return;
+      }
+      push(addresses, values);
+      if (!addresses)
+        pushFlights(project3);
+    },
+    noteOn(note, velocity = 0.8) {
+      sound.engine?.noteOn(note, velocity);
+    },
+    noteOff(note) {
+      sound.engine?.noteOff(note);
+    },
+    hold(note = 48) {
+      if (!sound.engine)
+        return;
+      if (sound.held !== null) {
+        sound.engine.noteOff(sound.held);
+        sound.held = null;
+      } else {
+        sound.held = note;
+        sound.engine.noteOn(note, 0.8);
+      }
+      onChange();
+    },
+    setMotion(player, slot, points) {
+      const xy = (points || []).flatMap((point) => [point.x, point.y]);
+      takes.set(`${player}|${slot}`, xy);
+      sound.engine?.setMotion(player, slot, xy);
+    },
+    setSequence(address, numbers) {
+      const before = sequences.get(address);
+      if (before && before.length === numbers.length && before.every((value, index) => value === numbers[index]))
+        return;
+      sequences.set(address, numbers);
+      sound.engine?.setSequence(address, numbers);
+    },
+    flight(address, ball) {
+      sound.engine?.flight(address, ball);
+    },
+    watch(address) {
+      return sound.watched.get(address);
+    },
+    midi(bytes) {
+      sound.engine?.midi(bytes);
+    },
+    wheel(travel) {
+      sound.engine?.wheel(travel);
+    },
+    spectrum(address) {
+      asked.set(address, now2());
+      const samples = sound.spectra.get(address), sampleRate = sound.engine?.sampleRate;
+      return samples?.length ? madeOf(samples, `spectrum|${sampleRate}`, () => ({ left: samples, sampleRate })) : null;
+    },
+    scope(address, count = 96, span2 = 1024) {
+      asked.set(address, now2());
+      const samples = sound.spectra.get(address);
+      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
+    },
+    voiceScope(address, voice, count = 96, span2 = 1024) {
+      asked.set(address, now2());
+      const samples = sound.voiceScopes.get(address)?.[voice];
+      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
+    }
+  });
+  return sound;
+}
+
+// library/runtime/audio-test.js
+var TONE_HZ = 440;
+var TONE_GAIN = 0.2;
+var TONE_FADE_S = 0.02;
+var BLOCK_FRAMES = 128;
+var AUDIO_TEST_WORDS = Object.freeze({
+  toneOn: "Play test tone",
+  toneOff: "Stop test tone",
+  none: "Not reported",
+  notStarted: "Not started",
+  sampleRate: "Sample rate",
+  hint: "Asked for",
+  base: "Base latency",
+  output: "Output latency",
+  block: "Time per block",
+  state: "State"
+});
+var ms = (seconds) => `${(seconds * 1000).toFixed(2)} ms`;
+function audioReadout(context, hint = AUDIO_LATENCY_HINT) {
+  const w = AUDIO_TEST_WORDS;
+  if (!context)
+    return [[w.state, w.notStarted]];
+  const rate = context.sampleRate, reported = (value) => typeof value === "number" && Number.isFinite(value);
+  return [
+    [w.sampleRate, `${rate} Hz`],
+    [w.hint, String(hint)],
+    [w.base, reported(context.baseLatency) ? `${ms(context.baseLatency)} (${Math.round(context.baseLatency * rate)} frames)` : w.none],
+    [w.output, reported(context.outputLatency) ? ms(context.outputLatency) : w.none],
+    [w.block, `${ms(BLOCK_FRAMES / rate)} (${BLOCK_FRAMES} frames)`],
+    [w.state, String(context.state)]
+  ];
+}
+function createAudioTest({ AudioContextClass = globalThis.AudioContext } = {}) {
+  let context = null, osc = null, gain = null;
+  function tone(on) {
+    if (!context)
+      return false;
+    const now2 = context.currentTime;
+    if (on && !osc) {
+      gain = context.createGain();
+      gain.gain.setValueAtTime(0, now2);
+      gain.gain.linearRampToValueAtTime(TONE_GAIN, now2 + TONE_FADE_S);
+      osc = context.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = TONE_HZ;
+      osc.connect(gain).connect(context.destination);
+      osc.start(now2);
+    } else if (!on && osc) {
+      gain.gain.cancelScheduledValues(now2);
+      gain.gain.setValueAtTime(gain.gain.value, now2);
+      gain.gain.linearRampToValueAtTime(0, now2 + TONE_FADE_S);
+      osc.stop(now2 + TONE_FADE_S);
+      osc = null;
+      gain = null;
+    }
+    return Boolean(osc);
+  }
+  return {
+    start() {
+      if (context || typeof AudioContextClass !== "function")
+        return;
+      context = new AudioContextClass({ latencyHint: AUDIO_LATENCY_HINT });
+      context.resume?.();
+    },
+    tone,
+    playing: () => Boolean(osc),
+    readout: () => audioReadout(context),
+    stop() {
+      osc?.stop();
+      osc = null;
+      gain = null;
+      context?.close?.();
+      context = null;
+    }
+  };
+}
+
 // library/runtime/start-screen.js
 var OVERLAY_ID5 = "lemnos-start";
+var READOUT_MS = 500;
 var START_TEXT = "Start sound";
 var START_BUSY_TEXT = "Starting…";
-var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: MOD_SWITCH_WORDS.backgroundAnimation, displayAnimation: MOD_SWITCH_WORDS.displayAnimation, about: "About", back: "Back", version: "Version", updated: "Updated", beta: "This synth is in beta.", learnMore: "Learn more" });
+var START_MENU_WORDS = Object.freeze({ phone: "Enter phone mode", tutorial: "Tutorial", animation: MOD_SWITCH_WORDS.backgroundAnimation, displayAnimation: MOD_SWITCH_WORDS.displayAnimation, about: "About", test: "TEST", back: "Back", version: "Version", updated: "Updated", beta: "This synth is in beta.", learnMore: "Learn more" });
 var words = (value) => typeof value === "string" ? value : "";
 function webAddress(value) {
   const typed = words(value).trim(), url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(typed) ? `https://${typed}` : typed;
@@ -22004,16 +22488,18 @@ function versionLine(menu, locale = undefined) {
   const { version, updated, beta } = normalizeStartMenu(menu);
   return [version && `${START_MENU_WORDS.version} ${version}`, beta.enabled && updated && `${START_MENU_WORDS.updated} ${shownDate(updated, locale)}`].filter(Boolean).join(" · ");
 }
-function createStartScreen({ project: project3, doc = () => globalThis.document, look = () => {}, passes = () => false, persist = () => {}, render = () => {}, animationWarning = null }) {
-  let overlay = null, onKey = null, sync = () => {};
+function createStartScreen({ project: project3, doc = () => globalThis.document, look = () => {}, passes = () => false, persist = () => {}, render = () => {}, animationWarning = null, audioTest = createAudioTest }) {
+  let overlay = null, onKey = null, sync = () => {}, leave = () => {};
   function close() {
     if (!overlay)
       return;
+    leave();
     overlay.remove();
     globalThis.removeEventListener?.("keydown", onKey, true);
     overlay = null;
     onKey = null;
     sync = () => {};
+    leave = () => {};
   }
   function build(document2, { start = null, enterPhone = () => {}, startTutorial = () => {}, preview: preview2 = false } = {}) {
     look();
@@ -22054,15 +22540,15 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       node.append(make("span", "", START_MENU_WORDS[id]), pill, state2);
       return { node, state: state2 };
     };
-    const { node: animation, state } = toggle2("animation"), { node: displays, state: displayState } = toggle2("displayAnimation"), about = button("about", START_MENU_WORDS.about);
+    const { node: animation, state } = toggle2("animation"), { node: displays, state: displayState } = toggle2("displayAnimation"), about = button("about", START_MENU_WORDS.about), testButton = button("test", START_MENU_WORDS.test);
     let beta = null, learnMore = null;
     if (menuDesign.beta.enabled) {
       beta = make("div", "lemnos-start-beta");
       learnMore = button("learnMore", START_MENU_WORDS.learnMore);
       beta.append(make("span", "", START_MENU_WORDS.beta), learnMore);
     }
-    const buttons = [sound, phone, tutorial, animation, displays, about, learnMore].filter(Boolean);
-    menu.append(...[title, sound, phone, tutorial, animation, displays, about, beta, version].filter(Boolean));
+    const buttons = [sound, phone, tutorial, animation, displays, about, testButton, learnMore].filter(Boolean);
+    menu.append(...[title, sound, phone, tutorial, animation, displays, about, testButton, beta, version].filter(Boolean));
     const aboutPage = make("div", "lemnos-start-about-page"), back = button("back", START_MENU_WORDS.back);
     if (menuDesign.about.text.trim())
       aboutPage.append(make("p", "lemnos-start-about-text", menuDesign.about.text.trim()));
@@ -22081,16 +22567,19 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
         betaPage.append(make("p", "lemnos-start-about-text", menuDesign.beta.text.trim()));
       betaPage.append(betaBack);
     }
-    shown2.append(...[menu, aboutPage, betaPage].filter(Boolean));
+    const testPage = make("div", "lemnos-start-about-page lemnos-start-test-page"), tone = button("tone", AUDIO_TEST_WORDS.toneOn), readout = make("div", "lemnos-start-readout"), testBack = button("testBack", START_MENU_WORDS.back);
+    testPage.append(tone, readout, testBack);
+    shown2.append(...[menu, aboutPage, betaPage, testPage].filter(Boolean));
     let starting = false, page = "menu";
     const draw = () => {
-      shown2.className = ["lemnos-start", preview2 && "lemnos-start-preview", starting && "lemnos-starting", page === "about" && "lemnos-start-about", page === "beta" && "lemnos-start-beta-shown"].filter(Boolean).join(" ");
+      shown2.className = ["lemnos-start", preview2 && "lemnos-start-preview", starting && "lemnos-starting", page === "about" && "lemnos-start-about", page === "beta" && "lemnos-start-beta-shown", page === "test" && "lemnos-start-test-shown"].filter(Boolean).join(" ");
       shown2.setAttribute("aria-busy", String(starting));
       sound.textContent = starting ? START_BUSY_TEXT : START_TEXT;
       menu.inert = page !== "menu";
       aboutPage.inert = page !== "about";
       if (betaPage)
         betaPage.inert = page !== "beta";
+      testPage.inert = page !== "test";
     };
     const turn = (to, focus) => {
       page = to;
@@ -22145,6 +22634,37 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       syncSwitches();
     });
     about.addEventListener("click", () => turn("about", back));
+    let test = null, reading = 0;
+    const showReadout = () => readout.replaceChildren(...(test ? test.readout() : audioReadout(null)).map(([label, value]) => make("p", "lemnos-start-readout-row", `${label}: ${value}`)));
+    const showTone = () => {
+      tone.textContent = test?.playing() ? AUDIO_TEST_WORDS.toneOff : AUDIO_TEST_WORDS.toneOn;
+    };
+    const leaveTest = () => {
+      clearInterval(reading);
+      reading = 0;
+      test?.stop();
+      test = null;
+      showTone();
+    };
+    testButton.addEventListener("click", () => {
+      if (!preview2) {
+        test = audioTest();
+        test.start();
+        reading = setInterval(showReadout, READOUT_MS);
+      }
+      showReadout();
+      showTone();
+      turn("test", tone);
+    });
+    tone.addEventListener("click", () => {
+      test?.tone(!test.playing());
+      showTone();
+      showReadout();
+    });
+    testBack.addEventListener("click", () => {
+      leaveTest();
+      turn("menu", testButton);
+    });
     back.addEventListener("click", () => turn("menu", about));
     learnMore?.addEventListener("click", () => turn("beta", betaBack));
     betaBack?.addEventListener("click", () => turn("menu", learnMore));
@@ -22153,8 +22673,8 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       if (event.target?.closest?.('[role="dialog"], [role="alertdialog"]') || passes(event))
         return;
       event.stopPropagation();
-      const list4 = page === "about" ? [back] : page === "beta" ? [betaBack] : buttons, at2 = list4.indexOf(document2.activeElement);
-      const home = () => page === "about" ? turn("menu", about) : turn("menu", learnMore);
+      const list4 = page === "about" ? [back] : page === "beta" ? [betaBack] : page === "test" ? [tone, testBack] : buttons, at2 = list4.indexOf(document2.activeElement);
+      const home = () => page === "about" ? turn("menu", about) : page === "test" ? (leaveTest(), turn("menu", testButton)) : turn("menu", learnMore);
       if (event.key === "Escape" && page !== "menu") {
         event.preventDefault?.();
         home();
@@ -22169,7 +22689,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
           press();
       }
     };
-    return { shown: shown2, sound, keydown, syncSwitches };
+    return { shown: shown2, sound, keydown, syncSwitches, leave: leaveTest };
   }
   function open({ start = () => true, phone: enterPhone = () => {}, tutorial: startTutorial = () => {} } = {}) {
     const document2 = doc();
@@ -22179,6 +22699,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
     const built = build(document2, { start, enterPhone, startTutorial });
     overlay = built.shown;
     sync = built.syncSwitches;
+    leave = built.leave;
     onKey = built.keydown;
     globalThis.addEventListener?.("keydown", onKey, true);
     document2.body.append(overlay);
@@ -22252,7 +22773,7 @@ function createUpdateCheck({
   fetchVersion = publishedVersion,
   reload = () => globalThis.location?.reload(),
   storage = () => globalThis.sessionStorage,
-  every = (run2, ms) => globalThis.setInterval?.(run2, ms)
+  every = (run2, ms2) => globalThis.setInterval?.(run2, ms2)
 }) {
   let overlay = null, started = false;
   function dismissed() {
@@ -22795,6 +23316,7 @@ function createPageRuntime(options) {
       },
       persist: () => opt.persist(),
       refresh: () => refresh(),
+      soundNow: (component) => sendSound([component]),
       page: (pageId, component) => switchPage?.(pressedPage(component, pageId, project3()?.design?.navigation?.cycleSubpages === true)),
       diagram: () => diagram.open(),
       handbook: () => handbook.open(),
@@ -24247,6 +24769,7 @@ function createModHost(ctx) {
         pressPlay(runtime);
       else
         pressSoloPlay(ctx.runtime.soloStore, component);
+      ctx.runtime.sendSound([component]);
       ctx.runtime.motion.ensureLoop();
     } else if (control.control === "kfo-rotate")
       rotateSolo(ctx.runtime.soloStore, component, control.slot);
@@ -24688,7 +25211,7 @@ function createCursorHandoff(options) {
     c.source = address;
     if (target.action === "press") {
       c.pressed = target;
-      press(target, c.id);
+      press(target, c.id, event?.timeStamp);
       refresh();
       return true;
     }
@@ -25656,392 +26179,6 @@ function createPlayer({ root, project: project3, library = null, sound = null, r
       return activePage(project3);
     }
   };
-}
-
-// library/runtime/engine-client.js
-async function createEngine(context, { wasm, worklet, maxBlock = 128 } = {}) {
-  await context.audioWorklet.addModule(worklet);
-  const module = wasm instanceof WebAssembly.Module ? wasm : await WebAssembly.compile(typeof wasm === "string" || wasm instanceof URL ? await (await fetch(wasm)).arrayBuffer() : wasm);
-  let node;
-  try {
-    node = new AudioWorkletNode(context, "lemnos-engine", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { module, maxBlock } });
-  } catch (error) {
-    throw new Error(`The engine's worklet (${worklet}) loaded without registering "lemnos-engine": it threw while loading (see the console). ${error.message}`);
-  }
-  return connectEngine(node);
-}
-function connectEngine(node) {
-  const port = node.port, waiting = new Map;
-  let nextId = 1;
-  const ask = (message) => new Promise((resolve) => {
-    const id = nextId++;
-    waiting.set(id, resolve);
-    port.postMessage({ ...message, id });
-  });
-  const send = (message) => port.postMessage(message);
-  return new Promise((resolve, reject) => {
-    port.onmessage = (event) => {
-      const message = event.data;
-      if (message?.type === "reply") {
-        waiting.get(message.id)?.(message.value);
-        waiting.delete(message.id);
-        return;
-      }
-      if (message?.type === "error")
-        return reject(new Error(message.message));
-      if (message?.type !== "ready")
-        return;
-      resolve(engineApi(message, send, ask, {
-        node,
-        sampleRate: node.context?.sampleRate,
-        start: () => node.connect(node.context.destination),
-        close: () => node.disconnect()
-      }));
-    };
-  });
-}
-function decodeNative(value) {
-  if (Array.isArray(value))
-    return value.map(decodeNative);
-  if (!value || typeof value !== "object")
-    return value;
-  if (typeof value.f32 === "string") {
-    const text3 = atob(value.f32), bytes = new Uint8Array(text3.length);
-    for (let i = 0;i < text3.length; i++)
-      bytes[i] = text3.charCodeAt(i);
-    return new Float32Array(bytes.buffer, 0, bytes.length >> 2);
-  }
-  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, decodeNative(entry)]));
-}
-var nextNativeId = 1;
-function connectNativeEngine(host) {
-  const waiting = new Map, stops = [];
-  const ask = (message) => new Promise((resolve) => {
-    const id = nextNativeId++;
-    waiting.set(id, resolve);
-    host.send({ ...message, id });
-  });
-  const send = (message) => host.send(message);
-  const stopListening = () => {
-    for (const stop2 of stops.splice(0))
-      stop2();
-  };
-  let api = null;
-  return new Promise((resolve, reject) => {
-    stops.push(host.on("reply", (message) => {
-      const reply = waiting.get(message.id);
-      if (!reply)
-        return;
-      waiting.delete(message.id);
-      reply(decodeNative(message.value));
-    }));
-    stops.push(host.on("error", (message) => {
-      if (api)
-        return;
-      stopListening();
-      reject(new Error(message.message));
-    }));
-    stops.push(host.on("sampleRate", (message) => {
-      if (api)
-        api.sampleRate = message.value;
-    }));
-    stops.push(host.on("ready", (message) => {
-      if (api)
-        return;
-      api = engineApi(message, send, ask, {
-        host,
-        sampleRate: message.sampleRate,
-        start: () => send({ type: "start" }),
-        close: () => {
-          stopListening();
-          send({ type: "stop" });
-        }
-      });
-      resolve(api);
-    }));
-    send({ type: "connect" });
-  });
-}
-function engineApi(message, send, ask, own) {
-  const params = message.params, byAddress = new Map(params.map((param) => [param.address, param]));
-  return {
-    ...own,
-    params,
-    players: message.players || [],
-    flights: message.flights || [],
-    watchAddresses: message.watch || [],
-    spectrumAddresses: message.spectra || [],
-    voiceScopeAddresses: message.voiceScopes || [],
-    param: (address) => byAddress.get(address) || null,
-    setParam: (param, value) => send({ type: "param", param, value }),
-    noteOn: (note, velocity = 1) => send({ type: "noteOn", note, velocity }),
-    noteOff: (note) => send({ type: "noteOff", note }),
-    allNotesOff: () => send({ type: "allNotesOff" }),
-    pitchBend: (semitones) => send({ type: "bend", semitones }),
-    midi: (bytes) => send({ type: "midi", bytes: Array.from(bytes) }),
-    wheel: (travel) => send({ type: "wheel", travel }),
-    getState: () => ask({ type: "getState" }),
-    setState: (state) => ask({ type: "setState", state: typeof state === "string" ? state : JSON.stringify(state) }),
-    scope: (n2 = 1024) => ask({ type: "scope", n: n2 }),
-    setMotion: (player, slot, xy) => send({ type: "motion", player, slot, xy: Array.from(xy) }),
-    setSequence: (flight, numbers) => send({ type: "sequence", flight, numbers: Array.from(numbers) }),
-    flight: (flight, ball) => send({ type: "flight", flight, flying: Boolean(ball?.flying), strike: ball?.strike ?? -1, height: ball?.height ?? 0.5, across: ball?.across ?? 0 }),
-    watch: () => ask({ type: "watch" }),
-    spectrum: (n2 = 2048, indices = null) => ask({ type: "spectrum", n: n2, ...indices ? { indices: Array.from(indices) } : {} }),
-    voices: (n2 = 2048, indices = null) => ask({ type: "voices", n: n2, ...indices ? { indices: Array.from(indices) } : {} })
-  };
-}
-
-// library/runtime/issues.js
-var plural = (n2, one, many) => `${n2} ${n2 === 1 ? one : many}`;
-function issueSummary(issues = []) {
-  const count = (severity) => issues.filter((issue) => issue.severity === severity).length;
-  const errors = count("error"), warnings = count("warning"), gaps = count("gap");
-  const sound = [errors ? plural(errors, "error", "errors") : "", warnings ? plural(warnings, "warning", "warnings") : ""].filter(Boolean);
-  const parts = [sound.length ? `${sound.join(" · ")}: left out of the sound` : "", gaps ? `${gaps} not in the export yet` : ""].filter(Boolean);
-  return parts.join(" · ");
-}
-function renderIssueList(issues = []) {
-  if (!issues.length)
-    return "";
-  const rows = issues.map((issue) => `<li class="lemnos-issue lemnos-issue-${escOrBlank(issue.severity)}"><span class="lemnos-issue-severity">${escOrBlank(issue.severity)}</span> <code>${escOrBlank(issue.code)}</code> ${escOrBlank(issue.message)}</li>`).join("");
-  return `<ul class="lemnos-issues">${rows}</ul>`;
-}
-
-// library/runtime/sound.js
-var ASKED_MS = 500;
-function tracePoints(samples, count, span2) {
-  const window2 = steady(samples, span2);
-  return Array.from({ length: count }, (_, i) => window2[Math.floor(i / (count - 1) * (window2.length - 1))] || 0);
-}
-function steady(samples, count) {
-  const last = samples.length - count;
-  for (let i = last;i > 1; i--)
-    if (samples[i - 1] <= 0 && samples[i] > 0)
-      return samples.subarray(i, i + count);
-  return samples.subarray(Math.max(0, last));
-}
-function webAudioEngines() {
-  let context = null;
-  return {
-    async open() {
-      context = new AudioContext({ latencyHint: "interactive" });
-      await context.resume();
-    },
-    create: (result) => createEngine(context, { wasm: result.wasm, worklet: result.worklet }),
-    shutdown() {
-      context?.close();
-      context = null;
-    }
-  };
-}
-function nativeEngines(host) {
-  return { async open() {}, create: () => connectNativeEngine(host), shutdown() {} };
-}
-function createSound({ build, shape = () => "", paramValues, onChange = () => {}, engines = webAudioEngines() }) {
-  const sound = {
-    on: false,
-    status: "off",
-    message: "",
-    issues: [],
-    held: null,
-    engine: null,
-    shape: "",
-    sent: new Map,
-    watched: new Map,
-    spectra: new Map,
-    voiceScopes: new Map
-  };
-  const takes = new Map;
-  const sequences = new Map;
-  let rebuildTimer = 0, scopeTimer = 0;
-  const asked = new Map;
-  const now2 = () => globalThis.performance?.now?.() ?? Date.now();
-  const made = new WeakMap;
-  function madeOf(samples, key, make) {
-    let byKey = made.get(samples);
-    if (!byKey) {
-      byKey = new Map;
-      made.set(samples, byKey);
-    }
-    if (!byKey.has(key))
-      byKey.set(key, make());
-    return byKey.get(key);
-  }
-  const wanted = (addresses) => {
-    const at2 = now2();
-    return list(addresses).flatMap((address, index) => at2 - (asked.get(address) ?? -Infinity) <= ASKED_MS ? [index] : []);
-  };
-  const set = (status, message = "") => {
-    sound.status = status;
-    sound.message = message;
-    onChange();
-  };
-  async function load(project3) {
-    const current = shape(project3);
-    sound.shape = current;
-    set("building");
-    try {
-      const result = await build(project3);
-      if (!sound.on || sound.shape !== current)
-        return;
-      const engine = await engines.create(result);
-      if (!sound.on || sound.shape !== current) {
-        engine.close();
-        return;
-      }
-      const old = sound.engine;
-      sound.engine = engine;
-      sound.sent = new Map;
-      sound.spectra = new Map;
-      sound.voiceScopes = new Map;
-      sound.issues = result.issues || [];
-      push();
-      for (const [key, xy] of takes) {
-        const [player, slot] = key.split("|");
-        engine.setMotion(player, Number(slot), xy);
-      }
-      sequences.clear();
-      pushFlights(project3);
-      if (sound.held !== null)
-        engine.noteOn(sound.held, 0.8);
-      engine.start();
-      if (old) {
-        old.allNotesOff();
-        setTimeout(() => old.close(), 50);
-      }
-      set("on", issueSummary(sound.issues));
-    } catch (error) {
-      if (sound.shape === current)
-        set("error", error.message || String(error));
-    }
-  }
-  function push(addresses = null, values = undefined) {
-    if (sound.engine)
-      pushParams(sound.engine, paramValues(values), sound.sent, addresses);
-  }
-  function pushFlights(project3) {
-    for (const [address, numbers] of flightSequences(project3))
-      sound.setSequence(address, numbers);
-  }
-  function pollScope() {
-    clearTimeout(scopeTimer);
-    if (!sound.on)
-      return;
-    const engine = sound.engine;
-    const spectra = wanted(engine?.spectrumAddresses), voiceScopes = wanted(engine?.voiceScopeAddresses);
-    if (spectra.length)
-      engine.spectrum(2048, spectra).then((signals) => {
-        if (sound.engine === engine)
-          sound.spectra = new Map(engine.spectrumAddresses.map((address, i) => [address, signals[i]]));
-      });
-    if (voiceScopes.length)
-      engine.voices(2048, voiceScopes).then(({ scopes }) => {
-        if (sound.engine === engine)
-          sound.voiceScopes = new Map(engine.voiceScopeAddresses.map((address, i) => [address, scopes[i]]));
-      });
-    if (engine?.watchAddresses.length)
-      engine.watch().then((values) => {
-        if (sound.engine === engine)
-          sound.watched = new Map(engine.watchAddresses.map((address, i) => [address, values[i]]));
-      });
-    scopeTimer = setTimeout(pollScope, 30);
-  }
-  Object.assign(sound, {
-    async toggle(project3) {
-      if (sound.on)
-        return sound.stop();
-      return sound.start(project3);
-    },
-    async start(project3) {
-      if (sound.on)
-        return;
-      sound.on = true;
-      await engines.open();
-      pollScope();
-      await load(project3);
-    },
-    stop() {
-      sound.on = false;
-      sound.held = null;
-      clearTimeout(rebuildTimer);
-      clearTimeout(scopeTimer);
-      sound.engine?.close();
-      engines.shutdown();
-      Object.assign(sound, { engine: null, shape: "", sent: new Map, watched: new Map, spectra: new Map, voiceScopes: new Map, issues: [] });
-      set("off");
-    },
-    update(project3, { addresses = null, structural = true, values = undefined } = {}) {
-      if (!sound.on)
-        return;
-      if (structural && shape(project3) !== sound.shape) {
-        clearTimeout(rebuildTimer);
-        rebuildTimer = setTimeout(() => load(project3), 400);
-        return;
-      }
-      push(addresses, values);
-      if (!addresses)
-        pushFlights(project3);
-    },
-    noteOn(note, velocity = 0.8) {
-      sound.engine?.noteOn(note, velocity);
-    },
-    noteOff(note) {
-      sound.engine?.noteOff(note);
-    },
-    hold(note = 48) {
-      if (!sound.engine)
-        return;
-      if (sound.held !== null) {
-        sound.engine.noteOff(sound.held);
-        sound.held = null;
-      } else {
-        sound.held = note;
-        sound.engine.noteOn(note, 0.8);
-      }
-      onChange();
-    },
-    setMotion(player, slot, points) {
-      const xy = (points || []).flatMap((point) => [point.x, point.y]);
-      takes.set(`${player}|${slot}`, xy);
-      sound.engine?.setMotion(player, slot, xy);
-    },
-    setSequence(address, numbers) {
-      const before = sequences.get(address);
-      if (before && before.length === numbers.length && before.every((value, index) => value === numbers[index]))
-        return;
-      sequences.set(address, numbers);
-      sound.engine?.setSequence(address, numbers);
-    },
-    flight(address, ball) {
-      sound.engine?.flight(address, ball);
-    },
-    watch(address) {
-      return sound.watched.get(address);
-    },
-    midi(bytes) {
-      sound.engine?.midi(bytes);
-    },
-    wheel(travel) {
-      sound.engine?.wheel(travel);
-    },
-    spectrum(address) {
-      asked.set(address, now2());
-      const samples = sound.spectra.get(address), sampleRate = sound.engine?.sampleRate;
-      return samples?.length ? madeOf(samples, `spectrum|${sampleRate}`, () => ({ left: samples, sampleRate })) : null;
-    },
-    scope(address, count = 96, span2 = 1024) {
-      asked.set(address, now2());
-      const samples = sound.spectra.get(address);
-      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
-    },
-    voiceScope(address, voice, count = 96, span2 = 1024) {
-      asked.set(address, now2());
-      const samples = sound.voiceScopes.get(address)?.[voice];
-      return samples?.length ? madeOf(samples, `scope|${count}|${span2}`, () => tracePoints(samples, count, span2)) : null;
-    }
-  });
-  return sound;
 }
 
 // library/runtime/saved-state.js

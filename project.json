@@ -3,7 +3,7 @@
   "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-07T23:49:49.189Z",
+  "updatedAt": "2026-12-08T00:32:07.424Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -12,8 +12,8 @@
       "group": null,
       "layout": {
         "address": "SHEET001",
-        "width": 1727,
-        "height": 997,
+        "width": 1641,
+        "height": 948,
         "background": "#0f3e36",
         "surface": {
           "color": "#0f3e36",
@@ -48,7 +48,7 @@
             "column": 0,
             "row": 12,
             "x": 0,
-            "y": 997,
+            "y": 948,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -62,8 +62,8 @@
             "address": "P006",
             "column": 20,
             "row": 12,
-            "x": 1727,
-            "y": 997,
+            "x": 1641,
+            "y": 948,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -77,7 +77,7 @@
             "address": "P008",
             "column": 20,
             "row": 0,
-            "x": 1727,
+            "x": 1641,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -93,7 +93,7 @@
             "column": 0,
             "row": 4,
             "x": 0,
-            "y": 332.3333333333333,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -107,8 +107,8 @@
             "address": "P010",
             "column": 3,
             "row": 4,
-            "x": 259.05,
-            "y": 332.3333333333333,
+            "x": 246.15,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -122,8 +122,8 @@
             "address": "P011",
             "column": 20,
             "row": 4,
-            "x": 1727,
-            "y": 332.3333333333333,
+            "x": 1641,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -137,8 +137,8 @@
             "address": "P012",
             "column": 17,
             "row": 4,
-            "x": 1467.95,
-            "y": 332.3333333333333,
+            "x": 1394.85,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -152,8 +152,8 @@
             "address": "P013",
             "column": 8,
             "row": 4,
-            "x": 690.8,
-            "y": 332.3333333333333,
+            "x": 656.4,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -167,7 +167,7 @@
             "address": "P014",
             "column": 16,
             "row": 0,
-            "x": 1381.6,
+            "x": 1312.8,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -182,7 +182,7 @@
             "address": "P015",
             "column": 10,
             "row": 0,
-            "x": 863.5,
+            "x": 820.5,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -197,7 +197,7 @@
             "address": "P016",
             "column": 8,
             "row": 0,
-            "x": 690.8,
+            "x": 656.4,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -212,8 +212,8 @@
             "address": "P017",
             "column": 12,
             "row": 4,
-            "x": 1036.2,
-            "y": 332.3333333333333,
+            "x": 984.6,
+            "y": 316,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -227,7 +227,7 @@
             "address": "P018",
             "column": 12,
             "row": 0,
-            "x": 1036.2,
+            "x": 984.6,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -778,7 +778,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rudj_71dd5|string_mx748zm9_hsyct|string_mx7490mw_pyp19|string_mx74929i_pjcci|string_mx749geq_c8ms4|string_mx749h30_ia3bs",
-            "area": 918403.1089699079,
+            "area": 829779.6270833336,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72qnl4_c1odl",
@@ -970,7 +970,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rqet_xt251|string_mx7490mw_pyp19|string_mx749m9o_mjvpp|string_mx749nwv_ywm08|string_mx89wlxr_8z2qw",
-            "area": 229575.86666666664,
+            "area": 207422.4,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72p31l_nyktj",
@@ -1107,7 +1107,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rxa5_7zbjg|string_mx7494qf_fr62r|string_mx749h30_ia3bs|string_mx749jz7_9k5dk|string_mx749pvh_btr2m|string_mx749qh5_cjbi8",
-            "area": 229575.8666666666,
+            "area": 207422.39999999994,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx749dvd_5mpeg",
@@ -1246,11 +1246,196 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx749geq_c8ms4|string_mx749jz7_9k5dk|string_mx749kjd_oaxw2|string_mx749lga_kioci|string_mx89wlxr_8z2qw",
-            "area": 114787.93333333335,
+            "area": 103711.20000000004,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72rjx5_4hln6",
             "shapeFamily": "convex:4:holes:none"
+          },
+          {
+            "id": "cell_mx7494qg_qd4fd",
+            "address": "C005",
+            "alias": "CELL_C005",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mx9p38z4_tvcnq",
+                "address": "T006",
+                "zone": "edge",
+                "text": "Master Volume",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.4010409684733535,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mx74srms_cncz6",
+                "address": "K007",
+                "controlId": "slider_tri",
+                "name": "Slider · triangle",
+                "blueprint": {
+                  "id": "control.slider-tri",
+                  "version": "1.3.0"
+                },
+                "shape": "triangle",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [
+                  {
+                    "semanticId": "level",
+                    "name": "Level",
+                    "kind": "scope-level",
+                    "index": 0,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "region": "level",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx74srms_6r78g",
+                    "parameters": [
+                      {
+                        "id": "target_mx74szva_t2ocs",
+                        "instanceId": "block_mx6x77mb_29aau",
+                        "partId": "amp.mixer",
+                        "paramId": "gain",
+                        "address": "DSP010.gain",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  }
+                ],
+                "scope": {
+                  "instanceId": "",
+                  "end": 0.94,
+                  "readout": "value",
+                  "points": {
+                    "level": {
+                      "x": 0.6992416720801723
+                    }
+                  },
+                  "active": "level"
+                },
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.5,
+                "gesturePosition": {
+                  "x": 0.5,
+                  "y": 0.8858145794684391
+                },
+                "pressed": false,
+                "initialValue": 0,
+                "modMode": false
+              }
+            ],
+            "nodeIds": [
+              "pin_mx72qpfj_wxreg",
+              "pin_mx72p9db_qr1j4",
+              "pin_mx72qqhx_xpb8t"
+            ],
+            "edgeIds": [
+              "string_mx72rwhl_kdr4u",
+              "string_mx74929i_pjcci",
+              "string_mx7494qf_fr62r"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx72rwhl_kdr4u|string_mx74929i_pjcci|string_mx7494qf_fr62r",
+            "area": 103666.18645833363,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx72qpfj_wxreg",
+            "shapeFamily": "convex:3:holes:none"
           },
           {
             "id": "cell_mx749nwv_7clp2",
@@ -1464,195 +1649,10 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rraa_j273q|string_mx748zm9_hsyct|string_mx749nwv_ywm08",
-            "area": 114738.11218171298,
+            "area": 103666.18645833335,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72qkvl_6rbne",
-            "shapeFamily": "convex:3:holes:none"
-          },
-          {
-            "id": "cell_mx7494qg_qd4fd",
-            "address": "C005",
-            "alias": "CELL_C005",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mx9p38z4_tvcnq",
-                "address": "T006",
-                "zone": "edge",
-                "text": "Master Volume",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.4010409684733535,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mx74srms_cncz6",
-                "address": "K007",
-                "controlId": "slider_tri",
-                "name": "Slider · triangle",
-                "blueprint": {
-                  "id": "control.slider-tri",
-                  "version": "1.3.0"
-                },
-                "shape": "triangle",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [
-                  {
-                    "semanticId": "level",
-                    "name": "Level",
-                    "kind": "scope-level",
-                    "index": 0,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "region": "level",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx74srms_6r78g",
-                    "parameters": [
-                      {
-                        "id": "target_mx74szva_t2ocs",
-                        "instanceId": "block_mx6x77mb_29aau",
-                        "partId": "amp.mixer",
-                        "paramId": "gain",
-                        "address": "DSP010.gain",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  }
-                ],
-                "scope": {
-                  "instanceId": "",
-                  "end": 0.94,
-                  "readout": "value",
-                  "points": {
-                    "level": {
-                      "x": 0.6992416720801723
-                    }
-                  },
-                  "active": "level"
-                },
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.5,
-                "gesturePosition": {
-                  "x": 0.5,
-                  "y": 0.8858145794684391
-                },
-                "pressed": false,
-                "initialValue": 0,
-                "modMode": false
-              }
-            ],
-            "nodeIds": [
-              "pin_mx72qpfj_wxreg",
-              "pin_mx72p9db_qr1j4",
-              "pin_mx72qqhx_xpb8t"
-            ],
-            "edgeIds": [
-              "string_mx72rwhl_kdr4u",
-              "string_mx74929i_pjcci",
-              "string_mx7494qf_fr62r"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx72rwhl_kdr4u|string_mx74929i_pjcci|string_mx7494qf_fr62r",
-            "area": 114738.11218171252,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx72qpfj_wxreg",
             "shapeFamily": "convex:3:holes:none"
           }
         ],
@@ -14683,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx72ku5e_c8b4z",
+  "activePageId": "page_mx74tvm8_rzjin",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16210,7 +16210,7 @@
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "2612e",
+      "version": "261207a",
       "updated": "2026-12-07",
       "beta": {
         "enabled": true,
