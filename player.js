@@ -22562,12 +22562,10 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
     let title;
     if (menuDesign.logoUrl) {
       title = make("span", "lemnos-start-title lemnos-start-logo");
+      title.setAttribute("role", "img");
+      title.setAttribute("aria-label", name);
       title.style.setProperty("--lm-logo", `url(${JSON.stringify(menuDesign.logoUrl)})`);
       title.style.setProperty("--lm-logo-size", String(menuDesign.logoSize));
-      const image = make("img");
-      image.setAttribute("src", menuDesign.logoUrl);
-      image.setAttribute("alt", name);
-      title.append(image);
     } else
       title = make("h1", "lemnos-start-title", name);
     const versionText = versionLine(menuDesign), version = versionText ? make("p", "lemnos-start-version", versionText) : null;

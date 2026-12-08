@@ -161,19 +161,19 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 /* The start screen of an exported synth (start-screen.js), its start menu: the page's color as a wash over the whole
    synth, which shows through it blurred. Under the prescreen and the update notice, in the prescreen's colors. Its words
    are paragraph text; its title is edge label text at 8 times its size (text-styles.js TITLE_MULTIPLE, --lm-title-size),
-   in the edge labels' color, and a logo in its place is as tall as that title times its size (--lm-logo-size) and only its shape: the PNG's
-   transparency masks the edge labels' color (--lm-logo, set by start-screen.js), the image inside drawn invisible to
-   give it its width. The menu, the about page and the beta page
+   in the edge labels' color, and a logo in its place is only its shape: the PNG's transparency masks the edge labels' color (--lm-logo, set by
+   start-screen.js), drawn whole in a box as wide as the menu and as tall as that title times its size (--lm-logo-size),
+   or less where the buttons leave no room. The screen is always the window and never scrolls. The menu, the about page and the beta page
    share one place and fade into each other (.lemnos-start-about or .lemnos-start-beta-shown on the screen). The screen
    is a size container, so its parts follow it (cqmin): the whole window, or the Start tab's preview box. */
-.lemnos-start { position: fixed; inset: 0; z-index: 800; container-type: size; display: grid; place-items: center; padding: 6vmin; box-sizing: border-box; overflow: auto; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
-.lemnos-start-menu, .lemnos-start-about-page { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 2cqmin; max-width: 100%; transition: opacity 160ms ease, visibility 160ms; }
+.lemnos-start { position: fixed; inset: 0; z-index: 800; container-type: size; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 6vmin; box-sizing: border-box; overflow: hidden; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
+.lemnos-start-menu, .lemnos-start-about-page { grid-area: 1 / 1; max-height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2cqmin; max-width: 100%; transition: opacity 160ms ease, visibility 160ms; }
 .lemnos-start-about-page { max-width: min(60ch, 100%); opacity: 0; visibility: hidden; }
 .lemnos-start:is(.lemnos-start-about, .lemnos-start-beta-shown, .lemnos-start-test-shown) .lemnos-start-menu { opacity: 0; visibility: hidden; }
 .lemnos-start-about .lemnos-start-about-page:not(.lemnos-start-beta-page, .lemnos-start-test-page), .lemnos-start-beta-shown .lemnos-start-beta-page, .lemnos-start-test-shown .lemnos-start-test-page { opacity: 1; visibility: visible; }
 .lemnos-start-title { margin: 0 0 4cqmin; max-width: 100%; color: var(--prescreen-title); font-family: var(--lm-edge-family); font-weight: var(--lm-edge-weight); font-size: var(--lm-title-size); letter-spacing: var(--lm-edge-tracking); text-transform: var(--lm-edge-case, none); line-height: 1; -webkit-text-stroke: var(--lm-edge-outline-width, 0) var(--lm-edge-outline, transparent); paint-order: stroke fill; overflow-wrap: anywhere; }
-.lemnos-start-title.lemnos-start-logo { display: inline-block; height: calc(var(--lm-title-size) * var(--lm-logo-size, 1)); background-color: var(--prescreen-title); -webkit-mask: var(--lm-logo) center / contain no-repeat; mask: var(--lm-logo) center / contain no-repeat; }
-.lemnos-start-logo img { display: block; height: 100%; width: auto; max-width: 100%; opacity: 0; }
+.lemnos-start-menu { width: 100%; }
+.lemnos-start-title.lemnos-start-logo { display: block; align-self: stretch; flex: 0 1 calc(var(--lm-title-size) * var(--lm-logo-size, 1)); min-height: 0; background-color: var(--prescreen-title); -webkit-mask: var(--lm-logo) center / contain no-repeat; mask: var(--lm-logo) center / contain no-repeat; }
 .lemnos-start button { min-width: 32cqmin; padding: 10px 24px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: var(--prescreen-button); border: 1px solid var(--prescreen-lines); border-radius: 4px; }
 .lemnos-start button:is(:hover, :focus-visible) { border-color: var(--prescreen-text); outline: none; }
 /* Start sound: the largest button, the words' color with the page's color for its words. */

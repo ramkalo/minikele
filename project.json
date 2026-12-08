@@ -3,7 +3,7 @@
   "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-08T20:44:37.789Z",
+  "updatedAt": "2026-12-08T20:51:43.676Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -14683,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx72ku5e_c8b4z",
+  "activePageId": "page_mx6vtiyp_9gri3",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16211,7 +16211,7 @@
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "261208a",
+      "version": "261208b",
       "updated": "2026-12-08",
       "beta": {
         "enabled": true,
