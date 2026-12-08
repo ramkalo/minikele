@@ -68,10 +68,18 @@
 .layout2-sheet .mod-surface-overlay.shifting .mod-window-ring.mod-shift-closing { animation-name: mod-shift-close, mod-shift-gone; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-in { animation: mod-shift-in var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-out { animation: mod-shift-out var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
-/* Tutorial mode (library/ui/tutorial.js): between two steps the window's hole and ring slide from where the last step's
-   window was (--tutorial-from-x, --tutorial-from-y, set by the mod host) to the new one, with the entrance's easing and time. */
-.layout2-sheet .tutorial-overlay.shifting > .mod-surface-under .mod-window-hole, .layout2-sheet .tutorial-overlay.shifting > .mod-surface-ring .mod-window-ring { animation: tutorial-window-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
-@keyframes tutorial-window-slide { from { transform: translate(var(--tutorial-from-x, 0px), var(--tutorial-from-y, 0px)); } to { transform: none; } }
+/* Tutorial mode (library/ui/tutorial.js): no surface over the page; its strips paint nothing, the page's background
+   showing through. Its entrance (`.entering` on the overlay): each strip's buttons slide in from its own side over --mod-slide-ms, then its EXIT and text card fade in over half that time; its exit
+   (`.leaving`) runs the same steps reversed and takes no presses. */
+.layout2-sheet .tutorial-overlay { --mod-fade-ms: calc(var(--mod-slide-ms, 320ms) * .5); }
+.layout2-sheet .tutorial-overlay.entering > .tutorial-strip { animation: tutorial-strip-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
+.layout2-sheet .tutorial-overlay.leaving > .tutorial-strip { animation: tutorial-strip-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(var(--mod-fade-ms) - var(--mod-ago, 0ms)) reverse both; }
+.layout2-sheet .tutorial-overlay.entering > :not(.tutorial-strip) { animation: mod-fade var(--mod-fade-ms) ease calc(var(--mod-slide-ms, 320ms) - var(--mod-ago, 0ms)) both; }
+.layout2-sheet .tutorial-overlay.leaving > :not(.tutorial-strip) { animation: mod-fade var(--mod-fade-ms) ease calc(0ms - var(--mod-ago, 0ms)) reverse both; }
+.layout2-sheet .tutorial-overlay.leaving, .layout2-sheet .tutorial-overlay.leaving * { pointer-events: none !important; }
+.layout2-sheet .tutorial-overlay > [data-tutorial-strip="left"] { --tutorial-from: -100%; }
+.layout2-sheet .tutorial-overlay > [data-tutorial-strip="right"] { --tutorial-from: 100%; }
+@keyframes tutorial-strip-slide { from { transform: translateX(var(--tutorial-from, 0)); } to { transform: none; } }
 @keyframes mod-shift-close { from { transform: none; } to { transform: scale(0); } }
 @keyframes mod-shift-open { from { transform: scale(0); } to { transform: none; } }
 @keyframes mod-shift-gone { from, 90% { visibility: visible; } to { visibility: hidden; } }
@@ -153,7 +161,9 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 /* The start screen of an exported synth (start-screen.js), its start menu: the page's color as a wash over the whole
    synth, which shows through it blurred. Under the prescreen and the update notice, in the prescreen's colors. Its words
    are paragraph text; its title is edge label text at 8 times its size (text-styles.js TITLE_MULTIPLE, --lm-title-size),
-   in the edge labels' color, and a logo in its place is as tall as that title. The menu, the about page and the beta page
+   in the edge labels' color, and a logo in its place is as tall as that title times its size (--lm-logo-size) and only its shape: the PNG's
+   transparency masks the edge labels' color (--lm-logo, set by start-screen.js), the image inside drawn invisible to
+   give it its width. The menu, the about page and the beta page
    share one place and fade into each other (.lemnos-start-about or .lemnos-start-beta-shown on the screen). The screen
    is a size container, so its parts follow it (cqmin): the whole window, or the Start tab's preview box. */
 .lemnos-start { position: fixed; inset: 0; z-index: 800; container-type: size; display: grid; place-items: center; padding: 6vmin; box-sizing: border-box; overflow: auto; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
@@ -162,7 +172,8 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 .lemnos-start:is(.lemnos-start-about, .lemnos-start-beta-shown, .lemnos-start-test-shown) .lemnos-start-menu { opacity: 0; visibility: hidden; }
 .lemnos-start-about .lemnos-start-about-page:not(.lemnos-start-beta-page, .lemnos-start-test-page), .lemnos-start-beta-shown .lemnos-start-beta-page, .lemnos-start-test-shown .lemnos-start-test-page { opacity: 1; visibility: visible; }
 .lemnos-start-title { margin: 0 0 4cqmin; max-width: 100%; color: var(--prescreen-title); font-family: var(--lm-edge-family); font-weight: var(--lm-edge-weight); font-size: var(--lm-title-size); letter-spacing: var(--lm-edge-tracking); text-transform: var(--lm-edge-case, none); line-height: 1; -webkit-text-stroke: var(--lm-edge-outline-width, 0) var(--lm-edge-outline, transparent); paint-order: stroke fill; overflow-wrap: anywhere; }
-.lemnos-start-title.lemnos-start-logo { height: var(--lm-title-size); width: auto; object-fit: contain; }
+.lemnos-start-title.lemnos-start-logo { display: inline-block; height: calc(var(--lm-title-size) * var(--lm-logo-size, 1)); background-color: var(--prescreen-title); -webkit-mask: var(--lm-logo) center / contain no-repeat; mask: var(--lm-logo) center / contain no-repeat; }
+.lemnos-start-logo img { display: block; height: 100%; width: auto; max-width: 100%; opacity: 0; }
 .lemnos-start button { min-width: 32cqmin; padding: 10px 24px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: var(--prescreen-button); border: 1px solid var(--prescreen-lines); border-radius: 4px; }
 .lemnos-start button:is(:hover, :focus-visible) { border-color: var(--prescreen-text); outline: none; }
 /* Start sound: the largest button, the words' color with the page's color for its words. */

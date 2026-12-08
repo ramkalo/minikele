@@ -1572,7 +1572,7 @@ function filterPadsGeometry(component) {
   return {
     strokes: [{ piece: "response", points }],
     cutoffLine: [{ x, y: LINE_TOP }, { x, y: 1 }],
-    readout: { x, y: READOUT_Y, text: formatCutoff(cutoff), anchor: "middle" },
+    readout: { x, y: READOUT_Y, text: `Cutoff ${formatCutoff(cutoff)}`, anchor: "middle" },
     shapeLabel: { x: x + side, y: NAME_Y, text: filterShapeName(shape), anchor },
     resonanceLabel: { x: x + side, y: clamp(peak.y - PEAK_RISE, PEAK_LABEL_TOP, PEAK_LABEL_BOTTOM), peak, text: formatResonance(values.resonance), anchor },
     stopGlyphs: FILTER_GLYPH_STOPS.map((stop) => ({ stop, label: FILTER_SHAPE_LABELS[stop], points: stopGlyph(stop) }))
@@ -7734,6 +7734,11 @@ function panPadValue(component, output) {
 }
 var LINE_STEPS8 = 16;
 var PAN_PAD_WORD = Object.freeze({ gap: 0.03, low: 0.82, high: 0.14 });
+var PAN_PAD_EDGE_INSET = 0.035;
+var panEdgeWords = () => [
+  { text: "Left", x: PAN_PAD_EDGE_INSET, y: 0.5, anchor: "middle", turn: "up" },
+  { text: "Right", x: 1 - PAN_PAD_EDGE_INSET, y: 0.5, anchor: "middle", turn: "down" }
+];
 function panPadGeometry(component) {
   const edges = panPadEdges(component), { words } = normalizePanPad(component?.panPad);
   const down2 = (x) => Array.from({ length: LINE_STEPS8 + 1 }, (_, step) => ({ x, y: step / LINE_STEPS8 }));
@@ -7748,7 +7753,8 @@ function panPadGeometry(component) {
     words: [
       { text: words.left, x: one.x + PAN_PAD_WORD.gap, y: PAN_PAD_WORD.low, anchor: "start" },
       { text: words.right, x: two.x - PAN_PAD_WORD.gap, y: PAN_PAD_WORD.high, anchor: "end" }
-    ]
+    ],
+    edgeWords: panEdgeWords()
   };
 }
 
@@ -7817,7 +7823,8 @@ function paxPanGeometry(component) {
       { text: words.left, x: one.x + PAN_PAD_WORD.gap, y: PAN_PAD_WORD.low, anchor: "start" },
       { text: words.center, x: mid.x + PAN_PAD_WORD.gap, y: PAX_PAN_CENTER_WORD_Y, anchor: "start" },
       { text: words.right, x: two.x - PAN_PAD_WORD.gap, y: PAN_PAD_WORD.high, anchor: "end" }
-    ]
+    ],
+    edgeWords: panEdgeWords()
   };
 }
 
@@ -9370,9 +9377,12 @@ var HEX_KEYBOARD_ID = "hex_keyboard";
 var isHexKeyboard = (component) => component?.controlId === HEX_KEYBOARD_ID;
 var HEX_KEYBOARD_PART = "seq.step-grid";
 var HEX_KEY_VELOCITY = 0.8;
+var HEX_SHIFT_PART = "shift";
 var HEX_KEYBOARD_BUTTONS = Object.freeze(["rec", "rest"]);
 var HEX_KEYBOARD_SCALE_BUTTONS = Object.freeze(SEQ_SCALE_LABELS.map((_, index) => seqChoicePart("scale", index)));
-var stripButtons = (scales) => scales ? HEX_KEYBOARD_SCALE_BUTTONS : HEX_KEYBOARD_BUTTONS;
+var rightButtons = (scales) => scales ? HEX_KEYBOARD_SCALE_BUTTONS : HEX_KEYBOARD_BUTTONS;
+var stripButtons = (scales) => [HEX_SHIFT_PART, ...rightButtons(scales)];
+var stripParts = (scales) => [HEX_SHIFT_PART, ...SEQ_OCTAVE_PARTS, ...rightButtons(scales)];
 var scaleOf = (part) => {
   const index = HEX_KEYBOARD_SCALE_BUTTONS.indexOf(part);
   return index < 0 ? null : index;
@@ -9421,18 +9431,28 @@ var STRIP_TOP = 0.04;
 var STRIP_BOTTOM = 0.24;
 var KEYS_TOP = 0.3;
 var KEYS_BOTTOM = 0.96;
-var OCTAVE_RIGHT = 0.46;
-var BUTTON_SPANS = Object.freeze({ rec: [0.54, 0.75], rest: [0.78, 1 - INSET10] });
-var SCALES_OCTAVE_RIGHT = 0.3;
-var SCALES_LEFT = 0.33;
+var OCTAVE_WIDTH = 0.34;
+var STRIP_GAP = 0.02;
+var SCALES_OCTAVE_WIDTH = 0.24;
 var SCALES_GAP = 0.015;
 var HEX_KEY_FILL = 0.9;
 var WHOLE = Object.freeze({ top: 0, bottom: 1 });
-var hexOctaveBox = (frame = WHOLE, scales = false) => ({ left: INSET10, right: scales ? SCALES_OCTAVE_RIGHT : OCTAVE_RIGHT, top: inFaceFrame(frame, STRIP_TOP), bottom: inFaceFrame(frame, STRIP_BOTTOM) });
-function hexButtonBox(name, frame = WHOLE) {
-  const scale = scaleOf(name), count = HEX_KEYBOARD_SCALE_BUTTONS.length, width = (1 - INSET10 - SCALES_LEFT - (count - 1) * SCALES_GAP) / count;
-  const [left, right] = scale !== null ? [SCALES_LEFT + scale * (width + SCALES_GAP), SCALES_LEFT + scale * (width + SCALES_GAP) + width] : BUTTON_SPANS[name] || BUTTON_SPANS.rec;
-  return { left, right, top: inFaceFrame(frame, STRIP_TOP), bottom: inFaceFrame(frame, STRIP_BOTTOM) };
+function stripSpans(scales) {
+  const names = [HEX_SHIFT_PART, "oct", ...rightButtons(scales)], octave = scales ? SCALES_OCTAVE_WIDTH : OCTAVE_WIDTH, gap = scales ? SCALES_GAP : STRIP_GAP;
+  const width = (1 - 2 * INSET10 - octave - (names.length - 1) * gap) / (names.length - 1), spans = {};
+  let left = INSET10;
+  for (const name of names) {
+    const right = left + (name === "oct" ? octave : width);
+    spans[name] = [left, right];
+    left = right + gap;
+  }
+  return spans;
+}
+var stripBox = ([left, right], frame) => ({ left, right, top: inFaceFrame(frame, STRIP_TOP), bottom: inFaceFrame(frame, STRIP_BOTTOM) });
+var hexOctaveBox = (frame = WHOLE, scales = false) => stripBox(stripSpans(scales).oct, frame);
+function hexButtonBox(name, frame = WHOLE, scales = false) {
+  const spans = stripSpans(scales || scaleOf(name) !== null);
+  return stripBox(spans[name] || spans[HEX_SHIFT_PART], frame);
 }
 function hexKeyShape(degree, fill = 1, frame = WHOLE) {
   const i = clamp(Math.round(num(degree)), 0, SEQ_ROWS - 1), root3 = Math.sqrt(3);
@@ -9448,8 +9468,8 @@ function hexKeyShape(degree, fill = 1, frame = WHOLE) {
 var bounds = (points) => ({ left: Math.min(...points.map((p) => p.x)), right: Math.max(...points.map((p) => p.x)), top: Math.min(...points.map((p) => p.y)), bottom: Math.max(...points.map((p) => p.y)) });
 var inBox10 = (box, u, v) => u >= box.left && u <= box.right && v >= box.top && v <= box.bottom;
 function hexKeyboardPressTargets(frame = WHOLE, scales = false) {
-  const octave = seqOctaveParts(hexOctaveBox(frame, scales));
-  const strip = [...[octave.down, octave.up].map((item) => ({ part: item.part, box: item.box })), ...stripButtons(scales).map((name) => ({ part: name, box: hexButtonBox(name, frame) }))];
+  const octave = seqOctaveParts(hexOctaveBox(frame, scales)), stepper = { [octave.down.part]: octave.down.box, [octave.up.part]: octave.up.box };
+  const strip = stripParts(scales).map((part) => ({ part, box: stepper[part] || hexButtonBox(part, frame, scales) }));
   const keys = Array.from({ length: SEQ_ROWS }, (_, degree) => {
     const { points } = hexKeyShape(degree, HEX_KEY_FILL, frame);
     return { part: hexKeyPart(degree), box: bounds(points), points };
@@ -9464,10 +9484,12 @@ function hexKeyboardPressAt(component, u, v, frame = WHOLE) {
   const scales = hexKeyboardScales(component), octave = seqOctaveParts(hexOctaveBox(frame, scales)), stepper = [octave.down, octave.up].find((item) => inBox10(item.box, point.x, point.y));
   if (stepper)
     return stepper.part;
-  return stripButtons(scales).find((name) => inBox10(hexButtonBox(name, frame), point.x, point.y)) || null;
+  return stripButtons(scales).find((name) => inBox10(hexButtonBox(name, frame, scales), point.x, point.y)) || null;
 }
 var hexKeysSlide = (from, to) => parseHexKeyPart(from) !== null && parseHexKeyPart(to) !== null && from !== to;
 function pressHexKeyboard(sequencer, part) {
+  if (part === HEX_SHIFT_PART)
+    return { note: null, changed: false, shift: true };
   const degree = parseHexKeyPart(part);
   if (degree !== null)
     return { note: hexKeyNote(sequencer, degree), changed: sequencer ? stepRecordSeq(sequencer, degree) : false };
@@ -9492,9 +9514,9 @@ function hexKeyboardGeometry(component, sequencer = null, frame = WHOLE) {
     return { part: hexKeyPart(degree), degree, points, text, ...centre3 };
   });
   const scales = hexKeyboardScales(component), stepper = seqOctaveParts(hexOctaveBox(frame, scales)), octave = { ...stepper, value: { ...stepper.value, text: seqOctaveReadout(pad2.octave) } };
-  const words = { rec: "Rec", rest: "Rest" }, linked = Boolean(sequencer);
+  const words = { [HEX_SHIFT_PART]: "Shift", rec: "Rec", rest: "Rest" }, linked = Boolean(sequencer);
   const buttons = stripButtons(scales).map((name) => {
-    const box = hexButtonBox(name, frame), scale = scaleOf(name);
+    const box = hexButtonBox(name, frame, scales), scale = scaleOf(name);
     const on = scale !== null ? linked && scale === pad2.scale : name === "rec" && linked && pad2.recording;
     return { part: name, box, text: scale !== null ? SEQ_SCALE_LABELS[scale] : words[name], on, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
   });
@@ -9504,7 +9526,7 @@ function hexKeyboardNeighbours(scales = false) {
   const links = {}, link = (from, direction, to) => {
     (links[from] ||= {})[direction] = to;
   };
-  const strip = [...SEQ_OCTAVE_PARTS, ...stripButtons(scales)], keys = Array.from({ length: SEQ_ROWS }, (_, degree) => hexKeyPart(degree));
+  const strip = stripParts(scales), keys = Array.from({ length: SEQ_ROWS }, (_, degree) => hexKeyPart(degree));
   for (const row of [strip, keys])
     row.forEach((part, index) => {
       if (index)
@@ -9512,7 +9534,7 @@ function hexKeyboardNeighbours(scales = false) {
       if (index < row.length - 1)
         link(part, "right", row[index + 1]);
     });
-  const below = scales ? [0, 1, 2, 3, 4, 6] : [0, 2, 4, 6], above = scales ? [0, 1, 2, 3, 4, 4, 5] : [0, 0, 1, 1, 2, 3, 3];
+  const below = scales ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 3, 4, 6], above = scales ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 1, 2, 3, 3, 4];
   strip.forEach((part, index) => link(part, "down", keys[below[index]]));
   keys.forEach((key, degree) => link(key, "up", strip[above[degree]]));
   return links;
@@ -10015,8 +10037,8 @@ function stepKeyboardNeighbours(component) {
   let under, above;
   if (keys) {
     const [down2, up] = SEQ_OCTAVE_PARTS;
-    under = [down2, up, up, "rec", "rec", "rest"];
-    above = { [down2]: flip, [up]: run2, rec: scales[1], rest: scales[3] };
+    under = [HEX_SHIFT_PART, down2, up, up, "rec", "rest"];
+    above = { [HEX_SHIFT_PART]: flip, [down2]: run2, [up]: scales[1], rec: scales[2], rest: scales[3] };
   } else {
     const [gate, steps] = STEP_SEQUENCER_SLIDERS, [down2, up] = SEQ_OCTAVE_PARTS;
     across3(["chaos", gate]);
@@ -12574,7 +12596,9 @@ function normalizePageAreas(record = {}, pageIds = null) {
     connect: Boolean(value?.connect)
   });
   const before = record?.connectBefore == null ? null : String(record.connectBefore);
+  const cover = PAGE_AREA_SIDES.filter((name) => Array.isArray(record?.cover) && record.cover.includes(name));
   return {
+    ...cover.length ? { cover } : {},
     connectBefore: before != null && (!known || known.has(before)) ? before : null,
     connectLabel: String(record?.connectLabel ?? "").trim() || CONNECT_LABEL,
     connectPick: String(record?.connectPick ?? "").trim() || null,
@@ -12585,14 +12609,10 @@ var enabledPageAreas = (pageAreas) => {
   const areas = normalizePageAreas(pageAreas);
   return PAGE_AREA_SIDES.filter((name) => areas[name].enabled);
 };
-var pageButtonAreas = (pageAreas) => {
-  const areas = normalizePageAreas(pageAreas);
-  return PAGE_AREA_SIDES.filter((name) => areas[name].enabled && areas[name].holds === "pages");
-};
 var pageMarginShare = (sheet) => Math.max(0, num(sheet?.labelBand, 0));
 function pageAreaShares(pageAreas, band2 = 0) {
-  const areas = normalizePageAreas(pageAreas), room = Math.max(0, num(band2, 0));
-  return Object.fromEntries(PAGE_AREA_SIDES.map((name) => [name, areas[name].enabled ? areas[name].thickness : room]));
+  const areas = normalizePageAreas(pageAreas), room = Math.max(0, num(band2, 0)), cover = new Set(areas.cover || []);
+  return Object.fromEntries(PAGE_AREA_SIDES.map((name) => [name, areas[name].enabled ? areas[name].thickness : cover.has(name) ? Math.max(room, PAGE_AREA_THICKNESS) : room]));
 }
 function pageAreaFrame(sheet, pageAreas) {
   const shares = pageAreaShares(pageAreas, pageMarginShare(sheet)), short = Math.min(num(sheet?.width, 900), num(sheet?.height, 520));
@@ -12605,14 +12625,21 @@ function pageSizeInFrame(width, height, ratio, pageAreas, band2 = 0) {
   return { width: a * pageHeight, height: pageHeight };
 }
 function pageAreaRects(sheet, pageAreas) {
+  const rect = sideRects(sheet, pageAreas);
+  return enabledPageAreas(pageAreas).map((side) => ({ side, ...rect[side] }));
+}
+function pageAreaCoverRects(sheet, pageAreas) {
+  const rect = sideRects(sheet, pageAreas);
+  return (normalizePageAreas(pageAreas).cover || []).map((side) => ({ side, ...rect[side] }));
+}
+function sideRects(sheet, pageAreas) {
   const width = num(sheet?.width, 900), height = num(sheet?.height, 520), frame = pageAreaFrame(sheet, pageAreas);
-  const rect = {
+  return {
     top: { x: -frame.left, y: -frame.top, width: width + frame.left + frame.right, height: frame.top },
     bottom: { x: -frame.left, y: height, width: width + frame.left + frame.right, height: frame.bottom },
     left: { x: -frame.left, y: 0, width: frame.left, height },
     right: { x: width, y: 0, width: frame.right, height }
   };
-  return enabledPageAreas(pageAreas).map((side) => ({ side, ...rect[side] }));
 }
 var pageAreaComponentId = (side) => `page-area-${side}`;
 function pageAreaComponent(side, pageAreas, look = {}) {
@@ -13017,7 +13044,8 @@ function targetByArea(sheet, point, previous) {
     }
     const press = componentKind(component) === "stepSequencer" ? stepKeyboardPressAt(component, local.x, local.y) : componentKind(component) === "ravaStepSequencer" ? ravaStepSequencerPressAt(component, local.x, local.y) : componentKind(component) === "navSettings" ? navSettingsPressAt(component, local.x, local.y) : componentKind(component) === "backgroundAnimation" ? backgroundAnimationPressAt(component, local.x, local.y) : componentControls(component) ? componentControls(component).pressAt(local.x, local.y) : componentKind(component) === "modStack" ? modStackPressAt(component, local.x, local.y) : componentKind(component) === "midiAssign" ? midiAssignPressAt(component, local.x, local.y) : componentKind(component) === "rotaryPad" ? rotaryPadPressAt(component, local.x, local.y) : componentKind(component) === "chorusPad" ? chorusPadPressAt(component, local.x, local.y) : componentKind(component) === "hexKeyboard" ? hexKeyboardPressAt(component, local.x, local.y) : componentKind(component) === "ravaFlowerKeyboard" ? ravaFlowerPressAt(component, local.x, local.y) : null;
     const part = press ?? indicatorPartAt(component, local.x, local.y);
-    return result(component, targets.find((target) => target.part === part) || targets[0]);
+    const keyboard = componentKind(component) === "hexKeyboard" || componentKind(component) === "stepSequencer" && showsStepKeyboardKeys(component);
+    return result(component, targets.find((target) => target.part === part) || keyboard && targets.find((target) => target.part === hexKeyPart(0)) || targets[0]);
   }
   const kept = previous?.cellId === cell.id && candidates.find(({ component }) => component.id === previous.componentId);
   const keptTarget = kept && kept.targets.find((target) => target.part === previous.part);
@@ -14110,14 +14138,17 @@ function panPadDrawing({ component, map, polygon, steps, dot: dot2 }) {
   const marks = tierMarks()("guide", `<polyline class="pan-pad-center-line lm-role-guide lm-dashed" points="${line(shape.centerLine)}"></polyline>`);
   marks("glyph2", shape.lines.map((item) => `<polyline class="pan-pad-line lm-role-glyph2 lm-fine" data-pan-line="${item.edge}" points="${line(item.points)}"></polyline>`).join(""));
   marks("label", padWordMarks(shape.words, map, steps, "component"));
+  marks("label", panEdgeWordMarks(shape.edgeWords, map));
   const local = panPadIndicator(normalizePanPad(component.panPad));
   return { marks, live: indicatorMark(component, map(local.x, local.y), dot2, "component-live lm-role-indicator", ` data-region="pad"`) };
 }
+var panEdgeWordMarks = (words, map) => words.map((item) => turnedText(map, item, "pan-pad-edge-word lm-role-label", "component", ` data-pan-edge="${item.text.toLowerCase()}"`)).join("");
 function paxPanDrawing({ component, map, polygon, steps, dot: dot2 }) {
   const shape = paxPanGeometry(component), line = (points) => polygon(points.map((point) => map(point.x, point.y)));
   const marks = tierMarks()("guide", `<polyline class="pan-pad-center-line lm-role-guide lm-dashed" points="${line(shape.centerLine)}"></polyline>`);
   marks("glyph2", shape.lines.map((item) => `<polyline class="pan-pad-line lm-role-glyph2 lm-fine" data-pan-line="${item.edge}" points="${line(item.points)}"></polyline>`).join(""));
   marks("label", padWordMarks(shape.words, map, steps, "component"));
+  marks("label", panEdgeWordMarks(shape.edgeWords, map));
   const local = paxPanIndicator(normalizePaxPan(component.paxPan));
   return { marks, live: indicatorMark(component, map(local.x, local.y), dot2, "component-live lm-role-indicator", ` data-region="pad"`) };
 }
@@ -15605,7 +15636,7 @@ function renderUnveilRings(sheet, options) {
   if (!opened.size || !options.interactive || options.editor)
     return "";
   const rings = sheet.cells.filter((cell) => opened.has(cell.id)).map((cell) => unveilRingMarks(cell, layout2CellGeometry(sheet, cell), options)).join("");
-  return rings ? `<g class="layout2-unveil-rings" aria-hidden="true">${rings}</g>` : "";
+  return rings ? `<g class="layout2-unveil-rings" data-morph-key="${esc(options.unveilKey ?? "")}" aria-hidden="true">${rings}</g>` : "";
 }
 function unveilRingMarks(cell, geometry, options) {
   const delay = +Math.max(0, Number(options.unveilElapsed) || 0).toFixed(3);
@@ -15614,7 +15645,7 @@ function unveilRingMarks(cell, geometry, options) {
 function renderAreaUnveilRing(cell, options) {
   if (!(options.unveiledCells || []).includes(cell.id) || !options.interactive || options.editor)
     return "";
-  return `<g class="layout2-unveil-rings" aria-hidden="true">${unveilRingMarks(cell, cell.geometry, options)}</g>`;
+  return `<g class="layout2-unveil-rings" data-morph-key="${esc(options.unveilKey ?? "")}" aria-hidden="true">${unveilRingMarks(cell, cell.geometry, options)}</g>`;
 }
 function renderFontFaces(project3, options) {
   return fontFaces(project3, renderOptions(options).resolveUrl);
@@ -15643,7 +15674,7 @@ function parse(like, markup) {
   parser.replaceChildren();
   return nodes;
 }
-var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI);
+var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI && a.getAttribute("data-morph-key") === b.getAttribute("data-morph-key"));
 function morphAttributes(from, to) {
   let changed = false;
   for (const name of to.getAttributeNames()) {
@@ -17240,7 +17271,7 @@ function text(value, b, styles, kind, { anchor = "start", rotate = false, attrib
   const room = rotate ? b.height : b.width, fits = Math.max(1, Math.floor(room / (size * TEXT_CHAR_WIDTH) + 0.000001));
   const words = textCase(style, value), shown2 = words.length > fits ? `${words.slice(0, Math.max(1, fits - 1))}…` : words;
   const c = centre4(b), x = rotate || anchor === "middle" ? c.x : anchor === "end" ? b.x + b.width : b.x;
-  return shadow2.markup + textMark(` class="mod-text" x="${round4(x)}" y="${round4(c.y)}" dominant-baseline="central" text-anchor="${rotate ? "middle" : anchor}"${rotate ? ` transform="rotate(-90 ${round4(c.x)} ${round4(c.y)})"` : ""}${textStroke(style)}${textFont(style)} style="${shadow2.declaration}fill:var(--lm-${escOrBlank(tier)}-color)" pointer-events="none"${attributes ? ` ${attributes}` : ""}`, `<tspan>${escOrBlank(shown2)}</tspan><title>${escOrBlank(words)}</title>`);
+  return shadow2.markup + textMark(` class="mod-text" x="${round4(x)}" y="${round4(c.y)}" dominant-baseline="central" text-anchor="${rotate ? "middle" : anchor}"${rotate ? ` transform="rotate(${rotate === true ? -90 : num(rotate, -90)} ${round4(c.x)} ${round4(c.y)})"` : ""}${textStroke(style)}${textFont(style)} style="${shadow2.declaration}fill:var(--lm-${escOrBlank(tier)}-color)" pointer-events="none"${attributes ? ` ${attributes}` : ""}`, `<tspan>${escOrBlank(shown2)}</tspan><title>${escOrBlank(words)}</title>`);
 }
 var defaultLevelDot = (unit) => `<circle class="mod-level-dot" cx="0" cy="0" r="${round4(roleSizes(unit).indicatorRadius)}"></circle>`;
 function sliderMark(value, b, control, dot2, unit, { range = "bipolar", percent = null, styles = [], attributes = "", format = "", look = PLAIN_LOOK } = {}) {
@@ -17847,7 +17878,7 @@ function renderKttTriggerCardSvg(model, layout, options = {}) {
   const rows = model.items.map((item, index) => entry(layout.rows[index], controls.get(`kfo-trigger:${item.value}`), item.name, item.value === model.chosen, { kind: "trigger" })).join("");
   return `<svg class="mod-card ktt-trigger-card" id="layout2-ktt-trigger-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body(r)}${line(r.x, r.y + row, r.x + r.width, r.y + row)}${say(KFO_SETTINGS_WORDS.trigger, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}<g role="listbox" aria-label="${escOrBlank(KFO_SETTINGS_WORDS.trigger)}">${rows}</g></g></svg>`;
 }
-function infoCardSize(rect2, { labelSize = 14, scale = 1, styles = [] } = {}) {
+function infoCardSize(rect2, { labelSize = 14, scale = 1, styles = [], footer = false } = {}) {
   const row = num(labelSize, 14) * MOD_ROW_HEIGHT, pad2 = row * INFO_PAD, size = num(textStyleOf(styles, "paragraph").fontSize, 12);
   return {
     width: num(rect2?.width),
@@ -17855,7 +17886,7 @@ function infoCardSize(rect2, { labelSize = 14, scale = 1, styles = [] } = {}) {
     row,
     unit: REFERENCE_UNIT * num(scale, 1) * MOD_CARD_SCALE,
     fits: Math.max(1, Math.floor((num(rect2?.width) - 2 * pad2) / (size * TEXT_CHAR_WIDTH) + 0.000001)),
-    room: Math.max(0, Math.floor((num(rect2?.height) - row - pad2) / (row * HELP_ROWS.line) + 0.000001))
+    room: Math.max(0, Math.floor((num(rect2?.height) - (footer ? 2 : 1) * row - pad2) / (row * HELP_ROWS.line) + 0.000001))
   };
 }
 var INFO_PAD = 0.44;
@@ -17880,7 +17911,7 @@ function infoCardModel({ componentId = null, instanceId = null, name = "", parag
   const shown2 = clamp(Math.round(num(page, 0)), 0, Math.max(0, pages.length - 1));
   return { componentId, instanceId, name: String(name || ""), pages: pages.length, page: shown2, lines: pages[shown2] || [] };
 }
-function infoCardLayout(model, rect2, size) {
+function infoCardLayout(model, rect2, size, { footer = false } = {}) {
   const row = size.row, pad2 = row * INFO_PAD, inner = { x: rect2.x + pad2, width: rect2.width - 2 * pad2 }, height = row * HELP_ROWS.line;
   let y = rect2.y + row + pad2 / 2;
   const lines = list(model.lines).map((item) => {
@@ -17890,7 +17921,8 @@ function infoCardLayout(model, rect2, size) {
     y += height;
     return box(inner.x, at2, inner.width, height);
   });
-  return { rect: rect2, row, heading: box(inner.x + row, rect2.y, inner.width - 2 * row, row), prev: box(inner.x, rect2.y, row, row), next: box(inner.x + inner.width - row, rect2.y, row, row), lines };
+  const pageY = footer ? rect2.y + rect2.height - row : rect2.y;
+  return { rect: rect2, row, heading: box(inner.x + row, rect2.y, inner.width - 2 * row, row), prev: box(inner.x, pageY, row, row), next: box(inner.x + inner.width - row, pageY, row, row), lines, footer: footer ? box(inner.x + row, pageY, inner.width - 2 * row, row) : null };
 }
 function infoCardControls(model, layout) {
   if (model.pages < 2)
@@ -17909,12 +17941,14 @@ function renderInfoCardSvg(model, layout, options = {}) {
     const control = controls.get(id);
     return control ? `<g class="mod-control info-card-page" ${controlAttributes(control)} role="button" aria-label="${id.endsWith("prev") ? "Previous" : "Next"}">${hit(b)}${say(words, b, "buttonText", { anchor: "middle" })}</g>` : "";
   };
-  const title = `${model.name}${model.pages > 1 ? ` ${model.page + 1} / ${model.pages}` : ""}`;
-  const heading = `${arrow(layout.prev, "info-page-prev", PALETTE_PREV_SYMBOL)}${say(title, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}${arrow(layout.next, "info-page-next", PALETTE_NEXT_SYMBOL)}`;
+  const count = model.pages > 1 ? `${model.page + 1} / ${model.pages}` : "", arrows = `${arrow(layout.prev, "info-page-prev", PALETTE_PREV_SYMBOL)}${arrow(layout.next, "info-page-next", PALETTE_NEXT_SYMBOL)}`;
+  const title = layout.footer ? model.name : `${model.name}${count ? ` ${count}` : ""}`;
+  const heading = `${say(title, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" })}${layout.footer ? "" : arrows}`;
+  const footer = layout.footer && count ? `<line class="lm-role-divider" x1="${round4(r.x)}" y1="${round4(layout.footer.y)}" x2="${round4(r.x + r.width)}" y2="${round4(layout.footer.y)}"${look.paint("outline")}/><g class="info-card-footer">${say(count, layout.footer, "paramLabel", { anchor: "middle", kind: "paragraph" })}${arrows}</g>` : "";
   const lines = list(model.lines).map((item, index) => layout.lines[index] ? say(item.words, layout.lines[index], "notes", { tier: "helper", kind: "paragraph" }) : "").join("");
   const body = rect(r, "mod-card-body lm-role-surface", `${cornerRx(options.radius, r)}${look.paint("outline")}`);
   const divider = `<line class="lm-role-divider" x1="${round4(r.x)}" y1="${round4(r.y + row)}" x2="${round4(r.x + r.width)}" y2="${round4(r.y + row)}"${look.paint("outline")}/>`;
-  return `<svg class="mod-card info-card" id="layout2-info-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="info-card-heading">${heading}</g><g class="info-card-text">${lines}</g></g></svg>`;
+  return `<svg class="mod-card info-card" id="layout2-info-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="info-card-heading">${heading}</g><g class="info-card-text">${lines}</g>${footer}</g></svg>`;
 }
 var HELP_ACTION = "help.toggle";
 var HELP_CARD_WORDS = Object.freeze({
@@ -18361,6 +18395,10 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
     hold.note = note;
     call("noteOn", note, velocity);
   };
+  const shift = (hold) => {
+    hold.shift = `press:${hold.key}`;
+    call("pitchShift", true, hold.shift);
+  };
   function pressPage(host, target, hold, time) {
     const entry = targetEntry(host.sheet, target);
     if (!entry)
@@ -18371,6 +18409,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       const result = pressStepKeyboard(entry.component, target.part);
       if (result.note !== null)
         sound(hold, result.note, HEX_KEY_VELOCITY);
+      if (result.shift)
+        shift(hold);
       if (result.changed && String(target.part) === TIMING_PART)
         timing();
       if (result.changed)
@@ -18448,6 +18488,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       const result = pressHexKeyboard(hexKeyboardSequencer(entry.component), target.part);
       if (result.note !== null)
         sound(hold, result.note, HEX_KEY_VELOCITY);
+      if (result.shift)
+        shift(hold);
       if (result.changed)
         commit();
       return;
@@ -18703,8 +18745,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       if (pageSide(host, target)) {
         if (host.kind === "mod" && !target.band)
           mod.focus?.(target.componentId);
-        const hold = { note: null, window: false, fullScreen: false, menu: false, grip: null };
-        presses.set(pressKey(contact, target), hold);
+        const key = pressKey(contact, target), hold = { key, note: null, shift: null, window: false, fullScreen: false, menu: false, grip: null };
+        presses.set(key, hold);
         return pressPage(pageHost(host, target), target, hold, time);
       }
       if (host.kind === "pick" && target.kind === "pick")
@@ -18737,6 +18779,8 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
         return;
       if (hold.note !== null)
         call("noteOff", hold.note);
+      if (hold.shift)
+        call("pitchShift", false, hold.shift);
       if (hold.window && !anyPress("window")) {
         call("windowHold", false);
         call("refresh");
@@ -19553,7 +19597,7 @@ function renderModKfoExitSvg(place, control, options = {}) {
   const look = modLook(normalizeModDesign(options.design)), unit = num(options.unit, REFERENCE_UNIT), r = place;
   const w = look.words("buttonText");
   const body = options.body ? `<rect class="mod-card-body lm-role-surface" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${roundCorners(options.radius, r)}/>` : "";
-  const mark = `<g class="mod-control mod-button mod-exit" ${controlAttributes(control)} role="button" aria-label="${escOrBlank(MOD_EXIT_LABEL)}">${hit(r)}${body}<rect class="lm-role-recording" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${roundCorners(options.radius, r)}${look.paint("frames")}/>${text(MOD_EXIT_LABEL, inset(r), options.labelStyles || [], w.kind, { anchor: "middle", tier: "recording" })}</g>`;
+  const mark = `<g class="mod-control mod-button mod-exit" ${controlAttributes(control)} role="button" aria-label="${escOrBlank(MOD_EXIT_LABEL)}">${hit(r)}${body}<rect class="lm-role-recording" x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" ${roundCorners(options.radius, r)}${look.paint("frames")}/>${text(MOD_EXIT_LABEL, options.rotate ? r : inset(r), options.labelStyles || [], w.kind, { anchor: "middle", tier: "recording", rotate: Boolean(options.rotate) })}</g>`;
   return `<svg class="mod-card mod-kfo-exit" id="layout2-mod-kfo-exit" viewBox="${round7(r.x)} ${round7(r.y)} ${round7(r.width)} ${round7(r.height)}" width="${round7(r.width)}" height="${round7(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${mark}</g></svg>`;
 }
 function renderModKfoMoreSvg(place, control, options = {}) {
@@ -19578,77 +19622,55 @@ var round8 = (value) => Math.round(value * 100) / 100;
 var box3 = (x, y, width, height) => ({ x: round8(x), y: round8(y), width: round8(Math.max(0.001, width)), height: round8(Math.max(0.001, height)) });
 var centre6 = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 var text2 = (value) => typeof value === "string" ? value : "";
-var TUTORIAL_WINDOW_WIDTH = 0.6;
+var TUTORIAL_CARD_WIDTH = 0.3;
+var TUTORIAL_CARD_HEIGHT = 0.8;
+var TUTORIAL_STRIP_INSET = 0.1;
+var TUTORIAL_BUTTON_LENGTH = 0.35;
+var CORNERS = Object.freeze(["top-right", "bottom-right", "top-left", "bottom-left"]);
 var AREA_COMPONENT_IDS = PAGE_AREA_SIDES.map(pageAreaComponentId);
 var TUTORIAL_WORDS = Object.freeze({ back: "Back", next: "Next" });
-function tutorialWindow(bounds3, sheet, rowTop, radius = 0) {
-  if (!bounds3)
-    return null;
-  const width = num(sheet?.width, 900), m = num(sheetLabelBand(sheet), 0), top = m, bottom = Math.max(top, num(rowTop) - m);
-  const r = width * TUTORIAL_WINDOW_WIDTH / 2, ry = Math.max(0.001, (bottom - top) / 2), across3 = num(bounds3.x) + num(bounds3.width) / 2;
-  const x = width >= 2 * (r + m) ? clamp(across3, m + r, width - m - r) : width / 2;
-  return { x: round8(x), y: round8((top + bottom) / 2), r: round8(r), ry: round8(ry), radius: round8(clamp(num(radius), 0, Math.min(r, ry))) };
+var overlap = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+function tutorialCorner(sheet, targets = [], others = []) {
+  const width = num(sheet?.width, 900), height = num(sheet?.height, 520), m = num(sheetLabelBand(sheet), 0);
+  const w = width * TUTORIAL_CARD_WIDTH, h = height * TUTORIAL_CARD_HEIGHT;
+  const place = (corner) => box3(corner.endsWith("left") ? m : width - m - w, corner.startsWith("top") ? m : height - m - h, w, h);
+  const cost = (rect2, bounds3) => list(bounds3).reduce((sum2, b) => sum2 + overlap(rect2, b), 0);
+  const ranked = CORNERS.map((corner, order) => {
+    const rect2 = place(corner);
+    return { corner, rect: rect2, order, targets: cost(rect2, targets), others: cost(rect2, others) };
+  });
+  ranked.sort((a, b) => a.targets - b.targets || a.others - b.others || a.order - b.order);
+  return { corner: ranked[0].corner, rect: ranked[0].rect };
 }
-function tutorialColumn(window2, sheet, margin, rowTop) {
-  const width = num(sheet?.width, 900), m = num(margin, 0), y = m, h = Math.max(0.001, num(rowTop) - 2 * m);
-  if (!window2) {
-    const w = width * TUTORIAL_WINDOW_WIDTH;
-    return box3((width - w) / 2, y, w, h);
-  }
-  const left = window2.x - window2.r - 2 * m, right = width - (window2.x + window2.r) - 2 * m;
-  return left > right ? box3(m, y, left, h) : box3(window2.x + window2.r + m, y, right, h);
+function tutorialButtons(strips, sheet) {
+  const width = num(sheet?.width, 900), height = num(sheet?.height, 520);
+  const of = (side) => list(strips).find((strip) => strip.side === side) || { side, x: side === "left" ? 0 : width, y: 0, width: 0, height };
+  const column = (strip, lengths) => {
+    const inset2 = strip.width * TUTORIAL_STRIP_INSET, w = Math.max(0.001, strip.width - 2 * inset2), gap = BUTTON_GAP3 * w;
+    const sizes = lengths.map((length) => length === "exit" ? buttonWidth("exit") * w : TUTORIAL_BUTTON_LENGTH * strip.height);
+    let y = strip.y + (strip.height - sizes.reduce((sum2, h) => sum2 + h, 0) - gap * (sizes.length - 1)) / 2;
+    return sizes.map((h) => {
+      const b = box3(strip.x + inset2, y, w, h);
+      y += h + gap;
+      return b;
+    });
+  };
+  const [back, exit] = column(of("left"), ["page", "exit"]), [next] = column(of("right"), ["page"]);
+  return { back, next, exit };
 }
-function tutorialButtons(area, sheet, margin, row) {
-  const across3 = [buttonWidth("page"), buttonWidth("page"), buttonWidth("exit")], span2 = across3.reduce((sum2, w) => sum2 + w, 0) + 2 * BUTTON_GAP3;
-  const down2 = area && (area.side === "left" || area.side === "right");
-  const room = area || { x: 0, y: num(sheet?.height, 520) - margin - row, width: num(sheet?.width, 900), height: row };
-  const h = down2 ? Math.min(row, room.width / buttonWidth("page"), room.height / (3 + 2 * BUTTON_GAP3)) : Math.min(row, room.height, room.width / span2);
-  const [back, next, exit] = across3.map((w) => w * h);
-  if (down2) {
-    const x = room.x + room.width / 2, top = room.y + (room.height - (3 + 2 * BUTTON_GAP3) * h) / 2, at2 = (i, w) => box3(x - w / 2, top + i * (1 + BUTTON_GAP3) * h, w, h);
-    return { back: at2(0, back), next: at2(1, next), exit: at2(2, exit) };
-  }
-  const left = room.x + (room.width - span2 * h) / 2, y = room.y + (room.height - h) / 2, gap = BUTTON_GAP3 * h;
-  return { back: box3(left, y, back, h), next: box3(left + back + gap, y, next, h), exit: box3(left + back + next + 2 * gap, y, exit, h) };
-}
-function tutorialAreaLayout(area, sheet, margin, row, radius) {
-  const width = num(sheet?.width, 900), height = num(sheet?.height, 520), m = num(sheetLabelBand(sheet), 0), side = area.side;
-  const grown = side === "top" ? box3(area.x, area.y, area.width, area.height + m) : side === "bottom" ? box3(area.x, area.y - m, area.width, area.height + m) : side === "left" ? box3(area.x, area.y, area.width + m, area.height) : box3(area.x - m, area.y, area.width + m, area.height);
-  const r = grown.width / 2, ry = grown.height / 2;
-  const window2 = { x: round8(grown.x + r), y: round8(grown.y + ry), r: round8(r), ry: round8(ry), radius: round8(clamp(num(radius), 0, Math.min(r, ry))) };
-  if (side === "left" || side === "right") {
-    const column2 = tutorialColumn(window2, sheet, margin, height);
-    const buttons2 = tutorialButtons({ side: "bottom", x: column2.x, y: column2.y + column2.height - row, width: column2.width, height: row }, sheet, margin, row);
-    return { window: window2, column: column2, buttons: buttons2, rect: box3(column2.x, column2.y, column2.width, column2.height - row - margin) };
-  }
-  const textWidth = width * TUTORIAL_WINDOW_WIDTH, textX = (width - textWidth) / 2;
-  if (side === "bottom") {
-    const rowY2 = grown.y - m - row, buttons2 = tutorialButtons({ side, x: 0, y: rowY2, width, height: row }, sheet, margin, row);
-    const column2 = box3(textX, margin, textWidth, rowY2 - 2 * margin);
-    return { window: window2, column: column2, buttons: buttons2, rect: column2 };
-  }
-  const rowY = grown.y + grown.height + m, buttons = tutorialButtons({ side, x: 0, y: rowY, width, height: row }, sheet, margin, row);
-  const top = rowY + row + margin, column = box3(textX, top, textWidth, height - margin - top);
-  return { window: window2, column, buttons, rect: column };
-}
-function tutorialLayout({ sheet, steps = [], index = 0, bounds: bounds3 = null, buttonArea = null, targetArea = null, styles = [], labelSize = 14, radius = 0, textPage = 0 } = {}) {
-  const { margin, height: row } = modRowMetrics(sheet), count = list(steps).length, step = list(steps)[index] || null;
-  let window2, column, buttons, rect2;
-  if (targetArea)
-    ({ window: window2, column, buttons, rect: rect2 } = tutorialAreaLayout(targetArea, sheet, margin, row, radius));
-  else {
-    buttons = tutorialButtons(buttonArea, sheet, margin, row);
-    const rowTop = buttonArea ? num(sheet?.height, 520) : buttons.back.y;
-    window2 = tutorialWindow(bounds3, sheet, rowTop, radius);
-    column = tutorialColumn(window2, sheet, margin, rowTop);
-    rect2 = column;
-  }
-  const size = infoCardSize(rect2, { labelSize, scale: 1, styles });
+function tutorialLayout({ sheet, steps = [], index = 0, strips = [], targets = [], others = [], styles = [], labelSize = 14, textPage = 0 } = {}) {
+  const count = list(steps).length, step = list(steps)[index] || null;
+  const buttons = tutorialButtons(strips, sheet), { corner, rect: rect2 } = tutorialCorner(sheet, targets, others);
   const paragraphs = text2(step?.text).replace(/\r\n?/g, `
 `).split(`
 `).map((line) => line.trim()).filter(Boolean);
-  const model = infoCardModel({ componentId: "tutorial", instanceId: step?.id ?? null, name: `${index + 1} / ${count}`, paragraphs, page: textPage }, size);
-  const layout = infoCardLayout(model, rect2, size);
+  const cardModel = (size2) => infoCardModel({ componentId: "tutorial", instanceId: step?.id ?? null, name: `${index + 1} / ${count}`, paragraphs, page: textPage }, size2);
+  let size = infoCardSize(rect2, { labelSize, scale: 1, styles }), model = cardModel(size);
+  if (model.pages > 1) {
+    size = infoCardSize(rect2, { labelSize, scale: 1, styles, footer: true });
+    model = cardModel(size);
+  }
+  const layout = infoCardLayout(model, rect2, size, { footer: model.pages > 1 });
   const press = (id, control, b, extra = {}) => ({ id, control, action: "press", box: b, point: centre6(b), ...extra });
   const pages = infoCardControls(model, layout).map((control) => ({ ...control, control: "tut-page" }));
   const controls = [
@@ -19657,7 +19679,7 @@ function tutorialLayout({ sheet, steps = [], index = 0, bounds: bounds3 = null, 
     ...index < count - 1 ? [press("tut-next", "tut-next", buttons.next)] : [],
     press("tut-exit", "tut-exit", buttons.exit)
   ];
-  return { window: window2, column, card: { size, model, layout }, buttons, controls, zones: [rect2, buttons.back, buttons.next, buttons.exit] };
+  return { strips: list(strips), card: { corner, size, model, layout }, buttons, controls, zones: [rect2, ...list(strips)] };
 }
 function renderTutorialSvg(drawn, options = {}) {
   const design = normalizeModDesign(options.design), styles = options.labelStyles || [], look = modLook(design), unit = num(options.unit, REFERENCE_UNIT);
@@ -19667,15 +19689,16 @@ function renderTutorialSvg(drawn, options = {}) {
   const button = (id, words) => {
     const b = drawn.buttons[id.slice(4)], control = controls.get(id), w = look.words("buttonText");
     const frame = `<rect class="${control ? "lm-role-divider" : "lm-role-guide"}" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" ${corners(b)}${look.paint("frames")}/>`;
-    const label = text(words, b, styles, w.kind, { anchor: "middle", tier: control ? w.tier : "guide" });
+    const label = text(words, b, styles, w.kind, { anchor: "middle", tier: control ? w.tier : "guide", rotate: id === "tut-next" ? 90 : -90 });
     const hit2 = `<rect class="mod-hit" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="transparent"/>`;
     return control ? `<g class="mod-control mod-button" data-mod-control="${escOrBlank(control.control)}" data-mod-id="${escOrBlank(control.id)}" role="button" aria-label="${escOrBlank(words)}">${hit2}${frame}${label}</g>` : `<g class="tutorial-quiet" aria-disabled="true">${frame}${label}</g>`;
   };
-  const { back, next } = drawn.buttons, x0 = Math.min(back.x, next.x), y0 = Math.min(back.y, next.y);
-  const span2 = box3(x0, y0, Math.max(back.x + back.width, next.x + next.width) - x0, Math.max(back.y + back.height, next.y + next.height) - y0);
-  const row = `<svg class="mod-card tutorial-buttons" id="layout2-tutorial-buttons" viewBox="${round8(span2.x)} ${round8(span2.y)} ${round8(span2.width)} ${round8(span2.height)}" width="${round8(span2.width)}" height="${round8(span2.height)}" ${at2(span2)}>${roleRoot(options, unit)}${button("tut-back", TUTORIAL_WORDS.back)}${button("tut-next", TUTORIAL_WORDS.next)}</g></svg>`;
-  const exit = renderModKfoExitSvg(drawn.buttons.exit, controls.get("tut-exit"), { ...options, design, unit, body: true, attributes: at2(drawn.buttons.exit) });
-  return card + row + exit;
+  const strip = (s) => {
+    const marks = s.side === "left" ? button("tut-back", TUTORIAL_WORDS.back) : s.side === "right" ? button("tut-next", TUTORIAL_WORDS.next) : "";
+    return `<svg class="mod-card tutorial-strip" data-tutorial-strip="${escOrBlank(s.side)}" viewBox="${round8(s.x)} ${round8(s.y)} ${round8(s.width)} ${round8(s.height)}" width="${round8(s.width)}" height="${round8(s.height)}" ${at2(s)}>${roleRoot(options, unit)}${marks}</g></svg>`;
+  };
+  const exit = renderModKfoExitSvg(drawn.buttons.exit, controls.get("tut-exit"), { ...options, design, unit, body: true, rotate: true, attributes: at2(drawn.buttons.exit) });
+  return drawn.strips.map(strip).join("") + exit + card;
 }
 
 // library/ui/display-animation.js
@@ -19751,10 +19774,10 @@ function patchIndexByName(project3, name) {
 function createLevels({ project: project3, persist = () => {}, refresh = () => {}, doc = () => globalThis.document }) {
   const publish = () => setLevelProject(project3());
   const now = () => globalThis.performance?.now?.() ?? Date.now();
-  let opened = { cells: [], at: 0 };
+  let opened = { cells: [], at: 0, key: 0 }, entries = 0;
   function unveiled() {
     const elapsed = (now() - opened.at) / 1000;
-    return opened.cells.length && elapsed < UNVEIL_RING_SECONDS ? { cells: opened.cells, elapsed } : null;
+    return opened.cells.length && elapsed < UNVEIL_RING_SECONDS ? { cells: opened.cells, elapsed, key: `level-${opened.key}` } : null;
   }
   function enter(levelId, host = {}) {
     const entry = project3(), from = currentLevel(entry), to = levelList(entry).find((level) => level.id === levelId);
@@ -19765,7 +19788,7 @@ function createLevels({ project: project3, persist = () => {}, refresh = () => {
     entry.level = to.id;
     const still = veiledCellIds(entry);
     const switchers = (entry.pages || []).flatMap((page) => page.layout?.cells || []).filter((cell) => (cell.components || []).some(isLevelSwitcher)).map((cell) => cell.id);
-    opened = { cells: [...[...veiled].filter((id) => !still.has(id)), ...switchers], at: now() };
+    opened = { cells: [...[...veiled].filter((id) => !still.has(id)), ...switchers], at: now(), key: ++entries };
     publish();
     if (to.world.id !== from?.world.id) {
       const index = patchIndexByName(entry, to.world.patchName);
@@ -19851,10 +19874,13 @@ function createLevels({ project: project3, persist = () => {}, refresh = () => {
 }
 
 // library/runtime/tutorial.js
+var TUTORIAL_SIDES = Object.freeze(["left", "right"]);
+var covering = false;
+var tutorialCovering = () => covering;
 function createTutorial({ project: project3, render = () => {}, refresh = () => {}, slideMs = () => 320 }) {
   const now = () => globalThis.performance?.now?.() ?? Date.now();
   const steps = () => list(project3()?.tutorial?.steps);
-  let on = null, host = {};
+  let on = null, host = {}, entries = 0;
   function go(index, draw = refresh) {
     const step = steps()[index];
     if (!on || !step)
@@ -19862,6 +19888,7 @@ function createTutorial({ project: project3, render = () => {}, refresh = () => 
     on.index = index;
     on.textPage = 0;
     on.stepAt = now();
+    on.entry = ++entries;
     const switches = Boolean(step.pageId && host.switchPage && project3().activePageId !== step.pageId);
     if (switches)
       host.switchPage(step.pageId);
@@ -19874,6 +19901,7 @@ function createTutorial({ project: project3, render = () => {}, refresh = () => 
       return false;
     host = nextHost;
     on = { index: 0, textPage: 0, enterAt: now(), leaveAt: 0 };
+    covering = true;
     return go(Math.max(0, Math.min(steps().length - 1, index)), render);
   }
   const back = () => on && !on.leaveAt ? go(on.index - 1) : false;
@@ -19888,6 +19916,7 @@ function createTutorial({ project: project3, render = () => {}, refresh = () => 
       if (on?.leaveAt !== stamp)
         return;
       on = null;
+      covering = false;
       render();
     }, 1.5 * slideMs());
     render();
@@ -19910,14 +19939,17 @@ function createTutorial({ project: project3, render = () => {}, refresh = () => 
   function shown2() {
     const all = steps(), step = on && all[on.index];
     if (!step) {
-      on = null;
+      if (on) {
+        on = null;
+        covering = false;
+      }
       return null;
     }
     return { steps: all, index: on.index, step, textPage: on.textPage, enterAt: on.enterAt, leaveAt: on.leaveAt };
   }
   function flashed() {
     const step = on && !on.leaveAt && steps()[on.index], elapsed = step ? (now() - on.stepAt) / 1000 : Infinity;
-    return step?.targets?.length && elapsed < UNVEIL_RING_SECONDS ? { targets: step.targets, elapsed } : null;
+    return step?.targets?.length && elapsed < UNVEIL_RING_SECONDS ? { targets: step.targets, elapsed, key: on.entry } : null;
   }
   return { start, back, next, exit, press, shown: shown2, flashed };
 }
@@ -20017,8 +20049,8 @@ function nextGroupedItem(items, currentId, direction, options = {}) {
   const candidates = items.filter((item) => item.id !== current.id).map((item) => {
     const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
     const ahead = along2(middle2) - along2(centre7), sideways = Math.abs(across3(middle2) - across3(centre7));
-    const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
-    const linedUp = overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1;
+    const overlap2 = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
+    const linedUp = overlap2 < 0 ? 0 : narrower > 0 ? overlap2 / narrower : 1;
     return { item, points, ahead, wayOn: linedUp >= LINED_UP_WAY || sideways <= ahead * slope, linedUp, offset: Math.abs(across3(middle2) - goal) };
   }).filter((entry) => entry.ahead > SPATIAL_EPSILON && entry.wayOn);
   const tolerance = Math.max(SPATIAL_EPSILON, GAP_TOLERANCE * (alongHi - alongLo));
@@ -20099,8 +20131,8 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
   }
   const scored = landing.map((item) => {
     const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
-    const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
-    return { item, linedUp: overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1, offset: Math.abs(across3(middle2) - position), ahead: along2(middle2) - along2(centre7) };
+    const overlap2 = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
+    return { item, linedUp: overlap2 < 0 ? 0 : narrower > 0 ? overlap2 / narrower : 1, offset: Math.abs(across3(middle2) - position), ahead: along2(middle2) - along2(centre7) };
   });
   const most = Math.max(...scored.map((entry) => entry.linedUp)), level = scored.filter((entry) => entry.linedUp >= most - LINED_UP_TOLERANCE);
   return level.reduce((best, entry) => entry.offset < best.offset || entry.offset === best.offset && entry.ahead < best.ahead ? entry : best).item;
@@ -22469,12 +22501,15 @@ function webAddress(value) {
   const typed = words(value).trim(), url = /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(typed) ? `https://${typed}` : typed;
   return /^https?:\/\/\S+$/i.test(url) ? url : "";
 }
+var LOGO_SIZE = { min: 0.5, max: 6, step: 0.1, default: 1 };
 var calendarDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(words(value)) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : "";
 function normalizeStartMenu(value) {
+  const size = Number(value?.logoSize);
   const about = value?.about, beta = value?.beta;
   return {
     logoUrl: words(value?.logoUrl),
     logoName: words(value?.logoName),
+    logoSize: Number.isFinite(size) ? Math.min(LOGO_SIZE.max, Math.max(LOGO_SIZE.min, size)) : LOGO_SIZE.default,
     about: { text: words(about?.text), designer: words(about?.designer), url: webAddress(about?.url) },
     version: words(value?.version).trim(),
     updated: calendarDate(value?.updated),
@@ -22526,9 +22561,13 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
     const menu = make("div", "lemnos-start-menu");
     let title;
     if (menuDesign.logoUrl) {
-      title = make("img", "lemnos-start-title lemnos-start-logo");
-      title.setAttribute("src", menuDesign.logoUrl);
-      title.setAttribute("alt", name);
+      title = make("span", "lemnos-start-title lemnos-start-logo");
+      title.style.setProperty("--lm-logo", `url(${JSON.stringify(menuDesign.logoUrl)})`);
+      title.style.setProperty("--lm-logo-size", String(menuDesign.logoSize));
+      const image = make("img");
+      image.setAttribute("src", menuDesign.logoUrl);
+      image.setAttribute("alt", name);
+      title.append(image);
     } else
       title = make("h1", "lemnos-start-title", name);
     const versionText = versionLine(menuDesign), version = versionText ? make("p", "lemnos-start-version", versionText) : null;
@@ -22547,8 +22586,8 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       learnMore = button("learnMore", START_MENU_WORDS.learnMore);
       beta.append(make("span", "", START_MENU_WORDS.beta), learnMore);
     }
-    const buttons = [sound, phone, tutorial, animation, displays, about, testButton, learnMore].filter(Boolean);
-    menu.append(...[title, sound, phone, tutorial, animation, displays, about, testButton, beta, version].filter(Boolean));
+    const buttons = [sound, phone, about, tutorial, testButton, learnMore].filter(Boolean);
+    menu.append(...[title, sound, phone, about, tutorial, testButton, beta, version].filter(Boolean));
     const aboutPage = make("div", "lemnos-start-about-page"), back = button("back", START_MENU_WORDS.back);
     if (menuDesign.about.text.trim())
       aboutPage.append(make("p", "lemnos-start-about-text", menuDesign.about.text.trim()));
@@ -22568,7 +22607,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       betaPage.append(betaBack);
     }
     const testPage = make("div", "lemnos-start-about-page lemnos-start-test-page"), tone = button("tone", AUDIO_TEST_WORDS.toneOn), readout = make("div", "lemnos-start-readout"), testBack = button("testBack", START_MENU_WORDS.back);
-    testPage.append(tone, readout, testBack);
+    testPage.append(tone, readout, animation, displays, testBack);
     shown2.append(...[menu, aboutPage, betaPage, testPage].filter(Boolean));
     let starting = false, page = "menu";
     const draw = () => {
@@ -22673,7 +22712,7 @@ function createStartScreen({ project: project3, doc = () => globalThis.document,
       if (event.target?.closest?.('[role="dialog"], [role="alertdialog"]') || passes(event))
         return;
       event.stopPropagation();
-      const list4 = page === "about" ? [back] : page === "beta" ? [betaBack] : page === "test" ? [tone, testBack] : buttons, at2 = list4.indexOf(document2.activeElement);
+      const list4 = page === "about" ? [back] : page === "beta" ? [betaBack] : page === "test" ? [tone, animation, displays, testBack] : buttons, at2 = list4.indexOf(document2.activeElement);
       const home = () => page === "about" ? turn("menu", about) : page === "test" ? (leaveTest(), turn("menu", testButton)) : turn("menu", learnMore);
       if (event.key === "Escape" && page !== "menu") {
         event.preventDefault?.();
@@ -22902,7 +22941,10 @@ function activePage(project3) {
 var switcherPages2 = (project3) => reachablePages(project3).map((page) => ({ id: page.id, name: page.name, group: typeof page.group === "string" && page.group ? page.group : null }));
 var pageAreaLook = (project3) => ({ indicator: { ...normalizeIndicator(project3?.design?.indicator) } });
 var projectPageAreas = (project3) => normalizePageAreas(project3?.design?.pageAreas, list(project3?.pages).map((page) => page.id));
-var shownPageAreas = (project3) => phoneMode(project3) ? normalizePageAreas() : projectPageAreas(project3);
+var shownPageAreas = (project3) => {
+  const areas = phoneMode(project3) ? normalizePageAreas() : projectPageAreas(project3);
+  return tutorialCovering() ? { ...areas, cover: [...TUTORIAL_SIDES] } : areas;
+};
 var sheetWithPageAreas = (sheet, project3) => withPageAreas(sheet, shownPageAreas(project3), pageAreaLook(project3));
 function pageAreaMargins(sheet, project3) {
   const frame = pageAreaFrame(sheet, shownPageAreas(project3));
@@ -23019,7 +23061,7 @@ function createPageRuntime(options) {
   function tutorialFlash(sheet) {
     const flash = tutorial.flashed(), targets = new Set(flash?.targets || []), framed2 = flash && sheet ? sheetWithPageAreas(sheet, project3()) : null;
     const cells = framed2 ? [...list(framed2.cells), ...list(framed2.frameCells)].filter((cell) => list(cell.components).some((component) => targets.has(component.id))).map((cell) => cell.id) : [];
-    return cells.length ? { cells, elapsed: flash.elapsed } : null;
+    return cells.length ? { cells, elapsed: flash.elapsed, key: `tutorial-${flash.key}` } : null;
   }
   function renderOptions2() {
     const entry = project3(), sheet = opt.sheet(), midi = midiIn.values, unveiled = tutorialFlash(sheet) || levels.unveiled();
@@ -23055,6 +23097,7 @@ function createPageRuntime(options) {
       veilOutlineWidth: entry.design?.levels?.veilOutlineWidth,
       unveiledCells: unveiled?.cells || [],
       unveilElapsed: unveiled?.elapsed || 0,
+      unveilKey: unveiled?.key ?? "",
       modConnections: (cell) => cellConnectionCount(cell, entry.blocks, opt.routes),
       edgeLabels: edgeLabelsOn(entry),
       filterSignals: { get: (id) => {
@@ -23329,6 +23372,7 @@ function createPageRuntime(options) {
       midiLearn: () => midiIn.learn.toggle(),
       noteOn: (note, velocity) => opt.sound?.noteOn(note, velocity),
       noteOff: (note) => opt.sound?.noteOff(note),
+      pitchShift: (on, address) => on ? pitchKey.press(address) : pitchKey.release(address),
       holdNote: (note) => opt.sound?.hold(note),
       windowHold: (on) => setWindowSource(on === true),
       fullScreen: () => fullScreen.toggle(),
@@ -24362,7 +24406,7 @@ function createModHost(ctx) {
       return new Set([recorder.id, ...[...kfoModeEligible(sheet, recorder)].map((key) => parseHandleKey(key).componentId)]);
     return new Set(ctx.state.modComponent ? [ctx.state.modComponent] : []);
   }
-  const modLit = () => tutorialActive() || modActive() && !kfoModeRecorder() ? modLitIds() : null;
+  const modLit = () => modActive() && !kfoModeRecorder() ? modLitIds() : null;
   function modLitCss(sheet = ctx.layout2ForProject()) {
     const ids = [...modLitIds(sheet)].map((id) => CSS.escape(id));
     const lit = ids.length ? `.layout2-sheet.mod-mode :is(${ids.map((id) => `[data-owner-component-id="${id}"]`).join(", ")}) { filter: none; }` : "";
@@ -24450,28 +24494,16 @@ function createModHost(ctx) {
   const modKeyLabel = () => (ctx.projectNavigation().keymap[MOD_ACTION] || []).map(inputName).join(" / ") || "The mod key (unassigned)";
   const tutorialEntries = (sheet) => list(ctx.runtime.tutorial?.shown()?.step.targets).map((id) => modEntry(sheet, id)).filter((entry) => entry && (entry.cell.frame || sheet.cells.includes(entry.cell)));
   let tutorialDrawn = null;
-  let tutorialWindowShown = null, tutorialShift = null;
-  function tutorialButtonArea(sheet, entry) {
-    const areas = shownPageAreas(entry), side2 = pageButtonAreas(areas)[0];
-    return side2 ? pageAreaRects(sheet, areas).find((rect2) => rect2.side === side2) || null : null;
-  }
   function renderTutorialOverlay(sheet) {
     const entry = ctx.project(), shown2 = ctx.runtime.tutorial.shown(), design = modDesignFor(entry), options = modRenderOptions(entry, design, sheet);
-    const entries = tutorialEntries(sheet), outlines = entries.flatMap((item) => componentOutline(item.component, item.geometry));
-    const area = entries.find((item) => item.cell.frame)?.cell, targetArea = area ? { side: area.side, ...area.geometry.outerBounds } : null;
-    const drawn = tutorialDrawn = tutorialLayout({ sheet, steps: shown2.steps, index: shown2.index, bounds: outlines.length ? boundsOfPoints(outlines) : null, buttonArea: tutorialButtonArea(sheet, entry), targetArea, styles: options.labelStyles, labelSize: modLabelSize(entry, sheet), radius: options.radius, textPage: shown2.textPage });
-    const now2 = performance.now(), span2 = modMotionSpan(), last = tutorialWindowShown;
-    tutorialWindowShown = { index: shown2.index, window: drawn.window };
-    const phase = shown2.leaveAt ? { phase: "leaving", ago: Math.min(now2 - shown2.leaveAt, span2) } : now2 - shown2.enterAt < span2 ? { phase: "entering", ago: now2 - shown2.enterAt } : null;
-    if (phase || !last?.window || !drawn.window)
-      tutorialShift = null;
-    else if (last.index !== shown2.index && (last.window.x !== drawn.window.x || last.window.y !== drawn.window.y))
-      tutorialShift = { from: last.window, at: now2 };
-    const shift = !phase && tutorialShift && now2 - tutorialShift.at < design.slideMs ? { phase: "shifting", ago: now2 - tutorialShift.at } : null, motion2 = phase || shift;
-    const frame = sheetFrameBox(sheet, entry), unit = modSurfaceUnit(sheet);
-    const under = renderModSurfaceUnderSvg({ sheet, frame, window: drawn.window, cutout: modCutoutPath(sheet, drawn.window, frame), unit }, { design, roleStyle: options.backdropStyle, gradient: entry.design?.sheetGradient });
-    const from = shift ? `;--tutorial-from-x:${Math.round(tutorialShift.from.x - drawn.window.x)}px;--tutorial-from-y:${Math.round(tutorialShift.from.y - drawn.window.y)}px` : "";
-    return `<style id="mod-lit-style">${modLitCss(sheet)}</style><div class="mod-overlay mod-surface-overlay tutorial-overlay${motion2 ? ` ${motion2.phase}` : ""}" id="layout2-mod" style="--mod-slide-ms:${design.slideMs}ms;--mod-ago:${motion2 ? Math.round(motion2.ago) : 0}ms${from}">${under}${renderTutorialSvg(drawn, { ...options, design, unit })}</div>`;
+    const bounds3 = (item) => boundsOfPoints(componentOutline(item.component, item.geometry));
+    const targets = tutorialEntries(sheet), ids = new Set(targets.map((item) => item.component.id));
+    const others = pageEntries(sheet).filter((item) => !ids.has(item.component.id)).map((item) => ({ ...item, geometry: layout2CellGeometry(sheet, item.cell) })).filter((item) => item.geometry);
+    const drawn = tutorialDrawn = tutorialLayout({ sheet, steps: shown2.steps, index: shown2.index, strips: pageAreaCoverRects(sheet, shownPageAreas(entry)), targets: targets.map(bounds3), others: others.map(bounds3), styles: options.labelStyles, labelSize: modLabelSize(entry, sheet), textPage: shown2.textPage });
+    const now2 = performance.now(), span2 = modMotionSpan();
+    const motion2 = shown2.leaveAt ? { phase: "leaving", ago: Math.min(now2 - shown2.leaveAt, span2) } : now2 - shown2.enterAt < span2 ? { phase: "entering", ago: now2 - shown2.enterAt } : null;
+    const hidden = drawn.strips.map((strip) => `.layout2-sheet .page-area[data-page-area="${CSS.escape(strip.side)}"]`).join(", ");
+    return `<style id="mod-lit-style">${modLitCss(sheet)}${hidden ? `${hidden} { visibility: hidden; }` : ""}</style><div class="mod-overlay tutorial-overlay${motion2 ? ` ${motion2.phase}` : ""}" id="layout2-mod" style="--mod-slide-ms:${design.slideMs}ms;--mod-ago:${motion2 ? Math.round(motion2.ago) : 0}ms">${renderTutorialSvg(drawn, { ...options, design, unit: modSurfaceUnit(sheet) })}</div>`;
   }
   function toggleHelp() {
     ctx.state.help = !ctx.state.help;
@@ -24807,8 +24839,8 @@ function createModHost(ctx) {
     if (tutorialActive()) {
       if (!sheetElement)
         return null;
-      const lit = new Set(tutorialEntries(sheet).map((entry) => entry.cell.id)), framed2 = sheetWithPageAreas(sheet, ctx.project());
-      return { kind: "mod", element: sheetElement, sheetElement, sheet: { ...sheet, cells: sheet.cells.filter((cell) => lit.has(cell.id)), frameCells: (framed2.frameCells || []).filter((cell) => lit.has(cell.id)) }, bands: [], controls: tutorialDrawn?.controls || [], rect: tutorialDrawn?.zones || [] };
+      const framed2 = sheetWithPageAreas(sheet, ctx.project()), covered = new Set(shownPageAreas(ctx.project()).cover || []);
+      return { kind: "mod", element: sheetElement, sheetElement, sheet: { ...framed2, frameCells: (framed2.frameCells || []).filter((cell) => !covered.has(cell.side)) }, bands: [], controls: tutorialDrawn?.controls || [], rect: tutorialDrawn?.zones || [] };
     }
     if (modActive()) {
       if (!sheetElement)

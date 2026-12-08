@@ -3,7 +3,7 @@
   "schemaVersion": 105,
   "name": "minikele",
   "createdAt": "2026-12-03T01:25:36.949Z",
-  "updatedAt": "2026-12-08T00:32:07.424Z",
+  "updatedAt": "2026-12-08T20:44:37.789Z",
   "pages": [
     {
       "id": "page_mx72ku5e_c8b4z",
@@ -12,8 +12,8 @@
       "group": null,
       "layout": {
         "address": "SHEET001",
-        "width": 1641,
-        "height": 948,
+        "width": 782,
+        "height": 446,
         "background": "#0f3e36",
         "surface": {
           "color": "#0f3e36",
@@ -48,7 +48,7 @@
             "column": 0,
             "row": 12,
             "x": 0,
-            "y": 948,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -62,8 +62,8 @@
             "address": "P006",
             "column": 20,
             "row": 12,
-            "x": 1641,
-            "y": 948,
+            "x": 782,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -77,7 +77,7 @@
             "address": "P008",
             "column": 20,
             "row": 0,
-            "x": 1641,
+            "x": 782,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -93,7 +93,7 @@
             "column": 0,
             "row": 4,
             "x": 0,
-            "y": 316,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -107,8 +107,8 @@
             "address": "P010",
             "column": 3,
             "row": 4,
-            "x": 246.15,
-            "y": 316,
+            "x": 117.3,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -122,8 +122,8 @@
             "address": "P011",
             "column": 20,
             "row": 4,
-            "x": 1641,
-            "y": 316,
+            "x": 782,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -137,14 +137,14 @@
             "address": "P012",
             "column": 17,
             "row": 4,
-            "x": 1394.85,
-            "y": 316,
+            "x": 664.7,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.85,
+            "u": 0.8500000000000001,
             "v": 0.3333333333333333
           },
           {
@@ -152,14 +152,14 @@
             "address": "P013",
             "column": 8,
             "row": 4,
-            "x": 656.4,
-            "y": 316,
+            "x": 312.8,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.39999999999999997,
+            "u": 0.4,
             "v": 0.3333333333333333
           },
           {
@@ -167,14 +167,14 @@
             "address": "P014",
             "column": 16,
             "row": 0,
-            "x": 1312.8,
+            "x": 625.6,
             "y": 0,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7999999999999999,
+            "u": 0.8,
             "v": 0
           },
           {
@@ -182,7 +182,7 @@
             "address": "P015",
             "column": 10,
             "row": 0,
-            "x": 820.5,
+            "x": 391,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -197,14 +197,14 @@
             "address": "P016",
             "column": 8,
             "row": 0,
-            "x": 656.4,
+            "x": 312.8,
             "y": 0,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.39999999999999997,
+            "u": 0.4,
             "v": 0
           },
           {
@@ -212,8 +212,8 @@
             "address": "P017",
             "column": 12,
             "row": 4,
-            "x": 984.6,
-            "y": 316,
+            "x": 469.2,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -227,7 +227,7 @@
             "address": "P018",
             "column": 12,
             "row": 0,
-            "x": 984.6,
+            "x": 469.2,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -750,9 +750,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.3944702850907753,
+                "valueNormalized": 0.3944702850907639,
                 "gesturePosition": {
-                  "x": 0.3944702850907753,
+                  "x": 0.3944702850907639,
                   "y": 0.3028288
                 },
                 "initialValue": 0,
@@ -778,7 +778,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rudj_71dd5|string_mx748zm9_hsyct|string_mx7490mw_pyp19|string_mx74929i_pjcci|string_mx749geq_c8ms4|string_mx749h30_ia3bs",
-            "area": 829779.6270833336,
+            "area": 186031.91689814828,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72qnl4_c1odl",
@@ -945,9 +945,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.198762,
+                "valueNormalized": 0.293915,
                 "gesturePosition": {
-                  "x": 0.198762,
+                  "x": 0.293915,
                   "y": 0.6785714285714286
                 },
                 "initialValue": 0,
@@ -970,7 +970,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rqet_xt251|string_mx7490mw_pyp19|string_mx749m9o_mjvpp|string_mx749nwv_ywm08|string_mx89wlxr_8z2qw",
-            "area": 207422.4,
+            "area": 46502.933333333334,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72p31l_nyktj",
@@ -1107,7 +1107,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rxa5_7zbjg|string_mx7494qf_fr62r|string_mx749h30_ia3bs|string_mx749jz7_9k5dk|string_mx749pvh_btr2m|string_mx749qh5_cjbi8",
-            "area": 207422.39999999994,
+            "area": 46502.933333333334,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx749dvd_5mpeg",
@@ -1246,196 +1246,11 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx749geq_c8ms4|string_mx749jz7_9k5dk|string_mx749kjd_oaxw2|string_mx749lga_kioci|string_mx89wlxr_8z2qw",
-            "area": 103711.20000000004,
+            "area": 23251.46666666666,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72rjx5_4hln6",
             "shapeFamily": "convex:4:holes:none"
-          },
-          {
-            "id": "cell_mx7494qg_qd4fd",
-            "address": "C005",
-            "alias": "CELL_C005",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mx9p38z4_tvcnq",
-                "address": "T006",
-                "zone": "edge",
-                "text": "Master Volume",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.4010409684733535,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mx74srms_cncz6",
-                "address": "K007",
-                "controlId": "slider_tri",
-                "name": "Slider · triangle",
-                "blueprint": {
-                  "id": "control.slider-tri",
-                  "version": "1.3.0"
-                },
-                "shape": "triangle",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [
-                  {
-                    "semanticId": "level",
-                    "name": "Level",
-                    "kind": "scope-level",
-                    "index": 0,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "region": "level",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx74srms_6r78g",
-                    "parameters": [
-                      {
-                        "id": "target_mx74szva_t2ocs",
-                        "instanceId": "block_mx6x77mb_29aau",
-                        "partId": "amp.mixer",
-                        "paramId": "gain",
-                        "address": "DSP010.gain",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  }
-                ],
-                "scope": {
-                  "instanceId": "",
-                  "end": 0.94,
-                  "readout": "value",
-                  "points": {
-                    "level": {
-                      "x": 0.6992416720801723
-                    }
-                  },
-                  "active": "level"
-                },
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.5,
-                "gesturePosition": {
-                  "x": 0.5,
-                  "y": 0.8858145794684391
-                },
-                "pressed": false,
-                "initialValue": 0,
-                "modMode": false
-              }
-            ],
-            "nodeIds": [
-              "pin_mx72qpfj_wxreg",
-              "pin_mx72p9db_qr1j4",
-              "pin_mx72qqhx_xpb8t"
-            ],
-            "edgeIds": [
-              "string_mx72rwhl_kdr4u",
-              "string_mx74929i_pjcci",
-              "string_mx7494qf_fr62r"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx72rwhl_kdr4u|string_mx74929i_pjcci|string_mx7494qf_fr62r",
-            "area": 103666.18645833363,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx72qpfj_wxreg",
-            "shapeFamily": "convex:3:holes:none"
           },
           {
             "id": "cell_mx749nwv_7clp2",
@@ -1649,10 +1464,195 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx72rraa_j273q|string_mx748zm9_hsyct|string_mx749nwv_ywm08",
-            "area": 103666.18645833335,
+            "area": 23241.374884259258,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx72qkvl_6rbne",
+            "shapeFamily": "convex:3:holes:none"
+          },
+          {
+            "id": "cell_mx7494qg_qd4fd",
+            "address": "C005",
+            "alias": "CELL_C005",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mx9p38z4_tvcnq",
+                "address": "T006",
+                "zone": "edge",
+                "text": "Master Volume",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.4010409684733535,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mx74srms_cncz6",
+                "address": "K007",
+                "controlId": "slider_tri",
+                "name": "Slider · triangle",
+                "blueprint": {
+                  "id": "control.slider-tri",
+                  "version": "1.3.0"
+                },
+                "shape": "triangle",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [
+                  {
+                    "semanticId": "level",
+                    "name": "Level",
+                    "kind": "scope-level",
+                    "index": 0,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "region": "level",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx74srms_6r78g",
+                    "parameters": [
+                      {
+                        "id": "target_mx74szva_t2ocs",
+                        "instanceId": "block_mx6x77mb_29aau",
+                        "partId": "amp.mixer",
+                        "paramId": "gain",
+                        "address": "DSP010.gain",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  }
+                ],
+                "scope": {
+                  "instanceId": "",
+                  "end": 0.94,
+                  "readout": "value",
+                  "points": {
+                    "level": {
+                      "x": 0.6992416720801723
+                    }
+                  },
+                  "active": "level"
+                },
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.5,
+                "gesturePosition": {
+                  "x": 0.5,
+                  "y": 0.7732940979482932
+                },
+                "pressed": false,
+                "initialValue": 0,
+                "modMode": false
+              }
+            ],
+            "nodeIds": [
+              "pin_mx72qpfj_wxreg",
+              "pin_mx72p9db_qr1j4",
+              "pin_mx72qqhx_xpb8t"
+            ],
+            "edgeIds": [
+              "string_mx72rwhl_kdr4u",
+              "string_mx74929i_pjcci",
+              "string_mx7494qf_fr62r"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx72rwhl_kdr4u|string_mx74929i_pjcci|string_mx7494qf_fr62r",
+            "area": 23241.37488425918,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx72qpfj_wxreg",
             "shapeFamily": "convex:3:holes:none"
           }
         ],
@@ -1684,8 +1684,8 @@
       "group": null,
       "layout": {
         "address": "SHEET001",
-        "width": 1727,
-        "height": 997,
+        "width": 782,
+        "height": 446,
         "background": "#0f3e36",
         "surface": {
           "color": "#0f3e36",
@@ -1719,7 +1719,7 @@
             "address": "P005",
             "column": 20,
             "row": 0,
-            "x": 1727,
+            "x": 782,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -1735,7 +1735,7 @@
             "column": 0,
             "row": 3,
             "x": 0,
-            "y": 249.25,
+            "y": 111.5,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1749,8 +1749,8 @@
             "address": "P009",
             "column": 20,
             "row": 3,
-            "x": 1727,
-            "y": 249.25,
+            "x": 782,
+            "y": 111.5,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1765,7 +1765,7 @@
             "column": 0,
             "row": 12,
             "x": 0,
-            "y": 997,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1779,8 +1779,8 @@
             "address": "P012",
             "column": 5,
             "row": 12,
-            "x": 431.75,
-            "y": 997,
+            "x": 195.5,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1794,8 +1794,8 @@
             "address": "P013",
             "column": 10,
             "row": 11,
-            "x": 863.5,
-            "y": 913.9166666666666,
+            "x": 391,
+            "y": 408.8333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1809,8 +1809,8 @@
             "address": "P014",
             "column": 15,
             "row": 12,
-            "x": 1295.25,
-            "y": 997,
+            "x": 586.5,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1824,8 +1824,8 @@
             "address": "P015",
             "column": 20,
             "row": 12,
-            "x": 1727,
-            "y": 997,
+            "x": 782,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1839,8 +1839,8 @@
             "address": "P025",
             "column": 6,
             "row": 7,
-            "x": 518.1,
-            "y": 581.5833333333334,
+            "x": 234.6,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1854,14 +1854,14 @@
             "address": "P026",
             "column": 14,
             "row": 7,
-            "x": 1208.9,
-            "y": 581.5833333333334,
+            "x": 547.4,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.5833333333333334
           },
           {
@@ -1869,8 +1869,8 @@
             "address": "P027",
             "column": 20,
             "row": 7,
-            "x": 1727,
-            "y": 581.5833333333334,
+            "x": 782,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1885,7 +1885,7 @@
             "column": 0,
             "row": 7,
             "x": 0,
-            "y": 581.5833333333334,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1899,8 +1899,8 @@
             "address": "P037",
             "column": 6,
             "row": 3,
-            "x": 518.1,
-            "y": 249.25,
+            "x": 234.6,
+            "y": 111.5,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1914,14 +1914,14 @@
             "address": "P038",
             "column": 14,
             "row": 3,
-            "x": 1208.9,
-            "y": 249.25,
+            "x": 547.4,
+            "y": 111.5,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.25
           },
           {
@@ -1929,14 +1929,14 @@
             "address": "P039",
             "column": 14,
             "row": 0,
-            "x": 1208.9,
+            "x": 547.4,
             "y": 0,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0
           },
           {
@@ -1944,7 +1944,7 @@
             "address": "P040",
             "column": 6,
             "row": 0,
-            "x": 518.1,
+            "x": 234.6,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -1959,8 +1959,8 @@
             "address": "P041",
             "column": 6,
             "row": 6,
-            "x": 518.1,
-            "y": 498.5,
+            "x": 234.6,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -1974,14 +1974,14 @@
             "address": "P042",
             "column": 14,
             "row": 6,
-            "x": 1208.9,
-            "y": 498.5,
+            "x": 547.4,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.5
           },
           {
@@ -1989,7 +1989,7 @@
             "address": "P043",
             "column": 10,
             "row": 0,
-            "x": 863.5,
+            "x": 391,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -2004,8 +2004,8 @@
             "address": "P044",
             "column": 10,
             "row": 7,
-            "x": 863.5,
-            "y": 581.5833333333334,
+            "x": 391,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -2623,8 +2623,8 @@
                   },
                   "points": {
                     "pad": {
-                      "x": 0.652613281676124,
-                      "y": 0.77450052542004
+                      "x": 0.4956466507082935,
+                      "y": 1
                     },
                     "slider": {
                       "x": 0.2425046248823119
@@ -2642,10 +2642,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.6434564847755565,
+                "valueNormalized": 0.03,
                 "gesturePosition": {
-                  "x": 0.6434564847755565,
-                  "y": 0.658325446607034
+                  "x": 0.03,
+                  "y": 0.7177404344230792
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -2665,7 +2665,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjtpo_zguwb|string_mx6wjue1_vetkg|string_mx6wjuwd_u9hes|string_mx6wjvp5_ejaww",
-            "area": 204446.13299284386,
+            "area": 41412.64946906752,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjjui_5kbow",
@@ -3142,7 +3142,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjq2t_49kak|string_mx6wyu8s_en1v0|string_mx6wyuuj_w2owj|string_mx6xliyz_nfldc|string_mx6xljlh_hv7jz",
-            "area": 172181.90000000002,
+            "area": 34877.20000000001,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wal6n_1qyio",
@@ -3567,22 +3567,22 @@
                   },
                   "points": {
                     "attack": {
-                      "x": 0.20733875541546468,
-                      "y": 0.5284419739367996
+                      "x": 0.1805321919032403,
+                      "y": 1
                     },
                     "decaySustain": {
                       "x": 0.5603860020389291,
                       "y": 0.31941711577735
                     },
                     "release": {
-                      "x": 0.710012535880695,
-                      "y": 0.7228177002242022
+                      "x": 0.624993818682634,
+                      "y": 1
                     },
                     "intensity": {
                       "x": 0.5485645282378078
                     }
                   },
-                  "active": "release"
+                  "active": "attack"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -3594,10 +3594,10 @@
                 "width": 1,
                 "height": 0.9999999999999999,
                 "rotation": 0,
-                "valueNormalized": 0.6248110315750116,
+                "valueNormalized": 0.12224139587507911,
                 "gesturePosition": {
-                  "x": 0.6248110315750116,
-                  "y": 0.9028522125280253
+                  "x": 0.12224139587507911,
+                  "y": 0.1875
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -3619,7 +3619,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjue1_vetkg|string_mx6wyxde_mbiuj|string_mx6wyy57_aneag|string_mx6xlfmz_dgpn9|string_mx6xlgfy_txs2r",
-            "area": 172181.89999999997,
+            "area": 34877.2,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wyr48_r9wqv",
@@ -3755,7 +3755,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6x081q_19axb|string_mx6x1l1y_c3hiv|string_mx6y0wlo_i7m6i|string_mx6y0xbo_lyzmm|string_mxavob54_246xu",
-            "area": 138790.8300374349,
+            "area": 28113.498209635436,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6x1itc_7min7",
@@ -3971,9 +3971,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.03005358,
+                "valueNormalized": 0.03,
                 "gesturePosition": {
-                  "x": 0.03005358,
+                  "x": 0.03,
                   "y": 0.8196
                 },
                 "pressed": false,
@@ -3994,7 +3994,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wyu8s_en1v0|string_mx6x1l1y_c3hiv|string_mx6x1lng_gf94o|string_mx6x1mge_gbdu5",
-            "area": 136303.66473388684,
+            "area": 27609.697509765636,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wa9xf_4thxe",
@@ -4372,7 +4372,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wyxde_mbiuj|string_mx6x081q_19axb|string_mx6x08ry_anavw|string_mx6x09s1_0clnw",
-            "area": 136303.66473388666,
+            "area": 27609.697509765614,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6x05mq_88d4w",
@@ -4485,7 +4485,7 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.507769498275908,
+                "valueNormalized": 0.2587038576602936,
                 "gesturePosition": {
                   "x": 0.8772762417793274,
                   "y": 0.5471890568733215
@@ -4506,7 +4506,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjq2t_49kak|string_mx6xenri_0yxie|string_mx6xr8x4_3908t",
-            "area": 114768.06007617727,
+            "area": 23247.44113573406,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjj4s_gfpom",
@@ -5078,10 +5078,10 @@
                 "width": 1,
                 "height": 0.9956642176760694,
                 "rotation": 0,
-                "valueNormalized": 0.427679509665965,
+                "valueNormalized": 0.49678823875844796,
                 "gesturePosition": {
-                  "x": 0.427679509665965,
-                  "y": 0.45895885133306435
+                  "x": 0.49678823875844796,
+                  "y": 0.5284401763705877
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -5099,7 +5099,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mxavo9dy_ejx4k|string_mxavoa80_gtn5o|string_mxavob54_246xu",
-            "area": 114749.36667626619,
+            "area": 23243.6545969203,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wyqbr_ub9cb",
@@ -5316,7 +5316,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjoxz_y1whb|string_mx6wjpf3_0y831|string_mx6xr8x4_3908t",
-            "area": 89678.07291666666,
+            "area": 18165.208333333332,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjm9j_56syz",
@@ -5888,7 +5888,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6wjtpo_zguwb|string_mx6y6e88_mrgtd|string_mxavrsgy_ejcbm",
-            "area": 83717.56275154045,
+            "area": 16957.84620565812,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjjui_5kbow",
@@ -6555,7 +6555,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6xenri_0yxie|string_mx6y6g5z_uieas|string_mxavrrn5_emje0",
-            "area": 81333.52838511363,
+            "area": 16474.935728977835,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjj4s_gfpom",
@@ -7426,7 +7426,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mxavrrn5_emje0|string_mxavrsgy_ejcbm|string_mxavrsyn_ktl41|string_mxavru2g_1tnp3",
-            "area": 76578.41071340529,
+            "area": 15511.738145145253,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wjj4s_gfpom",
@@ -7436,140 +7436,6 @@
               "pin_mx6wjj4s_gfpom",
               "pin_mx6wjjui_5kbow"
             ]
-          },
-          {
-            "id": "cell_mxavru2g_g13cv",
-            "address": "C024",
-            "alias": "CELL_C024",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mxcbr08m_2np1z",
-                "address": "T016",
-                "zone": "edge",
-                "text": "L",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.5,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mxawc7hh_kv686",
-                "address": "K025",
-                "controlId": "scope_tri_trace",
-                "name": "Oscilloscope · triangle, trace",
-                "blueprint": {
-                  "id": "display.scope-trace-tri",
-                  "version": "1.1.0"
-                },
-                "shape": "triangle",
-                "gesture": "display",
-                "corners": [
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0.5,
-                    "y": 0
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [],
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "scope": {
-                  "instanceId": "block_mxawc7hh_ux0uw",
-                  "end": 0.94
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.5,
-                "gesturePosition": {
-                  "x": 0.55,
-                  "y": 0.45
-                },
-                "initialValue": 0,
-                "modMode": false
-              }
-            ],
-            "nodeIds": [
-              "pin_mx6x275g_8mvxz",
-              "pin_mx6wyqbr_ub9cb",
-              "pin_mxavnsea_yaef7",
-              "pin_mx6wjj4s_gfpom"
-            ],
-            "edgeIds": [
-              "string_mx6xliyz_nfldc",
-              "string_mxavo9dy_ejx4k",
-              "string_mxavru2g_1tnp3",
-              "string_mx6xljlh_hv7jz"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx6xliyz_nfldc|string_mx6xljlh_hv7jz|string_mxavo9dy_ejx4k|string_mxavru2g_1tnp3",
-            "area": 76497.25249198926,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx6wyqbr_ub9cb",
-            "shapeFamily": "convex:3:holes:none"
           },
           {
             "id": "cell_mxavrsyn_y7iyt",
@@ -7699,10 +7565,144 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6xlfmz_dgpn9|string_mx6xlgfy_txs2r|string_mxavoa80_gtn5o|string_mxavrsyn_ktl41",
-            "area": 76497.25249198871,
+            "area": 15495.298719630831,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wyr48_r9wqv",
+            "shapeFamily": "convex:3:holes:none"
+          },
+          {
+            "id": "cell_mxavru2g_g13cv",
+            "address": "C024",
+            "alias": "CELL_C024",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mxcbr08m_2np1z",
+                "address": "T016",
+                "zone": "edge",
+                "text": "L",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.5,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mxawc7hh_kv686",
+                "address": "K025",
+                "controlId": "scope_tri_trace",
+                "name": "Oscilloscope · triangle, trace",
+                "blueprint": {
+                  "id": "display.scope-trace-tri",
+                  "version": "1.1.0"
+                },
+                "shape": "triangle",
+                "gesture": "display",
+                "corners": [
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [],
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "scope": {
+                  "instanceId": "block_mxawc7hh_ux0uw",
+                  "end": 0.94
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.5,
+                "gesturePosition": {
+                  "x": 0.55,
+                  "y": 0.45
+                },
+                "initialValue": 0,
+                "modMode": false
+              }
+            ],
+            "nodeIds": [
+              "pin_mx6x275g_8mvxz",
+              "pin_mx6wyqbr_ub9cb",
+              "pin_mxavnsea_yaef7",
+              "pin_mx6wjj4s_gfpom"
+            ],
+            "edgeIds": [
+              "string_mx6xliyz_nfldc",
+              "string_mxavo9dy_ejx4k",
+              "string_mxavru2g_1tnp3",
+              "string_mx6xljlh_hv7jz"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx6xliyz_nfldc|string_mx6xljlh_hv7jz|string_mxavo9dy_ejx4k|string_mxavru2g_1tnp3",
+            "area": 15495.298719630817,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx6wyqbr_ub9cb",
             "shapeFamily": "convex:3:holes:none"
           },
           {
@@ -7735,7 +7735,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx6y6e88_mrgtd|string_mx6y6g5z_uieas|string_mxazkluc_r6npv",
-            "area": 47791.400998799945,
+            "area": 9680.635716735254,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx6wasa8_31lzb",
@@ -7770,8 +7770,8 @@
       "group": null,
       "layout": {
         "address": "SHEET001",
-        "width": 1727,
-        "height": 997,
+        "width": 782,
+        "height": 446,
         "background": "#0f3e36",
         "surface": {
           "color": "#0f3e36",
@@ -7791,7 +7791,7 @@
             "column": 0,
             "row": 12,
             "x": 0,
-            "y": 997,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7805,8 +7805,8 @@
             "address": "P008",
             "column": 6,
             "row": 12,
-            "x": 518.1,
-            "y": 997,
+            "x": 234.6,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7820,8 +7820,8 @@
             "address": "P009",
             "column": 10,
             "row": 12,
-            "x": 863.5,
-            "y": 997,
+            "x": 391,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7836,7 +7836,7 @@
             "column": 0,
             "row": 7,
             "x": 0,
-            "y": 581.5833333333334,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7850,8 +7850,8 @@
             "address": "P011",
             "column": 10,
             "row": 8,
-            "x": 863.5,
-            "y": 664.6666666666666,
+            "x": 391,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7865,8 +7865,8 @@
             "address": "P012",
             "column": 6,
             "row": 7,
-            "x": 518.1,
-            "y": 581.5833333333334,
+            "x": 234.6,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7880,14 +7880,14 @@
             "address": "P013",
             "column": 14,
             "row": 7,
-            "x": 1208.9,
-            "y": 581.5833333333334,
+            "x": 547.4,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.5833333333333334
           },
           {
@@ -7895,14 +7895,14 @@
             "address": "P014",
             "column": 14,
             "row": 12,
-            "x": 1208.9,
-            "y": 997,
+            "x": 547.4,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 1
           },
           {
@@ -7910,8 +7910,8 @@
             "address": "P015",
             "column": 20,
             "row": 7,
-            "x": 1727,
-            "y": 581.5833333333334,
+            "x": 782,
+            "y": 260.1666666666667,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7925,8 +7925,8 @@
             "address": "P016",
             "column": 20,
             "row": 12,
-            "x": 1727,
-            "y": 997,
+            "x": 782,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7940,8 +7940,8 @@
             "address": "P017",
             "column": 6,
             "row": 4,
-            "x": 518.1,
-            "y": 332.3333333333333,
+            "x": 234.6,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7955,14 +7955,14 @@
             "address": "P018",
             "column": 14,
             "row": 4,
-            "x": 1208.9,
-            "y": 332.3333333333333,
+            "x": 547.4,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.3333333333333333
           },
           {
@@ -7970,8 +7970,8 @@
             "address": "P019",
             "column": 6,
             "row": 1,
-            "x": 518.1,
-            "y": 83.08333333333333,
+            "x": 234.6,
+            "y": 37.166666666666664,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -7985,14 +7985,14 @@
             "address": "P020",
             "column": 14,
             "row": 1,
-            "x": 1208.9,
-            "y": 83.08333333333333,
+            "x": 547.4,
+            "y": 37.166666666666664,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.08333333333333333
           },
           {
@@ -8000,8 +8000,8 @@
             "address": "P021",
             "column": 6,
             "row": 6,
-            "x": 518.1,
-            "y": 498.5,
+            "x": 234.6,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -8015,14 +8015,14 @@
             "address": "P022",
             "column": 14,
             "row": 6,
-            "x": 1208.9,
-            "y": 498.5,
+            "x": 547.4,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.5
           },
           {
@@ -8030,8 +8030,8 @@
             "address": "P023",
             "column": 20,
             "row": 6,
-            "x": 1727,
-            "y": 498.5,
+            "x": 782,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -8045,8 +8045,8 @@
             "address": "P024",
             "column": 20,
             "row": 1,
-            "x": 1727,
-            "y": 83.08333333333333,
+            "x": 782,
+            "y": 37.166666666666664,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -8061,7 +8061,7 @@
             "column": 0,
             "row": 1,
             "x": 0,
-            "y": 83.08333333333333,
+            "y": 37.166666666666664,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -8076,7 +8076,7 @@
             "column": 0,
             "row": 6,
             "x": 0,
-            "y": 498.5,
+            "y": 223,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -8090,7 +8090,7 @@
             "address": "P027",
             "column": 6,
             "row": 0,
-            "x": 518.1,
+            "x": 234.6,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -8105,14 +8105,14 @@
             "address": "P028",
             "column": 14,
             "row": 0,
-            "x": 1208.9,
+            "x": 547.4,
             "y": 0,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0
           },
           {
@@ -8135,7 +8135,7 @@
             "address": "P030",
             "column": 20,
             "row": 0,
-            "x": 1727,
+            "x": 782,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -8629,10 +8629,341 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx76huri_diovd|string_mx7y18f2_unbrt|string_mx7y1a05_cyhnz|string_mxb5s0hl_xowc7|string_mxb5s6sj_5fzl9|string_mxb5sbn3_knncn",
-            "area": 248632.4571614582,
+            "area": 50363.04010416668,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mxb5rxq2_a1cm6",
+            "shapeFamily": "convex:4:holes:none"
+          },
+          {
+            "id": "cell_mx74mfaa_x7f41",
+            "address": "C003",
+            "alias": "CELL_C003",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mx9jlr0g_g10qx",
+                "address": "T001",
+                "zone": "edge",
+                "text": "Warp Chorus",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.5,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mx9jlz71_ou8rh",
+                "address": "K018",
+                "controlId": "warp_chorus_pad",
+                "name": "Warp Chorus Pad",
+                "blueprint": {
+                  "id": "control.warp-chorus-pad",
+                  "version": "1.8.0"
+                },
+                "shape": "quad",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [
+                  {
+                    "semanticId": "warp_mix",
+                    "name": "Mix",
+                    "kind": "warp-chorus-pad",
+                    "index": 0,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "mix",
+                    "region": "mix",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx9jlz71_vrxwj",
+                    "parameters": [
+                      {
+                        "id": "target_mx9jlz73_0w5vc",
+                        "instanceId": "block_mx9dhof8_lv0ek",
+                        "partId": "fx.warp-chorus",
+                        "paramId": "mix",
+                        "address": "DSP071.mix",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "warp_wander",
+                    "name": "Wander",
+                    "kind": "warp-chorus-pad",
+                    "index": 1,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "wander",
+                    "region": "clocks",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx9jlz71_ya7aq",
+                    "parameters": [
+                      {
+                        "id": "target_mx9jlz74_20ac5",
+                        "instanceId": "block_mx9dhof8_lv0ek",
+                        "partId": "fx.warp-chorus",
+                        "paramId": "wander",
+                        "address": "DSP071.wander",
+                        "min": 0.05,
+                        "max": 10,
+                        "curve": "log",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "Hz",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "warp_depth",
+                    "name": "Depth",
+                    "kind": "warp-chorus-pad",
+                    "index": 2,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "depth",
+                    "region": "clocks",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx9jlz71_47hj3",
+                    "parameters": [
+                      {
+                        "id": "target_mx9jlz74_fkhme",
+                        "instanceId": "block_mx9dhof8_lv0ek",
+                        "partId": "fx.warp-chorus",
+                        "paramId": "depth",
+                        "address": "DSP071.depth",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "warp_spread",
+                    "name": "Spread",
+                    "kind": "warp-chorus-pad",
+                    "index": 3,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "spread",
+                    "region": "mix",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mx9jlz71_5641p",
+                    "parameters": [
+                      {
+                        "id": "target_mx9jlz74_qqjz4",
+                        "instanceId": "block_mx9dhof8_lv0ek",
+                        "partId": "fx.warp-chorus",
+                        "paramId": "spread",
+                        "address": "DSP071.spread",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  }
+                ],
+                "warpChorusPad": {
+                  "dividers": {
+                    "split": 0.4
+                  },
+                  "points": {
+                    "mix": {
+                      "x": 0,
+                      "y": 1
+                    },
+                    "clocks": {
+                      "x": 0.6966482089260742,
+                      "y": 0.3495751542772326
+                    }
+                  },
+                  "active": "clocks"
+                },
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.8735362835328311,
+                "gesturePosition": {
+                  "x": 0.8735362835328311,
+                  "y": 0.4174787578315189
+                },
+                "initialValue": 0,
+                "pressed": false
+              }
+            ],
+            "nodeIds": [
+              "pin_mx74lkw3_xxj7j",
+              "pin_mx74loix_0l31v",
+              "pin_mx74lqo4_enllj",
+              "pin_mx74llr4_xldwe"
+            ],
+            "edgeIds": [
+              "string_mx74m358_10qgl",
+              "string_mx74m3uf_gdzne",
+              "string_mx74mfaa_7m6ty",
+              "string_mx74m9js_6f27v"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx74m358_10qgl|string_mx74m3uf_gdzne|string_mx74m9js_6f27v|string_mx74mfaa_7m6ty",
+            "area": 48915.67941735953,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx74loix_0l31v",
             "shapeFamily": "convex:4:holes:none"
           },
           {
@@ -8974,7 +9305,7 @@
                       "y": 0.21819959815753873
                     }
                   },
-                  "active": "mix"
+                  "active": "room"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -8986,10 +9317,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.05,
+                "valueNormalized": 0.3100503017825771,
                 "gesturePosition": {
-                  "x": 0.05,
-                  "y": 0.5475814977044858
+                  "x": 0.3100503017825771,
+                  "y": 0
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9009,341 +9340,10 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74m5l4_o53gs|string_mx74m6fq_pa2pa|string_mx74m71e_uyvvf|string_mx74mim5_y0ebs",
-            "area": 241487.12115284067,
+            "area": 48915.67941735951,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74lrqs_szq24",
-            "shapeFamily": "convex:4:holes:none"
-          },
-          {
-            "id": "cell_mx74mfaa_x7f41",
-            "address": "C003",
-            "alias": "CELL_C003",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mx9jlr0g_g10qx",
-                "address": "T001",
-                "zone": "edge",
-                "text": "Warp Chorus",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.5,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mx9jlz71_ou8rh",
-                "address": "K018",
-                "controlId": "warp_chorus_pad",
-                "name": "Warp Chorus Pad",
-                "blueprint": {
-                  "id": "control.warp-chorus-pad",
-                  "version": "1.8.0"
-                },
-                "shape": "quad",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 0,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [
-                  {
-                    "semanticId": "warp_mix",
-                    "name": "Mix",
-                    "kind": "warp-chorus-pad",
-                    "index": 0,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "mix",
-                    "region": "mix",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx9jlz71_vrxwj",
-                    "parameters": [
-                      {
-                        "id": "target_mx9jlz73_0w5vc",
-                        "instanceId": "block_mx9dhof8_lv0ek",
-                        "partId": "fx.warp-chorus",
-                        "paramId": "mix",
-                        "address": "DSP071.mix",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "warp_wander",
-                    "name": "Wander",
-                    "kind": "warp-chorus-pad",
-                    "index": 1,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "wander",
-                    "region": "clocks",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx9jlz71_ya7aq",
-                    "parameters": [
-                      {
-                        "id": "target_mx9jlz74_20ac5",
-                        "instanceId": "block_mx9dhof8_lv0ek",
-                        "partId": "fx.warp-chorus",
-                        "paramId": "wander",
-                        "address": "DSP071.wander",
-                        "min": 0.05,
-                        "max": 10,
-                        "curve": "log",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "Hz",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "warp_depth",
-                    "name": "Depth",
-                    "kind": "warp-chorus-pad",
-                    "index": 2,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "depth",
-                    "region": "clocks",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx9jlz71_47hj3",
-                    "parameters": [
-                      {
-                        "id": "target_mx9jlz74_fkhme",
-                        "instanceId": "block_mx9dhof8_lv0ek",
-                        "partId": "fx.warp-chorus",
-                        "paramId": "depth",
-                        "address": "DSP071.depth",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "warp_spread",
-                    "name": "Spread",
-                    "kind": "warp-chorus-pad",
-                    "index": 3,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "spread",
-                    "region": "mix",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mx9jlz71_5641p",
-                    "parameters": [
-                      {
-                        "id": "target_mx9jlz74_qqjz4",
-                        "instanceId": "block_mx9dhof8_lv0ek",
-                        "partId": "fx.warp-chorus",
-                        "paramId": "spread",
-                        "address": "DSP071.spread",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  }
-                ],
-                "warpChorusPad": {
-                  "dividers": {
-                    "split": 0.4
-                  },
-                  "points": {
-                    "mix": {
-                      "x": 0,
-                      "y": 1
-                    },
-                    "clocks": {
-                      "x": 0.6966482089260742,
-                      "y": 0.3495751542772326
-                    }
-                  },
-                  "active": "clocks"
-                },
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.8735362835328311,
-                "gesturePosition": {
-                  "x": 0.8735362835328311,
-                  "y": 0.4174787578315189
-                },
-                "initialValue": 0,
-                "pressed": false
-              }
-            ],
-            "nodeIds": [
-              "pin_mx74lkw3_xxj7j",
-              "pin_mx74loix_0l31v",
-              "pin_mx74lqo4_enllj",
-              "pin_mx74llr4_xldwe"
-            ],
-            "edgeIds": [
-              "string_mx74m358_10qgl",
-              "string_mx74m3uf_gdzne",
-              "string_mx74mfaa_7m6ty",
-              "string_mx74m9js_6f27v"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx74m358_10qgl|string_mx74m3uf_gdzne|string_mx74m9js_6f27v|string_mx74mfaa_7m6ty",
-            "area": 241487.12115284058,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx74loix_0l31v",
             "shapeFamily": "convex:4:holes:none"
           },
           {
@@ -9686,7 +9686,7 @@
                       "y": 0.6159616511319969
                     }
                   },
-                  "active": "window"
+                  "active": "mix"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -9698,10 +9698,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.5523091050041484,
+                "valueNormalized": 0.06,
                 "gesturePosition": {
-                  "x": 0.5523091050041484,
-                  "y": 0.5
+                  "x": 0.06,
+                  "y": 1
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -9725,7 +9725,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74m4cz_vnzu6|string_mx74m509_g81us|string_mx74m7rf_6wtdy|string_mx74m8fm_nhqyc|string_mx74mfaa_7m6ty|string_mx74mim5_y0ebs",
-            "area": 224862.12144135812,
+            "area": 45548.11616049383,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74lqo4_enllj",
@@ -10021,7 +10021,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74m4cz_vnzu6|string_mx74m509_g81us|string_mx76huri_diovd|string_mx7y770t_dca9g|string_mx7y77ln_irrq0|string_mx7y798t_bw6ss|string_mx7y79vv_geg8r",
-            "area": 191345.4399002702,
+            "area": 38758.97046373455,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx76ho5t_7lp4v",
@@ -10032,6 +10032,618 @@
               "pin_mx76hp1m_umfqs",
               "pin_mx74lrqs_szq24"
             ]
+          },
+          {
+            "id": "cell_mx72myyc_cuyqe",
+            "address": "C001",
+            "alias": "CELL_C001",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mx9pstyg_hvze3",
+                "address": "T003",
+                "zone": "edge",
+                "text": "Filter Cutoff LFO",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.5,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mxa1jrmp_1fe1c",
+                "address": "K022",
+                "controlId": "lfo_pad",
+                "name": "LFO Pad",
+                "blueprint": {
+                  "id": "control.lfo-pad",
+                  "version": "3.1.0"
+                },
+                "shape": "quad",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [
+                  {
+                    "semanticId": "lfo_attack",
+                    "name": "Attack",
+                    "kind": "lfo-pad",
+                    "index": 0,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "attack",
+                    "region": "attack",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mxa1jrmp_u44qm",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_ma6pc",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "attack",
+                        "address": "DSP084.attack",
+                        "min": 0.001,
+                        "max": 20,
+                        "curve": "cube",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "s",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "lfo_shape",
+                    "name": "Shape",
+                    "kind": "lfo-pad",
+                    "index": 1,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "shape",
+                    "region": "shapeRate",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mxa1jrmp_28mh0",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_wyfx6",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "shape",
+                        "address": "DSP084.shape",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "lfo_rate",
+                    "name": "Rate",
+                    "kind": "lfo-pad",
+                    "index": 2,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "rate",
+                    "region": "shapeRate",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mxa1jrmp_s2mnw",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_e8jkp",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "rate",
+                        "address": "DSP084.rate",
+                        "min": 0.01,
+                        "max": 20,
+                        "curve": "log",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "Hz",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "lfo_low",
+                    "name": "Window low",
+                    "kind": "lfo-pad",
+                    "index": 3,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "low",
+                    "region": "window",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mxa1jrmp_gsbc5",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_o1ho7_low",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "low",
+                        "address": "DSP084.low",
+                        "min": -1,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "lfo_high",
+                    "name": "Window high",
+                    "kind": "lfo-pad",
+                    "index": 4,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "high",
+                    "region": "window",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "component_mxa1jrmp_1fe1c_high",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_o1ho7_high",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "high",
+                        "address": "DSP084.high",
+                        "min": -1,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  },
+                  {
+                    "semanticId": "lfo_intensity",
+                    "name": "Intensity",
+                    "kind": "lfo-pad",
+                    "index": 5,
+                    "weightX": 0.5,
+                    "weightY": 0.5,
+                    "axis": "intensity",
+                    "region": "intensity",
+                    "defaultFeel": {
+                      "shape": "linear",
+                      "curve": "linear",
+                      "invert": false,
+                      "step": 0,
+                      "smoothingMs": 0
+                    },
+                    "id": "output_mxa1jrmp_pcabj",
+                    "parameters": [
+                      {
+                        "id": "target_mxa1jrms_0oave",
+                        "instanceId": "block_mxa1jrmq_gd9aj",
+                        "partId": "mod.lfo",
+                        "paramId": "intensity",
+                        "address": "DSP084.intensity",
+                        "min": 0,
+                        "max": 1,
+                        "curve": "linear",
+                        "shape": "linear",
+                        "invert": false,
+                        "step": 0,
+                        "unit": "%",
+                        "smoothingMs": 0,
+                        "enabled": true
+                      }
+                    ],
+                    "scale": {
+                      "visible": false,
+                      "slot": 0,
+                      "ticks": 5,
+                      "markers": "none",
+                      "everyTick": false,
+                      "side": 1,
+                      "glyphLabelId": ""
+                    }
+                  }
+                ],
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "lfoPad": {
+                  "points": {
+                    "attack": {
+                      "x": 0
+                    },
+                    "shapeRate": {
+                      "x": 0.4793432354927062,
+                      "y": 0.43832641839981074
+                    },
+                    "window": {
+                      "x": 0.41846560176087916,
+                      "y": 0.3494530199509019
+                    },
+                    "intensity": {
+                      "x": 0
+                    }
+                  },
+                  "active": "shapeRate"
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.4936343507969052,
+                "gesturePosition": {
+                  "x": 0.4936343507969052,
+                  "y": 0.12753487858847895
+                },
+                "pressed": false,
+                "initialValue": 0,
+                "labels": [
+                  {
+                    "id": "shape_sine",
+                    "address": "",
+                    "zone": "component",
+                    "text": "Sine",
+                    "mode": "glyph",
+                    "source": null,
+                    "externalSource": "",
+                    "decimals": 2,
+                    "prefix": "",
+                    "suffix": "",
+                    "x": 0.2397,
+                    "y": 0.628,
+                    "rotation": 0,
+                    "sideIndex": 0,
+                    "offset": 0.5,
+                    "flipped": false,
+                    "opacity": 1,
+                    "previewValue": 0,
+                    "showUnit": true,
+                    "glyph": {
+                      "sequence": [
+                        "sine",
+                        "triangle",
+                        "saw-up",
+                        "square"
+                      ],
+                      "scale": 0.625,
+                      "params": {
+                        "cycles": {
+                          "value": 1,
+                          "source": null
+                        },
+                        "pulseWidth": {
+                          "value": 0.5,
+                          "source": null
+                        }
+                      }
+                    },
+                    "highlightRange": {
+                      "path": "lfo_shape",
+                      "parameter": null,
+                      "from": 0,
+                      "to": 0.25
+                    }
+                  },
+                  {
+                    "id": "shape_triangle",
+                    "address": "",
+                    "zone": "component",
+                    "text": "Triangle",
+                    "mode": "glyph",
+                    "source": null,
+                    "externalSource": "",
+                    "decimals": 2,
+                    "prefix": "",
+                    "suffix": "",
+                    "x": 0.4193,
+                    "y": 0.628,
+                    "rotation": 0,
+                    "sideIndex": 0,
+                    "offset": 0.5,
+                    "flipped": false,
+                    "opacity": 1,
+                    "previewValue": 0.333333,
+                    "showUnit": true,
+                    "glyph": {
+                      "sequence": [
+                        "sine",
+                        "triangle",
+                        "saw-up",
+                        "square"
+                      ],
+                      "scale": 0.625,
+                      "params": {
+                        "cycles": {
+                          "value": 1,
+                          "source": null
+                        },
+                        "pulseWidth": {
+                          "value": 0.5,
+                          "source": null
+                        }
+                      }
+                    },
+                    "highlightRange": {
+                      "path": "lfo_shape",
+                      "parameter": null,
+                      "from": 0.25,
+                      "to": 0.5
+                    }
+                  },
+                  {
+                    "id": "shape_saw",
+                    "address": "",
+                    "zone": "component",
+                    "text": "Saw up",
+                    "mode": "glyph",
+                    "source": null,
+                    "externalSource": "",
+                    "decimals": 2,
+                    "prefix": "",
+                    "suffix": "",
+                    "x": 0.5988,
+                    "y": 0.628,
+                    "rotation": 0,
+                    "sideIndex": 0,
+                    "offset": 0.5,
+                    "flipped": false,
+                    "opacity": 1,
+                    "previewValue": 0.666667,
+                    "showUnit": true,
+                    "glyph": {
+                      "sequence": [
+                        "sine",
+                        "triangle",
+                        "saw-up",
+                        "square"
+                      ],
+                      "scale": 0.625,
+                      "params": {
+                        "cycles": {
+                          "value": 1,
+                          "source": null
+                        },
+                        "pulseWidth": {
+                          "value": 0.5,
+                          "source": null
+                        }
+                      }
+                    },
+                    "highlightRange": {
+                      "path": "lfo_shape",
+                      "parameter": null,
+                      "from": 0.5,
+                      "to": 0.75
+                    }
+                  },
+                  {
+                    "id": "shape_square",
+                    "address": "",
+                    "zone": "component",
+                    "text": "Square",
+                    "mode": "glyph",
+                    "source": null,
+                    "externalSource": "",
+                    "decimals": 2,
+                    "prefix": "",
+                    "suffix": "",
+                    "x": 0.7782,
+                    "y": 0.628,
+                    "rotation": 0,
+                    "sideIndex": 0,
+                    "offset": 0.5,
+                    "flipped": false,
+                    "opacity": 1,
+                    "previewValue": 1,
+                    "showUnit": true,
+                    "glyph": {
+                      "sequence": [
+                        "sine",
+                        "triangle",
+                        "saw-up",
+                        "square"
+                      ],
+                      "scale": 0.625,
+                      "params": {
+                        "cycles": {
+                          "value": 1,
+                          "source": null
+                        },
+                        "pulseWidth": {
+                          "value": 0.5,
+                          "source": null
+                        }
+                      }
+                    },
+                    "highlightRange": {
+                      "path": "lfo_shape",
+                      "parameter": null,
+                      "from": 0.75,
+                      "to": 1
+                    }
+                  }
+                ]
+              }
+            ],
+            "nodeIds": [
+              "pin_mx76hp1m_umfqs",
+              "pin_mx7xsc04_3rk2w",
+              "pin_mx7y7ckz_8avfu",
+              "pin_mx7y7bvl_nbyjf",
+              "pin_mx7y7503_u5tts"
+            ],
+            "edgeIds": [
+              "string_mx7y1a05_cyhnz",
+              "string_mx7y7mal_c60pu",
+              "string_mx7y7ldv_vg6au",
+              "string_mx9dkeig_0ik1l",
+              "string_mx7y798t_bw6ss"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx7y1a05_cyhnz|string_mx7y798t_bw6ss|string_mx7y7ldv_vg6au|string_mx7y7mal_c60pu|string_mx9dkeig_0ik1l",
+            "area": 37789.30996093754,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx7xsc04_3rk2w",
+            "shapeFamily": "convex:4:holes:none"
           },
           {
             "id": "cell_mx7y18f3_33mgr",
@@ -10607,17 +11219,17 @@
                       "x": 0
                     }
                   },
-                  "active": "attack"
+                  "active": "shapeRate"
                 },
                 "x": 0.5,
                 "y": 0.5,
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.075,
+                "valueNormalized": 0.4929349405520702,
                 "gesturePosition": {
-                  "x": 0.075,
-                  "y": 0.08169148233121792
+                  "x": 0.4929349405520702,
+                  "y": 0.47136930387441695
                 },
                 "pressed": false,
                 "initialValue": 0
@@ -10639,622 +11251,10 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx7y18f2_unbrt|string_mx7y770t_dca9g|string_mx7y7gyh_n2fke|string_mx7y7hqt_ji7lm|string_mx7y7ij1_9o5u8",
-            "area": 186558.41606445314,
+            "area": 37789.309960937484,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx7y7der_sunt4",
-            "shapeFamily": "convex:4:holes:none"
-          },
-          {
-            "id": "cell_mx72myyc_cuyqe",
-            "address": "C001",
-            "alias": "CELL_C001",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mx9pstyg_hvze3",
-                "address": "T003",
-                "zone": "edge",
-                "text": "Filter Cutoff LFO",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.5,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mxa1jrmp_1fe1c",
-                "address": "K022",
-                "controlId": "lfo_pad",
-                "name": "LFO Pad",
-                "blueprint": {
-                  "id": "control.lfo-pad",
-                  "version": "3.1.0"
-                },
-                "shape": "quad",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 0,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [
-                  {
-                    "semanticId": "lfo_attack",
-                    "name": "Attack",
-                    "kind": "lfo-pad",
-                    "index": 0,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "attack",
-                    "region": "attack",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mxa1jrmp_u44qm",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_ma6pc",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "attack",
-                        "address": "DSP084.attack",
-                        "min": 0.001,
-                        "max": 20,
-                        "curve": "cube",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "s",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "lfo_shape",
-                    "name": "Shape",
-                    "kind": "lfo-pad",
-                    "index": 1,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "shape",
-                    "region": "shapeRate",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mxa1jrmp_28mh0",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_wyfx6",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "shape",
-                        "address": "DSP084.shape",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "lfo_rate",
-                    "name": "Rate",
-                    "kind": "lfo-pad",
-                    "index": 2,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "rate",
-                    "region": "shapeRate",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mxa1jrmp_s2mnw",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_e8jkp",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "rate",
-                        "address": "DSP084.rate",
-                        "min": 0.01,
-                        "max": 20,
-                        "curve": "log",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "Hz",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "lfo_low",
-                    "name": "Window low",
-                    "kind": "lfo-pad",
-                    "index": 3,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "low",
-                    "region": "window",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mxa1jrmp_gsbc5",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_o1ho7_low",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "low",
-                        "address": "DSP084.low",
-                        "min": -1,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "lfo_high",
-                    "name": "Window high",
-                    "kind": "lfo-pad",
-                    "index": 4,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "high",
-                    "region": "window",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "component_mxa1jrmp_1fe1c_high",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_o1ho7_high",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "high",
-                        "address": "DSP084.high",
-                        "min": -1,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  },
-                  {
-                    "semanticId": "lfo_intensity",
-                    "name": "Intensity",
-                    "kind": "lfo-pad",
-                    "index": 5,
-                    "weightX": 0.5,
-                    "weightY": 0.5,
-                    "axis": "intensity",
-                    "region": "intensity",
-                    "defaultFeel": {
-                      "shape": "linear",
-                      "curve": "linear",
-                      "invert": false,
-                      "step": 0,
-                      "smoothingMs": 0
-                    },
-                    "id": "output_mxa1jrmp_pcabj",
-                    "parameters": [
-                      {
-                        "id": "target_mxa1jrms_0oave",
-                        "instanceId": "block_mxa1jrmq_gd9aj",
-                        "partId": "mod.lfo",
-                        "paramId": "intensity",
-                        "address": "DSP084.intensity",
-                        "min": 0,
-                        "max": 1,
-                        "curve": "linear",
-                        "shape": "linear",
-                        "invert": false,
-                        "step": 0,
-                        "unit": "%",
-                        "smoothingMs": 0,
-                        "enabled": true
-                      }
-                    ],
-                    "scale": {
-                      "visible": false,
-                      "slot": 0,
-                      "ticks": 5,
-                      "markers": "none",
-                      "everyTick": false,
-                      "side": 1,
-                      "glyphLabelId": ""
-                    }
-                  }
-                ],
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "lfoPad": {
-                  "points": {
-                    "attack": {
-                      "x": 0
-                    },
-                    "shapeRate": {
-                      "x": 0.4793432354927062,
-                      "y": 0.43832641839981074
-                    },
-                    "window": {
-                      "x": 0.41846560176087916,
-                      "y": 0.3494530199509019
-                    },
-                    "intensity": {
-                      "x": 0
-                    }
-                  },
-                  "active": "shapeRate"
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.6640308354359187,
-                "gesturePosition": {
-                  "x": 0.6640308354359187,
-                  "y": 0.2461861969587571
-                },
-                "pressed": false,
-                "initialValue": 0,
-                "labels": [
-                  {
-                    "id": "shape_sine",
-                    "address": "",
-                    "zone": "component",
-                    "text": "Sine",
-                    "mode": "glyph",
-                    "source": null,
-                    "externalSource": "",
-                    "decimals": 2,
-                    "prefix": "",
-                    "suffix": "",
-                    "x": 0.2397,
-                    "y": 0.628,
-                    "rotation": 0,
-                    "sideIndex": 0,
-                    "offset": 0.5,
-                    "flipped": false,
-                    "opacity": 1,
-                    "previewValue": 0,
-                    "showUnit": true,
-                    "glyph": {
-                      "sequence": [
-                        "sine",
-                        "triangle",
-                        "saw-up",
-                        "square"
-                      ],
-                      "scale": 0.625,
-                      "params": {
-                        "cycles": {
-                          "value": 1,
-                          "source": null
-                        },
-                        "pulseWidth": {
-                          "value": 0.5,
-                          "source": null
-                        }
-                      }
-                    },
-                    "highlightRange": {
-                      "path": "lfo_shape",
-                      "parameter": null,
-                      "from": 0,
-                      "to": 0.25
-                    }
-                  },
-                  {
-                    "id": "shape_triangle",
-                    "address": "",
-                    "zone": "component",
-                    "text": "Triangle",
-                    "mode": "glyph",
-                    "source": null,
-                    "externalSource": "",
-                    "decimals": 2,
-                    "prefix": "",
-                    "suffix": "",
-                    "x": 0.4193,
-                    "y": 0.628,
-                    "rotation": 0,
-                    "sideIndex": 0,
-                    "offset": 0.5,
-                    "flipped": false,
-                    "opacity": 1,
-                    "previewValue": 0.333333,
-                    "showUnit": true,
-                    "glyph": {
-                      "sequence": [
-                        "sine",
-                        "triangle",
-                        "saw-up",
-                        "square"
-                      ],
-                      "scale": 0.625,
-                      "params": {
-                        "cycles": {
-                          "value": 1,
-                          "source": null
-                        },
-                        "pulseWidth": {
-                          "value": 0.5,
-                          "source": null
-                        }
-                      }
-                    },
-                    "highlightRange": {
-                      "path": "lfo_shape",
-                      "parameter": null,
-                      "from": 0.25,
-                      "to": 0.5
-                    }
-                  },
-                  {
-                    "id": "shape_saw",
-                    "address": "",
-                    "zone": "component",
-                    "text": "Saw up",
-                    "mode": "glyph",
-                    "source": null,
-                    "externalSource": "",
-                    "decimals": 2,
-                    "prefix": "",
-                    "suffix": "",
-                    "x": 0.5988,
-                    "y": 0.628,
-                    "rotation": 0,
-                    "sideIndex": 0,
-                    "offset": 0.5,
-                    "flipped": false,
-                    "opacity": 1,
-                    "previewValue": 0.666667,
-                    "showUnit": true,
-                    "glyph": {
-                      "sequence": [
-                        "sine",
-                        "triangle",
-                        "saw-up",
-                        "square"
-                      ],
-                      "scale": 0.625,
-                      "params": {
-                        "cycles": {
-                          "value": 1,
-                          "source": null
-                        },
-                        "pulseWidth": {
-                          "value": 0.5,
-                          "source": null
-                        }
-                      }
-                    },
-                    "highlightRange": {
-                      "path": "lfo_shape",
-                      "parameter": null,
-                      "from": 0.5,
-                      "to": 0.75
-                    }
-                  },
-                  {
-                    "id": "shape_square",
-                    "address": "",
-                    "zone": "component",
-                    "text": "Square",
-                    "mode": "glyph",
-                    "source": null,
-                    "externalSource": "",
-                    "decimals": 2,
-                    "prefix": "",
-                    "suffix": "",
-                    "x": 0.7782,
-                    "y": 0.628,
-                    "rotation": 0,
-                    "sideIndex": 0,
-                    "offset": 0.5,
-                    "flipped": false,
-                    "opacity": 1,
-                    "previewValue": 1,
-                    "showUnit": true,
-                    "glyph": {
-                      "sequence": [
-                        "sine",
-                        "triangle",
-                        "saw-up",
-                        "square"
-                      ],
-                      "scale": 0.625,
-                      "params": {
-                        "cycles": {
-                          "value": 1,
-                          "source": null
-                        },
-                        "pulseWidth": {
-                          "value": 0.5,
-                          "source": null
-                        }
-                      }
-                    },
-                    "highlightRange": {
-                      "path": "lfo_shape",
-                      "parameter": null,
-                      "from": 0.75,
-                      "to": 1
-                    }
-                  }
-                ]
-              }
-            ],
-            "nodeIds": [
-              "pin_mx76hp1m_umfqs",
-              "pin_mx7xsc04_3rk2w",
-              "pin_mx7y7ckz_8avfu",
-              "pin_mx7y7bvl_nbyjf",
-              "pin_mx7y7503_u5tts"
-            ],
-            "edgeIds": [
-              "string_mx7y1a05_cyhnz",
-              "string_mx7y7mal_c60pu",
-              "string_mx7y7ldv_vg6au",
-              "string_mx9dkeig_0ik1l",
-              "string_mx7y798t_bw6ss"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx7y1a05_cyhnz|string_mx7y798t_bw6ss|string_mx7y7ldv_vg6au|string_mx7y7mal_c60pu|string_mx9dkeig_0ik1l",
-            "area": 186558.41606445314,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx7xsc04_3rk2w",
             "shapeFamily": "convex:4:holes:none"
           },
           {
@@ -11474,7 +11474,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74m3uf_gdzne|string_mx7y77ln_irrq0|string_mx7y7ij1_9o5u8|string_mx9ayzrl_6lct3",
-            "area": 57398.47853116288,
+            "area": 11626.647257505432,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx7y7e9m_708vj",
@@ -11696,7 +11696,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74m5l4_o53gs|string_mx7y79vv_geg8r|string_mx9az6q7_vuont|string_mx9dkeig_0ik1l",
-            "area": 57398.47853116272,
+            "area": 11626.647257505407,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx7y7503_u5tts",
@@ -11833,7 +11833,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx7y7gyh_n2fke|string_mxb5s0hl_xowc7|string_mxb5s7ln_xa3p1|string_mxb5s7wy_t57tz",
-            "area": 43045.475,
+            "area": 8719.3,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mxb5s1xj_4cryf",
@@ -11971,7 +11971,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx7y7mal_c60pu|string_mxb5s5ab_rum1j|string_mxb5s654_a0gdi|string_mxb5sbn3_knncn",
-            "area": 43045.47499999999,
+            "area": 8719.3,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mxb5rya2_bf2jh",
@@ -12007,8 +12007,8 @@
       "group": null,
       "layout": {
         "address": "SHEET001",
-        "width": 1727,
-        "height": 997,
+        "width": 782,
+        "height": 446,
         "background": "#0f3e36",
         "surface": {
           "color": "#0f3e36",
@@ -12027,7 +12027,7 @@
             "address": "P001",
             "column": 10,
             "row": 0,
-            "x": 863.5,
+            "x": 391,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -12042,8 +12042,8 @@
             "address": "P002",
             "column": 10,
             "row": 8,
-            "x": 863.5,
-            "y": 664.6666666666666,
+            "x": 391,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12057,8 +12057,8 @@
             "address": "P003",
             "column": 20,
             "row": 8,
-            "x": 1727,
-            "y": 664.6666666666666,
+            "x": 782,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12072,7 +12072,7 @@
             "address": "P004",
             "column": 20,
             "row": 0,
-            "x": 1727,
+            "x": 782,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -12103,7 +12103,7 @@
             "column": 0,
             "row": 8,
             "x": 0,
-            "y": 664.6666666666666,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12117,8 +12117,8 @@
             "address": "P007",
             "column": 10,
             "row": 4,
-            "x": 863.5,
-            "y": 332.3333333333333,
+            "x": 391,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12132,8 +12132,8 @@
             "address": "P008",
             "column": 20,
             "row": 4,
-            "x": 1727,
-            "y": 332.3333333333333,
+            "x": 782,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12148,7 +12148,7 @@
             "column": 0,
             "row": 4,
             "x": 0,
-            "y": 332.3333333333333,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12162,8 +12162,8 @@
             "address": "P010",
             "column": 10,
             "row": 12,
-            "x": 863.5,
-            "y": 997,
+            "x": 391,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12178,7 +12178,7 @@
             "column": 0,
             "row": 12,
             "x": 0,
-            "y": 997,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12192,14 +12192,14 @@
             "address": "P012",
             "column": 14,
             "row": 8,
-            "x": 1208.9,
-            "y": 664.6666666666666,
+            "x": 547.4,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 0.6666666666666666
           },
           {
@@ -12207,14 +12207,14 @@
             "address": "P013",
             "column": 14,
             "row": 12,
-            "x": 1208.9,
-            "y": 997,
+            "x": 547.4,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.7000000000000001,
+            "u": 0.7,
             "v": 1
           },
           {
@@ -12222,14 +12222,14 @@
             "address": "P014",
             "column": 17,
             "row": 12,
-            "x": 1467.95,
-            "y": 997,
+            "x": 664.7,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.85,
+            "u": 0.8500000000000001,
             "v": 1
           },
           {
@@ -12237,14 +12237,14 @@
             "address": "P015",
             "column": 17,
             "row": 8,
-            "x": 1467.95,
-            "y": 664.6666666666666,
+            "x": 664.7,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.85,
+            "u": 0.8500000000000001,
             "v": 0.6666666666666666
           },
           {
@@ -12252,8 +12252,8 @@
             "address": "P016",
             "column": 12,
             "row": 8,
-            "x": 1036.2,
-            "y": 664.6666666666666,
+            "x": 469.2,
+            "y": 297.3333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12267,8 +12267,8 @@
             "address": "P017",
             "column": 12,
             "row": 12,
-            "x": 1036.2,
-            "y": 997,
+            "x": 469.2,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12282,8 +12282,8 @@
             "address": "P018",
             "column": 20,
             "row": 12,
-            "x": 1727,
-            "y": 997,
+            "x": 782,
+            "y": 446,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12297,8 +12297,8 @@
             "address": "P019",
             "column": 10,
             "row": 11,
-            "x": 863.5,
-            "y": 913.9166666666666,
+            "x": 391,
+            "y": 408.8333333333333,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12312,7 +12312,7 @@
             "address": "P023",
             "column": 12,
             "row": 0,
-            "x": 1036.2,
+            "x": 469.2,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -12327,7 +12327,7 @@
             "address": "P024",
             "column": 15,
             "row": 0,
-            "x": 1295.25,
+            "x": 586.5,
             "y": 0,
             "z": 0,
             "fixed": false,
@@ -12342,14 +12342,14 @@
             "address": "P025",
             "column": 17,
             "row": 0,
-            "x": 1467.95,
+            "x": 664.7,
             "y": 0,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.85,
+            "u": 0.8500000000000001,
             "v": 0
           },
           {
@@ -12357,8 +12357,8 @@
             "address": "P026",
             "column": 12,
             "row": 4,
-            "x": 1036.2,
-            "y": 332.3333333333333,
+            "x": 469.2,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12372,8 +12372,8 @@
             "address": "P027",
             "column": 15,
             "row": 4,
-            "x": 1295.25,
-            "y": 332.3333333333333,
+            "x": 586.5,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
@@ -12387,14 +12387,14 @@
             "address": "P028",
             "column": 17,
             "row": 4,
-            "x": 1467.95,
-            "y": 332.3333333333333,
+            "x": 664.7,
+            "y": 148.66666666666666,
             "z": 0,
             "fixed": false,
             "color": "#ff2bd6",
             "opacity": 1,
             "size": 14,
-            "u": 0.85,
+            "u": 0.8500000000000001,
             "v": 0.3333333333333333
           }
         ],
@@ -12689,157 +12689,6 @@
           }
         ],
         "cells": [
-          {
-            "id": "cell_mx7xvmvl_i258b",
-            "address": "C007",
-            "alias": "CELL_C007",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [
-              {
-                "id": "edge_label_mxb15jgi_ubqhc",
-                "address": "T007",
-                "zone": "edge",
-                "text": "Color Palette",
-                "mode": "static",
-                "source": null,
-                "externalSource": "",
-                "decimals": 2,
-                "prefix": "",
-                "suffix": "",
-                "x": 0.5,
-                "y": 0.5,
-                "rotation": 0,
-                "sideIndex": 0,
-                "offset": 0.5,
-                "flipped": false,
-                "opacity": 1,
-                "previewValue": 0.5,
-                "showUnit": true,
-                "glyph": {
-                  "sequence": [
-                    "sine",
-                    "triangle",
-                    "saw-down",
-                    "square",
-                    "pulse"
-                  ],
-                  "scale": 1,
-                  "params": {
-                    "cycles": {
-                      "value": 1,
-                      "source": null
-                    },
-                    "pulseWidth": {
-                      "value": 0.125,
-                      "source": null
-                    }
-                  }
-                },
-                "blueprint": {
-                  "id": "label.static",
-                  "version": "1.2.0"
-                }
-              }
-            ],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mxb3he33_xmhij",
-                "address": "K017",
-                "controlId": "palette_mini",
-                "name": "Mini palette",
-                "blueprint": {
-                  "id": "control.palette-mini",
-                  "version": "1.3.0"
-                },
-                "shape": "quad",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 0,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [],
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "palettePicker": {
-                  "lifted": null,
-                  "over": null
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.5,
-                "gesturePosition": {
-                  "x": 0.55,
-                  "y": 0.45
-                },
-                "initialValue": 0
-              }
-            ],
-            "nodeIds": [
-              "pin_mx74xgrm_l1v75",
-              "pin_mx8085sn_isuc3",
-              "pin_mx8082c0_u05ft",
-              "pin_mx80854w_bp68v",
-              "pin_mx74xhub_zr5e8",
-              "pin_mx809htu_fg4kl",
-              "pin_mx8084ol_yclr0",
-              "pin_mx8083kt_4ucnr",
-              "pin_mx8086c8_x9fdm",
-              "pin_mx7xu9rl_1epud",
-              "pin_mxaq16nd_yto5c"
-            ],
-            "edgeIds": [
-              "string_mx8088ij_qql8m",
-              "string_mx80899f_ae14g",
-              "string_mx8089wb_526hw",
-              "string_mx808aql_jxrfx",
-              "string_mx809l6x_p6u3s",
-              "string_mx809lxj_q5pse",
-              "string_mx809aqt_s7iv6",
-              "string_mx809bez_arwxh",
-              "string_mx809byk_9pgk5",
-              "string_mxaq1j0z_gqmrd",
-              "string_mxaq1ikj_ih3vq"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx8088ij_qql8m|string_mx80899f_ae14g|string_mx8089wb_526hw|string_mx808aql_jxrfx|string_mx809aqt_s7iv6|string_mx809bez_arwxh|string_mx809byk_9pgk5|string_mx809l6x_p6u3s|string_mx809lxj_q5pse|string_mxaq1ikj_ih3vq|string_mxaq1j0z_gqmrd",
-            "area": 286969.83333333343,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mx74xgrm_l1v75",
-            "shapeFamily": "convex:4:holes:none"
-          },
           {
             "id": "cell_mx7xvmvl_znmip",
             "address": "C008",
@@ -13189,10 +13038,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.81684251,
+                "valueNormalized": 0.5,
                 "gesturePosition": {
-                  "x": 0.81684251,
-                  "y": 0.1653218736
+                  "x": 0.5,
+                  "y": 0.1616
                 },
                 "initialValue": 0,
                 "modMode": false,
@@ -13215,7 +13064,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74zbpv_de85j|string_mx7xvo4k_gqyhk|string_mx7xvot5_hdsmd|string_mxaq1ikj_ih3vq|string_mxaq1j0z_gqmrd",
-            "area": 286969.8333333334,
+            "area": 58128.66666666667,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74xl17_9dwog",
@@ -13572,10 +13421,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.5085717162331651,
+                "valueNormalized": 0.46975300769352996,
                 "gesturePosition": {
-                  "x": 0.5085717162331651,
-                  "y": 0.6890246726001932
+                  "x": 0.46975300769352996,
+                  "y": 0.7299136446316429
                 },
                 "initialValue": 0,
                 "modMode": false,
@@ -13596,7 +13445,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74xyga_33sej|string_mx74z7lj_iohl7|string_mx74zgyt_2a1yj|string_mx74zhqz_9f75k",
-            "area": 286969.8333333333,
+            "area": 58128.666666666664,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74xk6h_9ow66",
@@ -13952,17 +13801,17 @@
                     }
                   },
                   "choices": {},
-                  "active": "polyphony"
+                  "active": "priority"
                 },
                 "x": 0.5,
                 "y": 0.5,
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.5,
+                "valueNormalized": 0.8947366,
                 "gesturePosition": {
-                  "x": 0.5,
-                  "y": 0.663913
+                  "x": 0.8947366,
+                  "y": 0.547372
                 },
                 "initialValue": 0,
                 "pressed": false,
@@ -13983,10 +13832,161 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74z7lj_iohl7|string_mx74zanx_bvrzo|string_mx74zbpv_de85j|string_mxb14q77_tqa53",
-            "area": 286969.8333333333,
+            "area": 58128.666666666664,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74z5a8_1cbwq",
+            "shapeFamily": "convex:4:holes:none"
+          },
+          {
+            "id": "cell_mx7xvmvl_i258b",
+            "address": "C007",
+            "alias": "CELL_C007",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [
+              {
+                "id": "edge_label_mxb15jgi_ubqhc",
+                "address": "T007",
+                "zone": "edge",
+                "text": "Color Palette",
+                "mode": "static",
+                "source": null,
+                "externalSource": "",
+                "decimals": 2,
+                "prefix": "",
+                "suffix": "",
+                "x": 0.5,
+                "y": 0.5,
+                "rotation": 0,
+                "sideIndex": 0,
+                "offset": 0.5,
+                "flipped": false,
+                "opacity": 1,
+                "previewValue": 0.5,
+                "showUnit": true,
+                "glyph": {
+                  "sequence": [
+                    "sine",
+                    "triangle",
+                    "saw-down",
+                    "square",
+                    "pulse"
+                  ],
+                  "scale": 1,
+                  "params": {
+                    "cycles": {
+                      "value": 1,
+                      "source": null
+                    },
+                    "pulseWidth": {
+                      "value": 0.125,
+                      "source": null
+                    }
+                  }
+                },
+                "blueprint": {
+                  "id": "label.static",
+                  "version": "1.2.0"
+                }
+              }
+            ],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mxf52ytl_mq7ku",
+                "address": "K022",
+                "controlId": "palette_micro",
+                "name": "Micro palette",
+                "blueprint": {
+                  "id": "control.palette-micro",
+                  "version": "1.2.0"
+                },
+                "shape": "quad",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [],
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "palettePicker": {
+                  "lifted": null,
+                  "over": null
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.5,
+                "gesturePosition": {
+                  "x": 0.55,
+                  "y": 0.45
+                },
+                "initialValue": 0
+              }
+            ],
+            "nodeIds": [
+              "pin_mx74xgrm_l1v75",
+              "pin_mx8085sn_isuc3",
+              "pin_mx8082c0_u05ft",
+              "pin_mx80854w_bp68v",
+              "pin_mx74xhub_zr5e8",
+              "pin_mx809htu_fg4kl",
+              "pin_mx8084ol_yclr0",
+              "pin_mx8083kt_4ucnr",
+              "pin_mx8086c8_x9fdm",
+              "pin_mx7xu9rl_1epud",
+              "pin_mxaq16nd_yto5c"
+            ],
+            "edgeIds": [
+              "string_mx8088ij_qql8m",
+              "string_mx80899f_ae14g",
+              "string_mx8089wb_526hw",
+              "string_mx808aql_jxrfx",
+              "string_mx809l6x_p6u3s",
+              "string_mx809lxj_q5pse",
+              "string_mx809aqt_s7iv6",
+              "string_mx809bez_arwxh",
+              "string_mx809byk_9pgk5",
+              "string_mxaq1j0z_gqmrd",
+              "string_mxaq1ikj_ih3vq"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx8088ij_qql8m|string_mx80899f_ae14g|string_mx8089wb_526hw|string_mx808aql_jxrfx|string_mx809aqt_s7iv6|string_mx809bez_arwxh|string_mx809byk_9pgk5|string_mx809l6x_p6u3s|string_mx809lxj_q5pse|string_mxaq1ikj_ih3vq|string_mxaq1j0z_gqmrd",
+            "area": 58128.66666666666,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mx74xgrm_l1v75",
             "shapeFamily": "convex:4:holes:none"
           },
           {
@@ -14150,9 +14150,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.3551084,
+                "valueNormalized": 0.55781564,
                 "gesturePosition": {
-                  "x": 0.3551084,
+                  "x": 0.55781564,
                   "y": 0.5
                 },
                 "modMode": false,
@@ -14182,7 +14182,7 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74xyga_33sej|string_mxb3ex3s_hgii1|string_mxb3exv0_mszqs|string_mxb3eyhs_c2urr|string_mxb3f150_q0joc|string_mxb3f1mb_y2csz|string_mxb3f2cp_9iolm|string_mxb3ge3m_uo7f0",
-            "area": 200878.8833333334,
+            "area": 40690.06666666668,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74xfko_4y0yj",
@@ -14478,98 +14478,10 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx8088ij_qql8m|string_mx80899f_ae14g|string_mx8089wb_526hw|string_mxb14q77_tqa53|string_mxb3ex3s_hgii1|string_mxb3exv0_mszqs|string_mxb3eyhs_c2urr|string_mxb3m7dp_dpahl",
-            "area": 200878.88333333336,
+            "area": 40690.06666666668,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mx74xubk_jsl87",
-            "shapeFamily": "convex:4:holes:none"
-          },
-          {
-            "id": "cell_mxb3ge3m_mej3y",
-            "address": "C020",
-            "alias": "CELL_C020",
-            "controlColor": "#74e0e2",
-            "controlSurface": {
-              "color": "#74e0e2",
-              "opacity": 0.25,
-              "imageUrl": "",
-              "imageName": "",
-              "imageFit": "cover",
-              "imageRepeat": "no-repeat",
-              "imagePosition": "center"
-            },
-            "inset": 0.18,
-            "edgeLabels": [],
-            "componentLabels": [],
-            "components": [
-              {
-                "id": "component_mxb3iace_akgx4",
-                "address": "K018",
-                "controlId": "full_screen_button",
-                "name": "Full screen button",
-                "blueprint": {
-                  "id": "control.full-screen-button",
-                  "version": "1.0.0"
-                },
-                "shape": "quad",
-                "gesture": "point",
-                "corners": [
-                  {
-                    "x": 0,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 0
-                  },
-                  {
-                    "x": 1,
-                    "y": 1
-                  },
-                  {
-                    "x": 0,
-                    "y": 1
-                  }
-                ],
-                "opacity": 1,
-                "paths": [],
-                "indicator": {
-                  "shape": "circle",
-                  "size": 5,
-                  "strokeWidth": 1
-                },
-                "x": 0.5,
-                "y": 0.5,
-                "width": 1,
-                "height": 1,
-                "rotation": 0,
-                "valueNormalized": 0.5,
-                "gesturePosition": {
-                  "x": 0.55,
-                  "y": 0.45
-                },
-                "modMode": false,
-                "initialValue": 0
-              }
-            ],
-            "nodeIds": [
-              "pin_mx74xj60_m69z6",
-              "pin_mx74xv4a_lbwuq",
-              "pin_mxb3eus2_op767",
-              "pin_mxb3eotw_j7ye7"
-            ],
-            "edgeIds": [
-              "string_mx74y07x_2vwdj",
-              "string_mxb3eyyv_kjzgk",
-              "string_mxb3ge3m_uo7f0",
-              "string_mxb3f2yu_87w9m"
-            ],
-            "holeNodeIds": [],
-            "topologyKey": "string_mx74y07x_2vwdj|string_mxb3eyyv_kjzgk|string_mxb3f2yu_87w9m|string_mxb3ge3m_uo7f0",
-            "area": 86090.94999999995,
-            "mirrored": false,
-            "turn": 0,
-            "anchorNodeId": "pin_mxb3eotw_j7ye7",
             "shapeFamily": "convex:4:holes:none"
           },
           {
@@ -14654,10 +14566,98 @@
             ],
             "holeNodeIds": [],
             "topologyKey": "string_mx74ykge_2fpk4|string_mx808aql_jxrfx|string_mxb3eyyv_kjzgk|string_mxb3m7dp_dpahl",
-            "area": 86090.94999999995,
+            "area": 17438.6,
             "mirrored": false,
             "turn": 0,
             "anchorNodeId": "pin_mxb3eus2_op767",
+            "shapeFamily": "convex:4:holes:none"
+          },
+          {
+            "id": "cell_mxb3ge3m_mej3y",
+            "address": "C020",
+            "alias": "CELL_C020",
+            "controlColor": "#74e0e2",
+            "controlSurface": {
+              "color": "#74e0e2",
+              "opacity": 0.25,
+              "imageUrl": "",
+              "imageName": "",
+              "imageFit": "cover",
+              "imageRepeat": "no-repeat",
+              "imagePosition": "center"
+            },
+            "inset": 0.18,
+            "edgeLabels": [],
+            "componentLabels": [],
+            "components": [
+              {
+                "id": "component_mxb3iace_akgx4",
+                "address": "K018",
+                "controlId": "full_screen_button",
+                "name": "Full screen button",
+                "blueprint": {
+                  "id": "control.full-screen-button",
+                  "version": "1.0.0"
+                },
+                "shape": "quad",
+                "gesture": "point",
+                "corners": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 0
+                  },
+                  {
+                    "x": 1,
+                    "y": 1
+                  },
+                  {
+                    "x": 0,
+                    "y": 1
+                  }
+                ],
+                "opacity": 1,
+                "paths": [],
+                "indicator": {
+                  "shape": "circle",
+                  "size": 5,
+                  "strokeWidth": 1
+                },
+                "x": 0.5,
+                "y": 0.5,
+                "width": 1,
+                "height": 1,
+                "rotation": 0,
+                "valueNormalized": 0.5,
+                "gesturePosition": {
+                  "x": 0.55,
+                  "y": 0.45
+                },
+                "modMode": false,
+                "initialValue": 0
+              }
+            ],
+            "nodeIds": [
+              "pin_mx74xj60_m69z6",
+              "pin_mx74xv4a_lbwuq",
+              "pin_mxb3eus2_op767",
+              "pin_mxb3eotw_j7ye7"
+            ],
+            "edgeIds": [
+              "string_mx74y07x_2vwdj",
+              "string_mxb3eyyv_kjzgk",
+              "string_mxb3ge3m_uo7f0",
+              "string_mxb3f2yu_87w9m"
+            ],
+            "holeNodeIds": [],
+            "topologyKey": "string_mx74y07x_2vwdj|string_mxb3eyyv_kjzgk|string_mxb3f2yu_87w9m|string_mxb3ge3m_uo7f0",
+            "area": 17438.59999999999,
+            "mirrored": false,
+            "turn": 0,
+            "anchorNodeId": "pin_mxb3eotw_j7ye7",
             "shapeFamily": "convex:4:holes:none"
           }
         ],
@@ -14683,7 +14683,7 @@
       }
     }
   ],
-  "activePageId": "page_mx74tvm8_rzjin",
+  "activePageId": "page_mx72ku5e_c8b4z",
   "blocks": [
     {
       "id": "block_mx6weuog_tquef",
@@ -16203,18 +16203,19 @@
       "enabled": false
     },
     "startMenu": {
-      "logoUrl": "",
-      "logoName": "",
+      "logoUrl": "assets/asset_mxf5y2cq_8deedb11.png",
+      "logoName": "minikele-alpha.png",
+      "logoSize": 5,
       "about": {
-        "text": "MiniKele is the first release in a series of soft synths for the Kele line of music production tools. Ram Kalo is the instrument architect, visual artist, and sound designer.\n\nAI agents assisted the coding process but the design and architecture decisions were made by the following human(s):",
+        "text": "MiniKele is the first release in a series of soft synths for the Kele line of music production tools. Ram Kalo is the instrument architect, visual artist, and sound designer.\n\nAI agents assisted the coding process but greater than 99% of the design and architecture decisions were made by the following human(s):",
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "261207a",
-      "updated": "2026-12-07",
+      "version": "261208a",
+      "updated": "2026-12-08",
       "beta": {
         "enabled": true,
-        "text": "This synth is currently under development. I am aiming at a 2027 Q1 release date for the stable browser version. Apple, Windows, and Android Apps are on the road map.\n\nI recommend exporting the .json files for any patches you make just in case something breaks. Though my intention is that your patches should be saved in the browser cache and should persist through updates.\n\nIf you find any bugs, you may report them to this email:\n\n[email address coming soon]"
+        "text": "This synth is currently under development. I am aiming at a 2027 Q1 release date for the stable browser version. Apple, Windows, and Android Apps are on the road map.\n\nI recommend exporting the .json files for any patches you make just in case something breaks. Though my intention is that your patches should be saved in the browser cache and should persist through updates.\n\nIf you find any bugs, you may report them with this form:\n\n[bug report form coming soon]"
       }
     },
     "updateCheck": {
@@ -16287,7 +16288,26 @@
       "fontAssetName": ""
     }
   ],
-  "assets": [],
+  "assets": [
+    {
+      "id": "asset_mxf5ip74_c4222310",
+      "name": "minikeletitle.png",
+      "url": "assets/asset_mxf5ip74_c4222310.png",
+      "type": "image/png",
+      "size": 50985,
+      "kind": "image",
+      "createdAt": "2026-12-08T20:28:10.386Z"
+    },
+    {
+      "id": "asset_mxf5y2cq_8deedb11",
+      "name": "minikele-alpha.png",
+      "url": "assets/asset_mxf5y2cq_8deedb11.png",
+      "type": "image/png",
+      "size": 56186,
+      "kind": "image",
+      "createdAt": "2026-12-08T20:40:07.275Z"
+    }
+  ],
   "modGroup": null,
   "worlds": [],
   "level": null,
@@ -22746,24 +22766,19 @@
         "text": "Welcome to MiniKele!\n\nThis tutorial will not make you an expert, it's more of an orientation so that you can start exploring.\n\nFor in-depth tutorial videos visit my youtube cahnnel: youtube.com/@ramkalomusic\n\n\n\nPress \"Next\" to continue.\n\nPress \"Back\" if you want to review anything."
       },
       {
-        "id": "step_mxcdqyrt_99wa5",
-        "pageId": "page_mx6vtiyp_9gri3",
-        "targets": [],
-        "text": "If you are using a computer, laptop, tablet, or phone with an external keyboard, then you can use it to play music notes. Just activate \"Caps Lock\", and it will turn the home row of keys [ASDFGHJKL] into the white keys of a piano [CDEFGABCD] and [WE-TYU-OP] are the black keys.\n\nReady to Start?\n\nPress \"Next\" to start a run down of the main controls."
-      },
-      {
         "id": "step_mxcfffly_lwsci",
         "pageId": "page_mx72ku5e_c8b4z",
         "targets": [
           "page-area-bottom"
         ],
-        "text": "These are the page buttons, use them to navigate around the app.\n\nThe middle button \"MOD\" is a button that lets you access additional features of a particular component."
+        "text": "Page Buttons:\n\nUse these to navigate around the app.\n\nThe middle button \"MOD\" is a button that lets you access additional features of a particular component. (It's not active during the tutorial. Explore it later.)"
       },
       {
         "id": "step_mxcdygh5_uhymk",
         "pageId": "page_mx74tvm8_rzjin",
         "targets": [
-          "component_mxb3nl6f_tmvrf"
+          "component_mxb3nl6f_tmvrf",
+          "page-area-bottom"
         ],
         "text": "If you accidentally leave the tutorial, go to the \"Feel\" page and press the \"Menu\" button."
       },
@@ -22773,15 +22788,24 @@
         "targets": [
           "component_mx74aqg7_770ze"
         ],
-        "text": "This is the Keyboard and melody sequencer component. Press the keyboard/sequencer button in the top left  to switch views.\n\nPress the hexagon buttons make sounds with the keyboard."
+        "text": "Sequencer & Keyboard:\n\nYou can switch views by pressing the button in the top left corner labeled \"Sequencer\"\n\nPress the hexagon buttons on the Keyboard to trigger sounds.\n\nPress the \"play\" button marked with a triangle to have the Sequencer automatically play sounds for you."
+      },
+      {
+        "id": "step_mxcdqyrt_99wa5",
+        "pageId": "page_mx72ku5e_c8b4z",
+        "targets": [
+          "component_mx74aqg7_770ze"
+        ],
+        "text": "If you are using a physical typing keyboard then you can use it to play music notes. Just activate \"Caps Lock\", and it will turn the home row of keys [ASDFGHJKL] into the white keys of a piano [CDEFGABCD] and [WE-TYU-OP] are the black keys."
       },
       {
         "id": "step_mxcc1nxm_ra7p8",
         "pageId": "page_mx72ku5e_c8b4z",
         "targets": [
+          "component_mx74aqg7_770ze",
           "component_mx74srms_cncz6"
         ],
-        "text": "Need more or less volume? Move the circle indicator to change the value."
+        "text": "Need more or less volume?\n\nThis triangular shape has a circular indicator that you can move up and down to change the setting."
       },
       {
         "id": "step_mxcc2pph_zs9l4",
@@ -22789,7 +22813,7 @@
         "targets": [
           "component_mx9ddmnq_0kaai"
         ],
-        "text": "This is the sound preset component. It allows you to switch, save, and manage all the sounds you create. "
+        "text": "Sound Preset component:\n\nIt allows you to switch, save, and manage all the sounds you create.\n\nYou can export and share the presets with your friends!"
       },
       {
         "id": "step_mxcc3qh1_pkxs4",
@@ -22797,7 +22821,7 @@
         "targets": [
           "component_mxayufl6_xvava"
         ],
-        "text": "This is a pitch shift setting. You can trigger the pitch shift effect by pressing the shift key on a laptop or desktop keyboard."
+        "text": "Pitch Shift component:\n\nYou can trigger the pitch shift effect by pressing the shift key with the on screen keyboard OR with the shift key on a physical typing keyboard."
       },
       {
         "id": "step_mxcc5aap_4ajpw",
@@ -22805,7 +22829,7 @@
         "targets": [
           "component_mxb2m3g3_r2ed3"
         ],
-        "text": "Adjust the tempo with this component. Useful for making the sequencer play at different speeds."
+        "text": "Tempo component: \n\nAdjust the tempo with this component. Useful for making the sequencer play at different speeds."
       },
       {
         "id": "step_mxcc626h_knc5y",
@@ -22813,7 +22837,7 @@
         "targets": [
           "component_mx8a1t7m_lywc1"
         ],
-        "text": "This is a non-interactive display that shows you information about the sounds you are creating."
+        "text": "Waterfall display:\n\nThis is a non-interactive display that shows you information about the sounds you are creating.\n\n(It's okay if you don't understand what it shows.)"
       },
       {
         "id": "step_mxcc78jb_gzgpq",
@@ -22822,25 +22846,46 @@
           "component_mxavzaw6_yy6n7",
           "component_mxavxxqr_6ov7n",
           "component_mxaw2fcu_8gen9",
-          "component_mxaw0lff_aq3f7"
+          "component_mxaw0lff_aq3f7",
+          "component_mxavue0s_om8ol"
         ],
-        "text": "This is the \"Sounds\" page and this group of controls is where sound design starts."
+        "text": "Sounds Page:\n\nThis page and this group of controls on it is where sound design starts."
+      },
+      {
+        "id": "step_mxf05goi_vvqx1",
+        "pageId": "page_mx6vtiyp_9gri3",
+        "targets": [
+          "component_mxavue0s_om8ol",
+          "component_mxavzaw6_yy6n7"
+        ],
+        "text": "Oscillators are like the strings of a guitar. They are where the sound comes from on a synthesizer.\n\nUnlike guitar strings, you don't play the oscillators directly, instead you change their behavior with various controls."
       },
       {
         "id": "step_mxcc8cnc_v0869",
         "pageId": "page_mx6vtiyp_9gri3",
         "targets": [
-          "component_mxavzaw6_yy6n7"
+          "component_mxavzaw6_yy6n7",
+          "component_mxavue0s_om8ol"
         ],
-        "text": "You can balance the volume of the Primary [P] and two auxiliary [A1 + A2] oscillators with this control. Pushing the circle into a corner will solo a single oscillator."
+        "text": "Mix component:\n\nYou can balance the volume of the Primary [P] and two auxiliary [A1 + A2] oscillators with this control. Pushing the circle handle into a corner will solo the sound of a single oscillator."
       },
       {
         "id": "step_mxcc95xq_l2qs5",
         "pageId": "page_mx6vtiyp_9gri3",
         "targets": [
-          "component_mxaw2fcu_8gen9"
+          "component_mxaw2fcu_8gen9",
+          "component_mxavue0s_om8ol"
         ],
-        "text": "This changes the harmonic content of the oscillators.\n\nMusicians refer to the these harmonic options as \"Shapes\". A Square wave shape produces different harmonic content than a Triangle wave shape."
+        "text": "Shape component:\n\nThis control chooses the initial harmonic content of the sounds.\n\nMusicians refer to the these harmonic options as \"Shapes\" because of how they look on an oscilloscope. A Square wave shape produces different harmonic content than a Triangle wave shape."
+      },
+      {
+        "id": "step_mxccie6f_r1lyw",
+        "pageId": "page_mx6vtiyp_9gri3",
+        "targets": [
+          "component_mxaw0lff_aq3f7",
+          "component_mxavue0s_om8ol"
+        ],
+        "text": "Detune component:\n\nThis control gently detunes the oscillators.\n\nMoving the circle handle into one of the corners will make that specific oscillator be out of tune with the others."
       },
       {
         "id": "step_mxccdy9b_e4gzk",
@@ -22848,15 +22893,7 @@
         "targets": [
           "component_mxavxxqr_6ov7n"
         ],
-        "text": "This changes the semitone values of oscillators A1 and A2, P remains unaffected."
-      },
-      {
-        "id": "step_mxccie6f_r1lyw",
-        "pageId": "page_mx6vtiyp_9gri3",
-        "targets": [
-          "component_mxaw0lff_aq3f7"
-        ],
-        "text": "This control detunes the oscillators. Moving the circle into one of the corners will make that oscillator out of tune with the others."
+        "text": "Semitone component:\n\nThis changes the pitch values of oscillators A1 and A2, P remains unaffected.\n\nA1 & A2 need to be turned up to hear the changes."
       },
       {
         "id": "step_mxccj6oy_xtp5f",
@@ -22864,15 +22901,31 @@
         "targets": [
           "component_mx6wzamr_6kvpx"
         ],
-        "text": "You can adjust how the volume changes over time with this amp envelope control.\n\n"
+        "text": "Amp Envelope component:\n\nThis controls how the volume change over time. It's like having a friend  adjusting the volume knob on your speaker while you play a melody."
       },
       {
-        "id": "step_mxcd24nq_cp46v",
+        "id": "step_mxf0abxh_nxcjq",
         "pageId": "page_mx6vtiyp_9gri3",
         "targets": [
-          "component_mx9kd98c_v7cyo"
+          "component_mx6wzamr_6kvpx"
         ],
-        "text": "This component is a fun effect that makes the sound more gritty and aggressive.\n\nNotice the region on the left side that says \"Mix xx%\". Many of the other components have a similar thing. 0% is functionally the same as turning the effect off.  "
+        "text": "A = Attack time (after pressing a key, this is how long it takes for the volume to go from 0% to the maximum level set by intensity)\n\nD = Decay time (how long it takes for the volume to go from the maximum to the amount set by Sustain)\n\nR = Release time (how long it takes to go from the Sustain amount back to 0%)"
+      },
+      {
+        "id": "step_mxf43mno_blenp",
+        "pageId": "page_mx6vtiyp_9gri3",
+        "targets": [
+          "component_mx6wzamr_6kvpx"
+        ],
+        "text": "S = Sustain amount (This is a percentage of the Intensity.)\n\nExamples: \n\n70% Intensity x 50% Sustain = 35% Intensity\n\n90% Intensity x 0% Sustain = 0% Intensity"
+      },
+      {
+        "id": "step_mxf20wz2_79191",
+        "pageId": "page_mx6vtiyp_9gri3",
+        "targets": [
+          "component_mx6wyg3c_2ucz9"
+        ],
+        "text": "Filter component:\n\nThis tool changes the quality of the sound by removing high or low frequencies.\n\nBird songs produce sounds with lots of high frequencies.\n\nThunder produces sounds with lots of low frequencies."
       },
       {
         "id": "step_mxcd5boi_58rg5",
@@ -22880,15 +22933,24 @@
         "targets": [
           "component_mx6wz4ed_am64f"
         ],
-        "text": "This is another envelope and it works the same as the Amp Envelope. However this one adjusts the Filter cutoff value."
+        "text": "Filter Envelope:\n\nThis is another envelope. However instead of controlling the volume, this one adjusts the cutoff value of the filter.\n\nIt won't visibly move the circular handle on the filter component, but the sound will be affected if the Intensity is above 0%."
       },
       {
-        "id": "step_mxcd6s0p_cy558",
+        "id": "step_mxcd24nq_cp46v",
         "pageId": "page_mx6vtiyp_9gri3",
         "targets": [
-          "component_mx6wyg3c_2ucz9"
+          "component_mx9kd98c_v7cyo"
         ],
-        "text": "This is the single most useful component on just about any synthesizer. Changing the cutoff value can have huge impact on the sound."
+        "text": "Distortion component:\n\nThis component is a fun effect that makes the sound more gritty and aggressive.\n\nNotice the region on the left side that says \"Mix xx%\". Many of the other components have a similar thing. 0% is functionally the same as turning the effect off.  "
+      },
+      {
+        "id": "step_mxf2iu2f_0ixwl",
+        "pageId": "page_mx6vtiyp_9gri3",
+        "targets": [
+          "component_mxawc7hh_kv686",
+          "component_mxawcgyy_f5aq9"
+        ],
+        "text": "Oscilloscopes:\n\nAs you make sounds with this synthesizer, these triangular components will show you information about the sound waves.\n\n(Again, it's okay if you don't fully understand what it shows.)"
       },
       {
         "id": "step_mxcd9otl_knmjw",
@@ -22896,31 +22958,21 @@
         "targets": [
           "component_mx6xrujt_1h7qb"
         ],
-        "text": "Here is a Kinetic Frequency Oscillator, or KFO for short. It doesn't affect the sound in any way, instead you can use it to automate other controls."
-      },
-      {
-        "id": "step_mxcdb69t_u79or",
-        "pageId": "page_mx6vtiyp_9gri3",
-        "targets": [
-          "component_mx6xrujt_1h7qb"
-        ],
-        "text": "Once you exit the tutorial try pressing the connect button to activate an automation path."
+        "text": "KFO component:\n\nIt doesn't affect the sound directly, instead you can use it to automate other controls for you. It's like having a friend make simple adjustments to the controls while you focus on other things.\n\nClick the connect button to choose which components it controls. (The connect button is not active during the tutorial)"
       },
       {
         "id": "step_mxcdc0jp_zxtn7",
         "pageId": "page_mx72myyd_7pwqc",
-        "targets": [
-          "component_mx9hknsy_axc04"
-        ],
-        "text": "Switching Pages to \"Spaces\" will give you more fun effects.\n\nThis one allows you to control the left-right balance of the audio."
+        "targets": [],
+        "text": "Spaces Page:\n\nThis page has a bunch of fun controls that can drastically change the sound. I encourage you to explore them and listen to how the sound changes."
       },
       {
         "id": "step_mxcdgczc_q8ass",
         "pageId": "page_mx72myyd_7pwqc",
         "targets": [
-          "component_mx7691qo_bqe52"
+          "component_mx768v3p_qis9f"
         ],
-        "text": "As mentioned earlier, use the \"Mix xx%\" setting to change the sound."
+        "text": "PanPong Delay:\n\nAs mentioned earlier, use the Mix setting to increase how much the effect changes the sound.\n\nAfter turning up the Mix setting, explore the other settings to hear how they change the sound. "
       },
       {
         "id": "step_mxcdhf71_ozs3o",
@@ -22929,15 +22981,25 @@
           "component_mxb3nl6f_tmvrf",
           "component_mxb3iace_akgx4"
         ],
-        "text": "This is the \"Feel\" page and  it has these two very important buttons."
+        "text": "Feel page:\n\nThis page has a lot of controls, including these two very important buttons."
       },
       {
         "id": "step_mxcdi4yl_hzu5l",
         "pageId": "page_mx74tvm8_rzjin",
         "targets": [
-          "component_mxb3he33_xmhij"
+          "component_mxf52ytl_mq7ku"
         ],
-        "text": "The \"Feel\" page also has a color palette switcher. Press the arrow keys to find your favorite."
+        "text": "Color Palette: \n\nPress the arrow buttons to find your favorite color palette for the synth.\n\nWhen you save a sound preset, it also remembers which color preset was selected at that time. This way each sound can be tied to a different look."
+      },
+      {
+        "id": "step_mxf2u0op_c1pk9",
+        "pageId": "page_mx74tvm8_rzjin",
+        "targets": [
+          "component_mx7xuvik_io3d4",
+          "component_mxb14c66_dosac",
+          "component_mx7yapzr_petjv"
+        ],
+        "text": "The rest of these controls are a bit more advanced. Feel free to explore them but be ready for things to get weird or confusing."
       },
       {
         "id": "step_mxcdjc3z_mg0so",
@@ -22945,13 +23007,13 @@
         "targets": [
           "component_mx9ddmnq_0kaai"
         ],
-        "text": "If things break or get too crazy and you can't fix it. Just come back to the \"Play\" page and select the \"INIT\" patch from the preset manager.\n\nI highly recommend that you DON'T overwrite the INIT preset file, but there are a couple back ups if you do."
+        "text": "If the settings or sounds get too crazy or seem to be broken, just come back to the Play page and select one of the the \"INIT\" patches from the preset manager. It will reset the synthesizer to a more simple sound.\n\nI highly recommend that you DON'T overwrite the INIT preset file, but there are a couple copies if you do."
       },
       {
         "id": "step_mxccz1wc_dgvxs",
         "pageId": "page_mx6vtiyp_9gri3",
         "targets": [],
-        "text": "You have finished the tutorial! You may exit at anytime."
+        "text": "That's all for now! You may exit at anytime.\n\nTo learn more about sound design and using this synth, visit:\n\nyoutube.com/@ramkalomusic\n\n"
       }
     ]
   }
