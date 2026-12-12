@@ -3,7 +3,7 @@
   "schemaVersion": 113,
   "name": "minikele",
   "createdAt": "2026-12-10T21:11:25.351Z",
-  "updatedAt": "2026-12-12T18:13:57.068Z",
+  "updatedAt": "2026-12-12T18:33:07.490Z",
   "pages": [
     {
       "id": "page_mx6vtiyp_9gri3",
@@ -1137,8 +1137,8 @@
                       "x": 0.39311458844028596
                     },
                     "pad": {
-                      "x": 0.31878597150168564,
-                      "y": 0.8238398382761557
+                      "x": 0.2914022064448921,
+                      "y": 0.9999757086436158
                     },
                     "slider": {
                       "x": 0.2489009722689452
@@ -1160,10 +1160,10 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.3296588132115845,
+                "valueNormalized": 0.3039180740581986,
                 "gesturePosition": {
-                  "x": 0.3296588132115845,
-                  "y": 0.7205222811329745
+                  "x": 0.3039180740581986,
+                  "y": 0.8499821458530576
                 },
                 "initialValue": 0,
                 "pressed": false
@@ -2673,9 +2673,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.002190686862332203,
+                "valueNormalized": 0.0015050086584937339,
                 "gesturePosition": {
-                  "x": 0.002190686862332203,
+                  "x": 0.0015050086584937339,
                   "y": 0
                 },
                 "initialValue": 0,
@@ -9918,7 +9918,7 @@
                   "run": false,
                   "tonic": 0,
                   "scale": 0,
-                  "octave": 4,
+                  "octave": 3,
                   "recording": false,
                   "cursor": 0,
                   "points": {
@@ -9934,7 +9934,7 @@
                   },
                   "active": "length",
                   "keyboard": true,
-                  "face": "sequencer"
+                  "face": "keyboard"
                 },
                 "indicator": {
                   "shape": "circle",
@@ -10129,7 +10129,7 @@
                 "simpleTempo": {
                   "points": {
                     "tempo": {
-                      "x": 0.143426,
+                      "x": 0.200746,
                       "y": 0.5
                     }
                   },
@@ -10141,9 +10141,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.143426,
+                "valueNormalized": 0.200746,
                 "gesturePosition": {
-                  "x": 0.143426,
+                  "x": 0.200746,
                   "y": 0.6785714285714286
                 },
                 "initialValue": 0,
@@ -17997,7 +17997,7 @@
                 "eqBalance": {
                   "points": {
                     "tilt": {
-                      "x": 0,
+                      "x": 0.498959,
                       "y": 0.5
                     }
                   },
@@ -18009,9 +18009,9 @@
                 "width": 1,
                 "height": 1,
                 "rotation": 0,
-                "valueNormalized": 0.03,
+                "valueNormalized": 0.4990214599999999,
                 "gesturePosition": {
-                  "x": 0.03,
+                  "x": 0.4990214599999999,
                   "y": 0.5
                 },
                 "initialValue": 0,
@@ -20751,7 +20751,7 @@
         "designer": "MiniKele Designer: Ram Kalo",
         "url": "https://ramkalo.github.io/links/"
       },
-      "version": "261212a",
+      "version": "261212b",
       "updated": "2026-12-12",
       "beta": {
         "enabled": true,
@@ -21092,7 +21092,7 @@
   },
   "patchPresets": [
     {
-      "name": "INIT [initialize]]",
+      "name": "INIT [initialize]",
       "category": "INIT Bank",
       "patch": {
         "gestures": {
@@ -21102,8 +21102,8 @@
                 "x": 0.39311458844028596
               },
               "pad": {
-                "x": 0.31878597150168564,
-                "y": 0.8238398382761557
+                "x": 0.2914022064448921,
+                "y": 0.9999757086436158
               },
               "slider": {
                 "x": 0.2489009722689452
@@ -21255,7 +21255,7 @@
             "stepSequencer.run": false,
             "stepSequencer.tonic": 0,
             "stepSequencer.scale": 0,
-            "stepSequencer.octave": 4
+            "stepSequencer.octave": 3
           },
           "component_mx74srms_cncz6": {
             "scope.points": {
@@ -21620,7 +21620,7 @@
           "component_mxjj5ds8_1z4wb": {
             "eqBalance.points": {
               "tilt": {
-                "x": 0,
+                "x": 0.498959,
                 "y": 0.5
               }
             },
@@ -22032,7 +22032,7 @@
       }
     },
     {
-      "name": "INIT [initialize]] copy",
+      "name": "INIT [initialize] copy",
       "category": "INIT Bank",
       "patch": {
         "gestures": {
@@ -22042,8 +22042,8 @@
                 "x": 0.39311458844028596
               },
               "pad": {
-                "x": 0.31878597150168564,
-                "y": 0.8238398382761557
+                "x": 0.2914022064448921,
+                "y": 0.9999757086436158
               },
               "slider": {
                 "x": 0.2489009722689452
@@ -22195,7 +22195,7 @@
             "stepSequencer.run": false,
             "stepSequencer.tonic": 0,
             "stepSequencer.scale": 0,
-            "stepSequencer.octave": 4
+            "stepSequencer.octave": 3
           },
           "component_mx74srms_cncz6": {
             "scope.points": {
@@ -22560,7 +22560,7 @@
           "component_mxjj5ds8_1z4wb": {
             "eqBalance.points": {
               "tilt": {
-                "x": 0,
+                "x": 0.498959,
                 "y": 0.5
               }
             },
@@ -22972,7 +22972,7 @@
       }
     },
     {
-      "name": "INIT [initialize]] copy copy",
+      "name": "INIT [initialize] copy copy",
       "category": "INIT Bank",
       "patch": {
         "gestures": {
@@ -22982,8 +22982,8 @@
                 "x": 0.39311458844028596
               },
               "pad": {
-                "x": 0.31878597150168564,
-                "y": 0.8238398382761557
+                "x": 0.2914022064448921,
+                "y": 0.9999757086436158
               },
               "slider": {
                 "x": 0.2489009722689452
@@ -23135,7 +23135,7 @@
             "stepSequencer.run": false,
             "stepSequencer.tonic": 0,
             "stepSequencer.scale": 0,
-            "stepSequencer.octave": 4
+            "stepSequencer.octave": 3
           },
           "component_mx74srms_cncz6": {
             "scope.points": {
@@ -23500,7 +23500,7 @@
           "component_mxjj5ds8_1z4wb": {
             "eqBalance.points": {
               "tilt": {
-                "x": 0,
+                "x": 0.498959,
                 "y": 0.5
               }
             },
@@ -23913,7 +23913,7 @@
     }
   ],
   "patchPicker": {
-    "preset": 0,
+    "preset": 2,
     "categories": [
       "INIT Bank",
       "My Sounds"
