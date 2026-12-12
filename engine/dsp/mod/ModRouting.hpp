@@ -5,10 +5,10 @@
  * ±1, level 0..1). It has up to MAX_ROUTES_PER_TARGET **routes**, each one source → this target with on/off, a
  * polarity (positive, negative) and a level 0..1. A source is an LFO (its value −1..1), an envelope (0..1), a voice
  * value (−1..1 through its Polarity Window, as an LFO; mod/VoiceValues.hpp: the host processes a target routed from one per voice), a PABFO (−1..1, as an
- * LFO; mod/Pabfo.hpp), a key (−1..1 through its Polarity Window, as an LFO; mod/Keytrack.hpp), a velocity (−1..1 from its split curve; mod/Velocity.hpp) or an aftertouch (−1..1 through its Polarity Window; mod/Aftertouch.hpp). A PABFO runs at 50..100 Hz, too fast for block-rate routing: while any live route takes one
+ * LFO; mod/Pabfo.hpp), a key (−1..1 through its curve and Intensity, as an LFO; mod/Keytrack.hpp), a velocity (0..1 through its curve, as an envelope; mod/Velocity.hpp) or an aftertouch (−1..1 through its Polarity Window; mod/Aftertouch.hpp). A PABFO runs at 50..100 Hz, too fast for block-rate routing: while any live route takes one
  * (fastRouted()), the host runs process() every PABFO_SLICE samples instead of once per block.
  *
- *   mapped       = positive s, negative −s (an LFO's, a PABFO's, a voice value's, a key's, a velocity's and an aftertouch's s is −1..1, an envelope's 0..1)
+ *   mapped       = positive s, negative −s (an LFO's, a PABFO's, a voice value's, a key's and an aftertouch's s is −1..1, an envelope's and a velocity's 0..1)
  *   contribution = on × mapped × level
  *   sum          = on × (±1) × level × Σ contributions, clamped to −1..1
  *   value        = clamp(base + sum × (max − min), min, max); on a log feel (a frequency), in octaves:
@@ -43,7 +43,7 @@ enum : int { Positive = 0, Negative = 1 };
 
 /** A source's value mapped by a route's polarity (mod-mode.js polarityValue). */
 inline double polarityValue(int kind, int polarity, double value) noexcept {
-  const bool bipolar = kind == SourceKind::Lfo || kind == SourceKind::Voice || kind == SourceKind::Pabfo || kind == SourceKind::Key || kind == SourceKind::Velocity || kind == SourceKind::Aftertouch || kind == SourceKind::Wheel || kind == SourceKind::Rnd;
+  const bool bipolar = kind == SourceKind::Lfo || kind == SourceKind::Voice || kind == SourceKind::Pabfo || kind == SourceKind::Key || kind == SourceKind::Aftertouch || kind == SourceKind::Wheel || kind == SourceKind::Rnd;
   const double s = bipolar ? clamp(value, -1, 1) : clamp(value, 0, 1);
   return polarity == RoutePolarity::Negative ? -s : s;
 }

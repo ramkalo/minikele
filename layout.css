@@ -51,7 +51,7 @@
 .layout2-axis { stroke-width: 1px; pointer-events: none; }
 .layout2-edge-label-path { pointer-events: none; }
 .layout2-axis-marker-glyph polyline, .layout2-glyph-label polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.layout2-glyph-hit, .layout2-connection-hit, .layout2-phone-lights-hit { fill: transparent; stroke: none; }
+.layout2-glyph-hit, .layout2-connection-hit, .layout2-lights-hit { fill: transparent; stroke: none; }
 /* ---- Components: element tiers (library/ui/roles.js, CLAUDE.md) ----
    Every mark a component draws carries one tier class, lm-role-<tier>, and maybe shape modifiers (lm-dashed, lm-bold,
    lm-fine, lm-solid, lm-seam, lm-on, lm-selected, lm-wash). Its color and size come only from the variables render-svg sets on
@@ -79,7 +79,7 @@
 /* The surface: the component's ground, which takes the pointer anywhere inside it. (Keyboard focus targets the component: its highlight shows.) */
 .lm-role-surface { fill: currentColor; stroke: none; }
 /* Hit regions draw nothing and still take the pointer. */
-.adsr-pad-region, .filter-pads-region, .delay-quad-pad-region, .room-reverb-pad-region, .warp-chorus-pad-region, .chorus-pad-region, .rotary-pad-region, .lfo-pad-region, .duck-pad-region, .random-pad-region, .key-tracking-region, .controls-region-hit, .lm-grab { fill: transparent; stroke: none; }
+.adsr-pad-region, .filter-pads-region, .delay-quad-pad-region, .room-reverb-pad-region, .warp-chorus-pad-region, .chorus-pad-region, .rotary-pad-region, .lfo-pad-region, .duck-pad-region, .random-pad-region, .controls-region-hit, .lm-grab { fill: transparent; stroke: none; }
 .lm-role-well:is(polygon, rect, path, circle) { fill: currentColor; stroke: none; }
 .lm-role-well:is(polyline, line) { fill: none; stroke: currentColor; stroke-width: var(--lm-track-stroke); stroke-linejoin: round; }
 /* A mod mode slider's track is traced, not filled: its outline at the guide stroke. */
@@ -99,9 +99,10 @@
 .lm-role-press.lm-selected { stroke: var(--lm-press-on-color); stroke-width: var(--lm-highlight-stroke); }
 .lm-role-press.lm-wash { fill: var(--lm-handle-wash); pointer-events: none; }
 /* A recorder's Play is its whole bottom region: unlit and not highlighted it leaves the one ground showing (a divider line
-   alone separates it from the motion surface); highlighted or held it shows, under the press highlight. */
-:is(.motion-play, .motion-connect).lm-role-press:not(.lm-on) { fill-opacity: 0; }
-.nav-host :is(.motion-play, .motion-connect).lm-role-press:is(.nav-available, .nav-held) { fill-opacity: 1; }
+   alone separates it from the motion surface); highlighted or held it shows, under the press highlight. A flush press
+   (lm-flush: a control that fills its component, as the Sync button) is drawn the same way. */
+:is(.motion-play, .motion-connect, .lm-flush).lm-role-press:not(.lm-on) { fill-opacity: 0; }
+.nav-host :is(.motion-play, .motion-connect, .lm-flush).lm-role-press:is(.nav-available, .nav-held) { fill-opacity: 1; }
 /* Level back and Level next: no plate of their own, highlighted or not, their word on the component's background. */
 .level-step-button.lm-role-press { fill-opacity: 0; }
 /* Pulse: a press mark's tint slowly fading in and out of the lit one (lm-on), without its glow (a filter cannot fade); steady lit where motion is reduced. */
@@ -242,30 +243,6 @@
 .nav-virtual-pointer .random-pad-hover:has([data-random-region].nav-available) .random-pad-seam,
 .random-pad-hover[data-random-held] .random-pad-seam { opacity: 1; }
 /* Key Tracking: its three seams fade in around the hovered or held region (seam 0 under the top row, seam 1 Direction | Curve, seam 2 the strip's edge). */
-.key-tracking-hover:has([data-key-region="direction"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="0"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="direction"].nav-available) .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover[data-key-held="direction"] .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover:has([data-key-region="curve"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="0"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="curve"].nav-available) .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover[data-key-held="curve"] .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover:has([data-key-region="window"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="0"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="window"].nav-available) .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover[data-key-held="window"] .key-tracking-seam[data-key-seam="0"],
-.key-tracking-hover:has([data-key-region="direction"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="1"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="direction"].nav-available) .key-tracking-seam[data-key-seam="1"],
-.key-tracking-hover[data-key-held="direction"] .key-tracking-seam[data-key-seam="1"],
-.key-tracking-hover:has([data-key-region="curve"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="1"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="curve"].nav-available) .key-tracking-seam[data-key-seam="1"],
-.key-tracking-hover[data-key-held="curve"] .key-tracking-seam[data-key-seam="1"],
-.key-tracking-hover:has([data-key-region="curve"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="2"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="curve"].nav-available) .key-tracking-seam[data-key-seam="2"],
-.key-tracking-hover[data-key-held="curve"] .key-tracking-seam[data-key-seam="2"],
-.key-tracking-hover:has([data-key-region="window"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="2"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="window"].nav-available) .key-tracking-seam[data-key-seam="2"],
-.key-tracking-hover[data-key-held="window"] .key-tracking-seam[data-key-seam="2"],
-.key-tracking-hover:has([data-key-region="intensity"]:hover:not(.nav-virtual-pointer *)) .key-tracking-seam[data-key-seam="2"],
-.nav-virtual-pointer .key-tracking-hover:has([data-key-region="intensity"].nav-available) .key-tracking-seam[data-key-seam="2"],
-.key-tracking-hover[data-key-held="intensity"] .key-tracking-seam[data-key-seam="2"] { opacity: 1; }
 .duck-pad-ball { filter: var(--lm-f-self); }
 .duck-pad-ball[data-off] { display: none; }
 .filter-pads-hover:has([data-filter-region]:hover:not(.nav-virtual-pointer *)) .filter-pads-seam,
@@ -287,7 +264,16 @@
 .delay-quad-pad-hover[data-delay-held="echo"] .delay-quad-pad-seam[data-delay-seam="0"],
 .delay-quad-pad-hover:has([data-delay-region="echo"]:hover:not(.nav-virtual-pointer *)) .delay-quad-pad-seam[data-delay-seam="1"],
 .nav-virtual-pointer .delay-quad-pad-hover:has([data-delay-region="echo"].nav-available) .delay-quad-pad-seam[data-delay-seam="1"],
-.delay-quad-pad-hover[data-delay-held="echo"] .delay-quad-pad-seam[data-delay-seam="1"] { opacity: 1; }
+.delay-quad-pad-hover[data-delay-held="echo"] .delay-quad-pad-seam[data-delay-seam="1"],
+.delay-quad-pad-hover:has([data-delay-region="window"]:hover:not(.nav-virtual-pointer *)) .delay-quad-pad-seam[data-delay-seam="2"],
+.nav-virtual-pointer .delay-quad-pad-hover:has([data-delay-region="window"].nav-available) .delay-quad-pad-seam[data-delay-seam="2"],
+.delay-quad-pad-hover[data-delay-held="window"] .delay-quad-pad-seam[data-delay-seam="2"],
+.delay-quad-pad-hover:has([data-delay-region="echo"]:hover:not(.nav-virtual-pointer *)) .delay-quad-pad-seam[data-delay-seam="2"],
+.nav-virtual-pointer .delay-quad-pad-hover:has([data-delay-region="echo"].nav-available) .delay-quad-pad-seam[data-delay-seam="2"],
+.delay-quad-pad-hover[data-delay-held="echo"] .delay-quad-pad-seam[data-delay-seam="2"],
+.delay-quad-pad-hover:has([data-delay-region="direction"]:hover:not(.nav-virtual-pointer *)) .delay-quad-pad-seam[data-delay-seam="2"],
+.nav-virtual-pointer .delay-quad-pad-hover:has([data-delay-region="direction"].nav-available) .delay-quad-pad-seam[data-delay-seam="2"],
+.delay-quad-pad-hover[data-delay-held="direction"] .delay-quad-pad-seam[data-delay-seam="2"] { opacity: 1; }
 .room-reverb-pad-hover:has([data-room-region="mix"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="0"],
 .nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="mix"].nav-available) .room-reverb-pad-seam[data-room-seam="0"],
 .room-reverb-pad-hover[data-room-held="mix"] .room-reverb-pad-seam[data-room-seam="0"],

@@ -4,8 +4,8 @@
  * CHORUS_SWING_MIN_S … CHORUS_SWING_MAX_S peak to peak; Speed its rate; Shape its wave, sine or triangle. A second,
  * slow sine (CHORUS_WANDER_RATE_HZ) swings Speed by up to ±Wander Hz, the rate held to CHORUS_RATE_FLOOR_HZ …
  * CHORUS_RATE_CEIL_HZ. Width pans the taps apart, tap 1 left and tap 2 right with constant power (util/pan.hpp): at 0 both
- * sit in the middle. No feedback. Mix is the wet/dry, passed to process(), an
- * equal-power crossfade (util/wetDry.hpp).
+ * sit in the middle. No feedback. Mix is the wet/dry, passed to process(), a
+ * crossfade with the wet raised by WET_BOOST (util/wetDry.hpp).
  */
 #pragma once
 

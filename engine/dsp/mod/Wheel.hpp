@@ -8,7 +8,7 @@
  *                  position += travel × Sensitivity / WHEEL_TRAVEL, clamped 0..1 (rest is 0)
  *   Return       0 holds the position where it was left; above 0 the position falls back to rest, a one-pole fall
  *                with that time, 0..WHEEL_RETURN_MAX ms, always acting (a scroll moves against it).
- *   The curve    the mod amount 0..1 for each position, as aftertouch's: Min is its height at rest, Max at the top,
+ *   The curve    the mod amount 0..1 for each position, as velocity's: Min is its height at rest, Max at the top,
  *                and Bend bows it between them (util/responseCurve.hpp):
  *                  u = responseCurve(position, Bend, Min, Max)
  *   Smoothing    a one-pole glide of u (util/blockSmoother.hpp), 0..WHEEL_SMOOTHING_MAX ms, so a notched wheel or a

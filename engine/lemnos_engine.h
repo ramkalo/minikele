@@ -55,7 +55,7 @@ void lemnos_scope(const lemnos_engine* engine, float* out, int n);
 /**
  * The KFOs and SOLOKFOs (motion.kfo). Each is a player addressed `KFO.<DSP###>` (a KFO linked to a block),
  * `KFO.<PAGE###.C###.K###>` (a free one) or `SOLO.<handle>` (a handle's SOLOKFO); the page sets their play, slot and
- * recording as params and sends each take here. A take is `count` points (x, y pairs in 0…1, 50 a second, at most
+ * recording, and a SOLOKFO's settings (a KFO's and a KTT's, `type` 1 the latter), as params and sends each take here. A take is `count` points (x, y pairs in 0…1, 50 a second, at most
  * 1000) into slot 1…3; fewer than two empty the slot. Call it on the audio thread, or while nothing is processing.
  */
 int lemnos_motion_count(void);
@@ -91,13 +91,14 @@ const char* lemnos_watch_address(int index);
 int lemnos_watch(const lemnos_engine* engine, float* out, int capacity);
 
 /**
- * What the filter pads, the waterfall graphs, the spectrum strips, the oscilloscopes and the tuners draw: lemnos_spectrum_count signals, each named by
+ * What the filter pads, the waterfall graphs, the spectrum strips, the phase meters, the oscilloscopes and the tuners draw: lemnos_spectrum_count signals, each named by
  * lemnos_spectrum_address — `FILTER.<block>`, the output of a filter a filter pad shows, `WATERFALL.<block>`, the
  * Thru output of a Waterfall block (util.waterfall) a waterfall graph shows, `STRIP.<block>`, the Thru output of a
  * Spectrum strip block (util.spectrum-strip) a spectrum strip shows, `SCOPE.<block>`, the Thru output of a
  * Scope block (util.scope) an oscilloscope shows, or `TUNER.<block>`, the Thru output of a Tuner block (util.tuner) a tuner
- * shows; every sounding voice's summed (left and right as their mean). Only
- * blocks a pad, graph, strip, scope or tuner shows are kept (src/shared/pad-watch.js). lemnos_spectrum writes the
+ * shows; every sounding voice's summed (left and right as their mean). A Phase meter block (util.phase-meter) a phase meter
+ * shows is two signals, its left and its right apart: `PHASE.<block>.L` and `PHASE.<block>.R`. Only
+ * blocks a pad, graph, strip, meter, scope or tuner shows are kept (src/shared/pad-watch.js). lemnos_spectrum writes the
  * last n samples (n ≤ 4096) of signal `index`, oldest first, for the display to take its spectrum of.
  */
 int lemnos_spectrum_count(void);

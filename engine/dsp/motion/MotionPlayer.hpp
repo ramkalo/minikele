@@ -38,6 +38,7 @@ constexpr double MOTION_PERIOD_DEFAULT = 4;
 enum class MotionFamily : int { Quad = 0, Triangle = 1 };
 /** Which built-in motion slot 3 holds: a KFO's circle, or a KTT's roller coaster. */
 enum class MotionBuiltin : int { Circle = 0, Coaster = 1 };
+constexpr int MOTION_BUILTINS = 2;
 enum class KfoDirection : int { Forward = 0, Reverse = 1, PingPong = 2 };
 
 struct MotionPoint {
@@ -202,25 +203,41 @@ class MotionPlayer {
  public:
   /**
    * Allocates the slots and lays out the built-in motion for `family`: the circle at `builtinPeriod` seconds, or the
-   * roller coaster (`kind` Coaster: a KTT's, whose length its speed sets). Stopped, slot 3.
+   * roller coaster (`kind` Coaster: a KTT's, whose length its speed sets). Both are laid out, so setBuiltin switches
+   * between them while the engine runs (a SOLOKFO's type). Stopped, slot 3.
    */
   void prepare(MotionFamily family, double builtinPeriod, MotionBuiltin kind = MotionBuiltin::Circle) {
     this->family = family;
     for (auto& slot : slots) slot.assign(2 * MOTION_MAX_SAMPLES, 0.0f);
-    builtin.assign(2 * MOTION_MAX_SAMPLES, 0.0f);
-    const bool coaster = kind == MotionBuiltin::Coaster;
-    builtinCount = coaster ? KTT_COASTER_COUNT : std::min(MOTION_MAX_SAMPLES, builtinMotionCount(builtinPeriod));
-    for (int i = 0; i < builtinCount; i++) {
-      const MotionPoint p = coaster ? coasterMotionPoint(family, i) : builtinMotionPoint(family, i, builtinCount);
-      builtin[2 * i] = static_cast<float>(p.x);
-      builtin[2 * i + 1] = static_cast<float>(p.y);
+    for (int k = 0; k < MOTION_BUILTINS; k++) {
+      const bool coaster = k == static_cast<int>(MotionBuiltin::Coaster);
+      const int count = coaster ? KTT_COASTER_COUNT : std::min(MOTION_MAX_SAMPLES, builtinMotionCount(builtinPeriod));
+      builtins[k].assign(2 * count, 0.0f);
+      for (int i = 0; i < count; i++) {
+        const MotionPoint p = coaster ? coasterMotionPoint(family, i) : builtinMotionPoint(family, i, count);
+        builtins[k][2 * i] = static_cast<float>(p.x);
+        builtins[k][2 * i + 1] = static_cast<float>(p.y);
+      }
     }
+    builtin = kind;
     std::fill(std::begin(counts), std::end(counts), 0);
     selected = BUILTIN_SLOT;
     playing = false;
     t = 0;
     loop = 0;
   }
+
+  /** Which built-in motion slot 3 holds while no take is in it. */
+  void setBuiltin(MotionBuiltin kind) noexcept { builtin = kind; }
+
+  /** The selected slot's motion's own length, seconds; 0 when it is empty. */
+  double motionSeconds() const noexcept {
+    int count = 0;
+    return motion(count) ? static_cast<double>(count) / MOTION_SAMPLE_RATE : 0;
+  }
+
+  /** Puts kfoTick's loop back to its beginning. */
+  void restartLoop() noexcept { loop = 0; }
 
   /**
    * A take into slot 1…3: `count` points (x, y pairs in `xy`), at most MOTION_MAX_SAMPLES; fewer than two empty the
@@ -309,9 +326,10 @@ class MotionPlayer {
       count = counts[selected - 1];
       return slots[selected - 1].data();
     }
-    if (selected == BUILTIN_SLOT && builtinCount >= 2) {
-      count = builtinCount;
-      return builtin.data();
+    const std::vector<float>& own = builtins[static_cast<int>(builtin)];
+    if (selected == BUILTIN_SLOT && own.size() >= 4) {
+      count = static_cast<int>(own.size() / 2);
+      return own.data();
     }
     count = 0;
     return nullptr;
@@ -320,8 +338,8 @@ class MotionPlayer {
   MotionFamily family = MotionFamily::Quad;
   std::vector<float> slots[MOTION_SLOTS];
   int counts[MOTION_SLOTS] = {};
-  std::vector<float> builtin;
-  int builtinCount = 0;
+  std::vector<float> builtins[MOTION_BUILTINS];  // by MotionBuiltin
+  MotionBuiltin builtin = MotionBuiltin::Circle;
   int selected = BUILTIN_SLOT;
   bool playing = false;
   double t = 0;

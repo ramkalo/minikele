@@ -36,12 +36,13 @@ An unknown address or an index out of range does nothing.
 
 | Message | What the shell does |
 |---|---|
+| `{ type: "setAudio", output, sampleRate, bufferSize }` | The player's audio preferences (the start screen's Preferences → Audio), sent before every `connect`: open the audio device with them. `output` is an output's `id` from `getAudio` (`""` the system default), `sampleRate` in Hz and `bufferSize` in frames (`0` for either: the device's own, or the lowest it gives). A value the device refuses falls back to its own. |
 | `{ type: "connect" }` | Makes a fresh engine (the old one, if any, is gone: a page that connects again pushes every param, take and flight again), prepares it at the audio device's rate, and answers `ready` (or `error`). Audio does not run yet. |
 | `{ type: "start" }` | Runs the engine's audio to the output. |
 | `{ type: "stop" }` | Stops the audio; every note ends. The engine stays until the next `connect`. |
 
-The page sends `connect` when the player presses Start sound on the start menu, then `start` once it has sent the
-params. A Menu button sends `stop`, and the next Start sends `connect` again.
+The page sends `setAudio` then `connect` when the player presses Start sound on the start menu, then `start` once it
+has sent the params. A Menu button sends `stop`, and the next Start sends `setAudio` and `connect` again.
 
 ### The engine's (the same messages as the browser's)
 
@@ -69,6 +70,7 @@ These are made for the audio thread: the shell queues them and applies them in o
 | `{ type: "scope", id, n }` | the last `n` (≤ 4096) output samples, mono, oldest first (`lemnos_scope`): **f32** |
 | `{ type: "watch", id }` | one value per `watch` address (`lemnos_watch`): **f32** |
 | `{ type: "spectrum", id, n, indices? }` | an array, one entry per `spectra` address, each the last `n` (≤ 4096) samples (`lemnos_spectrum`): **f32** each. With `indices`, only those entries need be copied; the others may be `null` |
+| `{ type: "getAudio", id }` | what the Audio menu offers: `{ outputs: [{ id, name }], sampleRates, bufferSizes }`, the device's outputs (not the default, which the page always offers) and the rates (Hz) and buffer sizes (frames) it can open with. The page offers only the rates and sizes it knows (44100, 48000, 88200, 96000; 128 to 2048 frames). It is asked whenever the menu opens, with or without an engine; a shell that gives no reply within 2 s leaves the default output alone |
 | `{ type: "voices", id, n, indices? }` | `{ active, scopes }`: `active` 16 values, 1 for each sounding voice slot (`lemnos_voice_active`): **f32**; `scopes` one entry per `voiceScopes` address, each an array of 16: the last `n` (≤ 2048) samples of that slot (`lemnos_voice_scope`) as **f32**, or `null` for a slot that is not sounding. With `indices`, only those entries need be copied; the others may be `null` |
 
 The page asks for `watch` about 33 times a second while the sound is on, and for `spectrum` and `voices` as often but
@@ -84,11 +86,13 @@ from a copy the audio thread made after its last block.
 | `{ type: "error", message }` | the engine could not be made: the page shows `message` and leaves the start menu up. |
 | `{ type: "reply", id, value }` | the answer to an asked message. |
 | `{ type: "sampleRate", value }` | the audio device changed rate and the engine was prepared again at it (the displays read it). |
-| `{ type: "midi", bytes }` | one MIDI message from an input the shell listens to (Core MIDI, `android.media.midi`), as numbers. |
+| `{ type: "midi", bytes, input }` | one MIDI message from an input the shell listens to (Core MIDI, `android.media.midi`), as numbers, and the `id` of the input it came from (as `midiInputs` lists it). MIDI clock (0xF8) and Start, Continue and Stop (0xFA–0xFC) are messages of one byte. |
+| `{ type: "midiInputs", inputs: [{ id, name }] }` | the MIDI inputs the shell listens to, whenever they change (and once as the page loads). The page's Preferences → MIDI switches each on or off by its `name`, and drops the messages of one that is off. |
 
 **MIDI goes to the page only.** The page treats it as it treats Web MIDI's (`midi.js`): it plays the notes by sending
-them back as `midi` messages (unless the start menu is up or MIDI-learn took the note) and moves the controls assigned
-to it. If the shell also played them, every note would sound twice.
+them back as `midi` messages (unless the start menu is up, MIDI-learn took the note, it is off the player's input
+channel, or it is a pitch bend, mod wheel or aftertouch the player assigned to a control) and moves the controls
+assigned to it. If the shell also played them, every note would sound twice.
 
 ### f32: arrays of floats
 

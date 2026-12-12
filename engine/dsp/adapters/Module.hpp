@@ -15,6 +15,9 @@
  *   setParam(index, value)          in the manifest's units; applied at the next process()
  *   setInput(port, value)           a block-rate input port's value (a pitch in Hz, an envelope's level, a tempo)
  *   noteOn(note) / noteOff()        the event ports
+ *   ahead(io, offset, n)            a two-step block's first step: writes its ahead outputs (a port's manifest
+ *                                   "ahead": true) from its params, block-rate inputs and ahead inputs, before the
+ *                                   blocks they feed run and before its own process() (library/engine/README.md)
  *   process(io, offset, n)          reads its input ports, writes its output ports, from offset for n samples
  *   finished()                      false while it needs its voice kept (an envelope still sounding)
  *
@@ -53,6 +56,7 @@ struct Note {
   double note = 60;       // MIDI note number, fractional while gliding
   double velocity = 1;    // 0..1
   bool sounding = false;  // the voice was already sounding (legato, or a stolen voice)
+  bool reset = false;     // an envelope still sounding falls to 0 before its attack (Voice allocation's Trigger on Reset)
 };
 
 /** The buffers of one process() call: ports[port][channel], null for an unwired port. */
@@ -92,6 +96,7 @@ class Wrapper {
   void noteOn(const Note& /*note*/) noexcept {}
   void noteOff() noexcept {}
   bool finished() const noexcept { return true; }
+  void ahead(const Io& /*io*/, int /*offset*/, int /*n*/) noexcept {}
 
  protected:
   /** True once after any param changed, so a wrapper pushes its params to the module only then. */

@@ -454,7 +454,7 @@
       "notes": [
         "Wiring in the Architecture chart: audio arrows from the sources into the VCA, one Modulation arrow from the envelope into it. The ADSR Pad's paths drive the envelope's attack, decay, sustain and release, not the VCA.",
         "reset() jumps the level to its target with no glide, for a voice that starts silent.",
-        "It takes no velocity: route a Velocity source (mod.velocity) to Gain for notes that play louder when struck harder.",
+        "It takes no velocity: wire a Velocity block's out (mod.velocity) into Control in for notes that play louder when struck harder.",
         "Pan places a mono source on the field (a chain still mono at the VCA, such as an oscillator through a mono filter, arrives as L = R)."
       ],
       "perf": {
@@ -574,7 +574,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "clock.tempo",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "dsp",
       "category": "clock",
       "engine": "note",
@@ -621,7 +621,7 @@
       ],
       "root": "dsp",
       "manifestPath": "library/parts/dsp/clock.tempo.json",
-      "purpose": "The synth's tempo: the one BPM every tempo-synced block follows (a step sequencer's steps, a synced LFO's cycle, a\nsynced delay's time, an arpeggiator's division), and what it is set to follow.\n\nTempo — beats per minute, TEMPO_MIN_BPM..TEMPO_MAX_BPM. A synth with no Tempo block runs at TEMPO_DEFAULT_BPM.\nClock source — what the tempo and the transport follow: Internal (the Tempo param), Host (the plugin host's\n  transport) or MIDI (incoming MIDI clock, 24 per quarter note, with start, stop and continue).\n\nPure arithmetic; nothing allocates.",
+      "purpose": "The synth's tempo: the one BPM every tempo-synced block follows (a step sequencer's steps, a synced LFO's cycle, a\nsynced delay's time, an arpeggiator's division), and what it is set to follow.\n\nTempo — beats per minute, TEMPO_MIN_BPM..TEMPO_MAX_BPM. A synth with no Tempo block runs at TEMPO_DEFAULT_BPM.\nClock source — what the tempo and the transport follow: Internal (the Tempo param), Host (the plugin host's\n  transport) or MIDI (incoming MIDI clock, 24 per quarter note, with start, stop and continue).\n\nMidiClock follows incoming MIDI clock: each tick (0xF8) is timed in samples, and its tempo is the average of the last\nMIDI_CLOCK_SPAN tick intervals. A Start (0xFA) begins the average again. It follows while ticks keep coming: one\nMIDI_CLOCK_STALE_S after the last tick it no longer does. Stop and Continue change nothing here: the note sources do\nnot start or stop with them (not built).\n\nPure arithmetic; nothing allocates.",
       "parameters": [
         {
           "id": "tempo",
@@ -667,10 +667,19 @@
         "constexpr int CLOCK_HOST",
         "constexpr int CLOCK_MIDI",
         "constexpr const char* CLOCK_SOURCE_LABELS[]",
+        "constexpr int MIDI_CLOCK_PPQN",
+        "constexpr int MIDI_CLOCK_SPAN",
+        "constexpr double MIDI_CLOCK_STALE_S",
         "class Tempo",
         "void setParams(double tempo, double clockSource)",
         "double bpm() const",
-        "int clockSource() const"
+        "int clockSource() const",
+        "class MidiClock",
+        "void prepare(double sampleRate)",
+        "void restart()",
+        "void tick(double sample)",
+        "bool following(double now) const",
+        "double bpm() const"
       ],
       "runtimeFacts": {
         "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
@@ -686,8 +695,8 @@
         {
           "path": "src/dsp/clock/Tempo.hpp",
           "role": "entry",
-          "sha256": "bc95395a0f0f1cc26b6062a27e56c1666f009b43e1bb185d45bab708a699704e",
-          "bytes": 1471
+          "sha256": "10e2d55071b7fbb181859b4b77619bd371aaa741a20bd00d6d0e4bd1b2afc9f3",
+          "bytes": 3498
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -704,16 +713,16 @@
         {
           "path": "test/dsp/tempo.test.cpp",
           "role": "test",
-          "sha256": "49bb321661feef72813f7e4baf8fa8dc9cb997b5da22e4a745e8e84d2a902ec0",
-          "bytes": 674
+          "sha256": "e5fa5e09a0a00868e31e7c1f0f3aa11c89522d8e929824fdad58edfb9e013213",
+          "bytes": 1933
         }
       ],
-      "bundleHash": "1c993bfbe395b30d86bd7e67141b02c54d37bb221a0cb76fe8f5a73590677dfa"
+      "bundleHash": "a8951e9dbafb57464171f55898bd02372f15cf2d40de3e44b20c1da17bf150cf"
     },
     {
       "schema": "lemnos-part/1",
       "id": "env.envelope",
-      "version": "2.1.6",
+      "version": "4.0.1",
       "kind": "dsp",
       "category": "env",
       "engine": "modulation",
@@ -723,11 +732,10 @@
         "shared"
       ],
       "name": "Envelope",
-      "summary": "A six-stage envelope (Delay, Attack, Hold, Decay, Sustain, Release) with exponential Attack, Decay and Release curves, a Sustain curve that wobbles the plateau, and Intensity; with Delay and Hold at their minimum it is an ADSR.",
+      "summary": "An ADSR envelope (Attack, Decay, Sustain, Release) with exponential Attack and Release curves, a straight Decay, and Intensity.",
       "tags": [
         "envelope",
         "adsr",
-        "dahdsr",
         "modulation-source"
       ],
       "favorite": false,
@@ -744,7 +752,7 @@
           "kind": "event",
           "direction": "in",
           "rate": "block",
-          "description": "noteOn() starts from Delay (a retrigger while sounding holds and attacks from the current level, so the output never steps); noteOff() releases from the current level, wobble included."
+          "description": "noteOn() starts the Attack (a retrigger while sounding attacks from the current level, so the output never steps; noteOn(true) first falls to 0 over RESET_MS, 2 ms, then attacks from 0); noteOff() releases from the current level."
         },
         {
           "id": "params",
@@ -752,7 +760,7 @@
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(delay, attack, hold, decay, sustain, release, attackCurve, decayCurve, releaseCurve, sustainCurve, intensity) each block; a curve table is rebaked only when that curve changed."
+          "description": "setParams(attack, decay, sustain, release, attackCurve, releaseCurve, intensity) each block; a curve table is rebaked only when that curve changed."
         },
         {
           "id": "out",
@@ -763,33 +771,17 @@
           "description": "process(out, offset, n) writes per-sample values 0..intensity; advance(n) steps a block and returns the value there (for a block-rate modulation source); isFinished() once the release ends."
         }
       ],
-      "host": "A host owns one Envelope per voice and use (noteOn()/noteOff() from that voice's gate) or one for the whole instrument (noteOn() on the first key and, with Voice allocation's Trigger on Retrigger, on every new key; noteOff() when the last key is let go). It calls prepare(sampleRate), setParams each block, then process() (an amp envelope) or advance() (a modulation source).",
+      "host": "A host owns one Envelope per voice and use (noteOn()/noteOff() from that voice's gate) or one for the whole instrument (noteOn() on the first key and, with Voice allocation's Trigger on Retrigger or Reset, on every new key; noteOff() when the last key is let go). With that Trigger on Reset, every noteOn is noteOn(true). It calls prepare(sampleRate), setParams each block, then process() (an amp envelope) or advance() (a modulation source).",
       "notes": [
-        "Stage times are counted in samples (at least 1), so the stage machine is sample-accurate in both process() and advance().",
-        "An ADSR (the ADSR Pad's four paths) is this envelope with Delay and Hold left at their minimum."
+        "Stage times are counted in samples (at least 1), so the stage machine is sample-accurate in both process() and advance()."
       ],
       "perf": {
         "cpu": "One table read per sample; a curve rebake (129 exp()) only when a curve moves."
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/env.envelope.json",
-      "purpose": "Six-stage envelope: Delay, Attack, Hold, Decay, Sustain, Release.\n\nDelay, Attack, Hold, Decay, Release — stage times in seconds, STAGE_MIN..STAGE_MAX.\nSustain     — the plateau's level, 0..1. A change while a note sounds glides there over SUSTAIN_SMOOTH_MS, so a\n              moved sustain never steps the level it shapes.\nAttack, Decay and Release curves — 0 (linear) to 1 (the most exponential); every stage bows below its straight\n              line: the attack rises slowly, then steeply; the decay and the release fall fast, then tail off. Each\n              is baked into its own small table when it moves (envelopeCurves.hpp).\nSustain curve — 0..1: as it rises the sustain plateau wobbles more, a triangle from 1 Hz to 20 Hz and from nothing\n              to ±10% of full level. Attack still covers the whole 0..1; only the plateau moves.\nIntensity   — scales the whole output, 0..1. A change while a note sounds glides there over INTENSITY_SMOOTH_MS, so a\n              moved intensity never zippers the level it shapes.\n\nAn ADSR is this envelope with Delay and Hold at STAGE_MIN.\n\nNo allocation after construction; setParams() is block-rate and rebakes a curve table only when that curve changed.",
+      "purpose": "Four-stage envelope: Attack, Decay, Sustain, Release.\n\nAttack, Decay, Release — stage times in seconds, STAGE_MIN..STAGE_MAX.\nSustain     — the plateau's level, 0..1. A change while a note sounds glides there over SUSTAIN_SMOOTH_MS, so a\n              moved sustain never steps the level it shapes.\nAttack and Release curves — 0 (linear) to 1 (the most exponential); each stage bows below its straight line: the\n              attack rises slowly, then steeply; the release falls fast, then tails off. Each is baked into its own\n              small table when it moves (envelopeCurves.hpp). The decay is always a straight line.\nIntensity   — scales the whole output, 0..1. A change while a note sounds glides there over INTENSITY_SMOOTH_MS, so a\n              moved intensity never zippers the level it shapes.\n\nNo allocation after construction; setParams() is block-rate and rebakes a curve table only when that curve changed.",
       "parameters": [
-        {
-          "id": "delay",
-          "name": "Delay",
-          "kind": "float",
-          "min": 0.001,
-          "max": 20,
-          "default": 0.001,
-          "taper": "cube",
-          "unit": "s",
-          "group": "main",
-          "modulatable": true,
-          "audioRate": false,
-          "declared": true,
-          "note": "Silence before the attack."
-        },
         {
           "id": "attack",
           "name": "Attack",
@@ -804,21 +796,6 @@
           "audioRate": false,
           "declared": true,
           "note": "0 to full level."
-        },
-        {
-          "id": "hold",
-          "name": "Hold",
-          "kind": "float",
-          "min": 0.001,
-          "max": 20,
-          "default": 0.001,
-          "taper": "cube",
-          "unit": "s",
-          "group": "main",
-          "modulatable": true,
-          "audioRate": false,
-          "declared": true,
-          "note": "At full level before the decay."
         },
         {
           "id": "decay",
@@ -881,21 +858,6 @@
           "note": "0 linear, 1 the most exponential: a slow start, then steeply up, (e^{6·c·p} − 1)/(e^{6·c} − 1)."
         },
         {
-          "id": "decayCurve",
-          "name": "Decay curve",
-          "kind": "float",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": true,
-          "audioRate": false,
-          "declared": true,
-          "note": "0 linear, 1 the most exponential: the fall from full to sustain is fast, then tails off (the attack's shape at −c)."
-        },
-        {
           "id": "releaseCurve",
           "name": "Release curve",
           "kind": "float",
@@ -909,21 +871,6 @@
           "audioRate": false,
           "declared": true,
           "note": "0 linear, 1 the most exponential: falls fast, then tails off to 0 (the attack's shape at −c)."
-        },
-        {
-          "id": "sustainCurve",
-          "name": "Sustain curve",
-          "kind": "float",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": true,
-          "audioRate": false,
-          "declared": true,
-          "note": "How much the plateau wobbles: a triangle from nothing at 1 Hz to ±10% of full level at 20 Hz (exponential)."
         },
         {
           "id": "intensity",
@@ -946,15 +893,13 @@
         "constexpr double STAGE_MAX",
         "constexpr double SUSTAIN_SMOOTH_MS",
         "constexpr double INTENSITY_SMOOTH_MS",
-        "constexpr double SUSTAIN_WIGGLE_DEPTH",
-        "constexpr double SUSTAIN_WIGGLE_HZ_MIN",
-        "constexpr double SUSTAIN_WIGGLE_HZ_MAX",
-        "enum EgStage : int { Idle = 0, Delay = 1, Attack = 2, Hold = 3, Decay = 4, Sustain = 5, Release = 6 }",
+        "constexpr double RESET_MS",
+        "enum EgStage : int { Idle = 0, Attack = 1, Decay = 2, Sustain = 3, Release = 4 }",
         "class Envelope",
         "void prepare(double sampleRate)",
         "void reset()",
-        "void setParams(double delay, double attack, double hold, double decay, double sustain, double release, double attackCurve = 0, double decayCurve = 0, double releaseCurve = 0, double sustainCurve = 0, double intensity = 1)",
-        "void noteOn()",
+        "void setParams(double attack, double decay, double sustain, double release, double attackCurve = 0, double releaseCurve = 0, double intensity = 1)",
+        "void noteOn(bool fromZero = false)",
         "void noteOff()",
         "bool isActive() const",
         "bool isFinished() const",
@@ -978,14 +923,14 @@
         {
           "path": "src/dsp/env/Envelope.hpp",
           "role": "entry",
-          "sha256": "2926a3626b2f488a6244278cf6a8dd7bdf7bc4455bb50bd374af9282902164f5",
-          "bytes": 10575
+          "sha256": "4747e48d6a611b03317b2c683f36d151afa3917d75c62976343dcbd72c6154ca",
+          "bytes": 9348
         },
         {
           "path": "src/dsp/env/envelopeCurves.hpp",
           "role": "dependency",
-          "sha256": "2347590fd0f8ed3bc5748934ab1d1aeb52f005196f53a032a3c92e1849782957",
-          "bytes": 2627
+          "sha256": "c5d19dcf5a81bc29ff113125d7df03b613c380d36b3fde35d310997be0191c9a",
+          "bytes": 2583
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -1008,16 +953,16 @@
         {
           "path": "test/dsp/envelope.test.cpp",
           "role": "test",
-          "sha256": "d2d9b293e1abe2a0270059cbab9648de66b06e83008c19c9085aade0e7d05ee2",
-          "bytes": 11620
+          "sha256": "50c217706091ff7c4433eab9d9875b8a687074c1e136cb2c03bcd7f25974a2a2",
+          "bytes": 10749
         }
       ],
-      "bundleHash": "e58ebb5fce4d9dab168a3fe0a5577ab443a73e39f9433b92b6b420a38b83cd27"
+      "bundleHash": "29cbad734a8f6167bd85b8338d67db1df70a96030758f1bbef8acece1f2f942a"
     },
     {
       "schema": "lemnos-part/1",
       "id": "filter.morph",
-      "version": "5.0.0",
+      "version": "7.0.1",
       "kind": "dsp",
       "category": "filter",
       "engine": "audio",
@@ -1027,7 +972,7 @@
         "global"
       ],
       "name": "Morph filter",
-      "summary": "A state-variable filter cascade whose one Shape control morphs LP 8p → LP 4p → LP 2p → LP Shelf → BP → HP Shelf → HP 2p → HP 4p → HP 8p, with Cutoff, Resonance on the last stage only, and Level.",
+      "summary": "Two filters of which Model plays one. Clean: a state-variable filter cascade whose one Shape control morphs LP 8p → LP 4p → LP 2p → LP Shelf → BP → HP Shelf → HP 2p → HP 4p → HP 8p. Colorful: a 4-pole ladder lowpass whose bass falls as Resonance rises, with three resonance spikes (at the cutoff, one octave and two octaves below) and a saturation drive, Drive. Cutoff, Resonance and Level are both filters'.",
       "tags": [
         "filter",
         "svf",
@@ -1035,13 +980,16 @@
         "lowpass",
         "highpass",
         "bandpass",
-        "shelf"
+        "shelf",
+        "ladder",
+        "saturation"
       ],
       "favorite": false,
       "runtime": "dsp",
       "entry": "src/dsp/filter/MorphFilter.hpp",
       "tests": [
-        "test/dsp/morph-filter.test.cpp"
+        "test/dsp/morph-filter.test.cpp",
+        "test/dsp/ladder-filter.test.cpp"
       ],
       "ports": [
         {
@@ -1051,15 +999,15 @@
           "direction": "in",
           "rate": "sample",
           "channels": 2,
-          "description": "The stereo input (left, right), each side filtered by its own MorphFilter in place by process(buf, offset, n); tick(x) runs one sample without the level. A mono arrow feeds both sides, and then one filter runs for both."
+          "description": "The stereo input (left, right), each side filtered by its own filter in place by process(buf, offset, n). A mono arrow feeds both sides, and then one filter runs for both."
         },
         {
           "id": "params",
-          "name": "Shape, cutoff, resonance, level",
+          "name": "Shape, cutoff, resonance, level, drive",
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(shape, cutoffHz, resonance, level) each block; process() glides to it across the block."
+          "description": "MorphFilter setParams(shape, cutoffHz, resonance, level) and LadderFilter setParams(cutoffHz, resonance, drive, level) each block; process() glides to it across the block."
         },
         {
           "id": "out",
@@ -1068,17 +1016,19 @@
           "direction": "out",
           "rate": "sample",
           "channels": 2,
-          "description": "The stereo output (left, right), each side the weighted sum of two taps read at its filter's running stages, times the level. Fed by a mono arrow, the right is the left."
+          "description": "The stereo output (left, right), each side its filter's output times the level. Fed by a mono arrow, the right is the left."
         }
       ],
-      "host": "A host owns one MorphFilter per side per voice (two for a stereo voice, one when both sides carry the same signal), calls prepare(sampleRate), setParams(shape, cutoff, resonance, level) each block on each with the same values (with any modulation already applied to them), then process(buf, offset, n) on each side's buffer. reset() on a voice's note-on if it should start from rest.",
+      "host": "A host owns, per side per voice (two sides for a stereo voice, one when both sides carry the same signal), one MorphFilter and one LadderFilter, calls prepare(sampleRate), setParams(…) each block on each with the same values (with any modulation already applied to them), then process(buf, offset, n) on the one Model chooses. reset() on a voice's note-on if it should start from rest. The wrapper (src/dsp/adapters/filter.morph.hpp) does all of this and cross-fades a switch.",
       "notes": [
         "Stages are Butterworth-aligned (BUTTERWORTH_K), so cutoff is the −3 dB point at every order.",
         "Coefficients and tap weights are computed at block rate and glided per sample; crossing a stop snaps the taps silently, and stages that stop running are cleared.",
-        "The Filter pads draw this filter's exact response: library/ui/filter-pads.js computes the same morph and gain (src/shared/filter-response-parity.test.js)."
+        "Colorful runs at twice the sample rate (src/dsp/util/Halfband.hpp, 47 taps), so its saturations do not alias; that delays it by 23 samples.",
+        "Colorful's numbers (the feedback, each spike's height, the drive, the makeup) are the constants and functions in src/dsp/filter/ladderMath.hpp.",
+        "The Filter pads draw either filter's exact response to a quiet signal: library/ui/filter-pads.js computes the same morph and gain (src/shared/filter-response-parity.test.js)."
       ],
       "perf": {
-        "cpu": "Up to four SVF stages per sample; one tan() per block."
+        "cpu": "Clean: up to four SVF stages per sample; one tan() per block. Colorful: per sample a 47-tap half-band up and down, and twice over four one-pole stages, three SVF stages and two tanh()."
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/filter.morph.json",
@@ -1108,7 +1058,7 @@
             "HP 4p",
             "HP 8p"
           ],
-          "note": "Whole numbers are the stops; a fraction blends its two neighbours (morphInto in filterMorphMath.hpp). The shelves cross-fade with the bandpass between them."
+          "note": "Whole numbers are the stops; a fraction blends its two neighbours (morphInto in filterMorphMath.hpp). The shelves cross-fade with the bandpass between them. Clean only."
         },
         {
           "id": "cutoff",
@@ -1123,7 +1073,7 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "The −3 dB point at every lowpass and highpass stop; the peak of the bandpass."
+          "note": "Clean: the −3 dB point at every lowpass and highpass stop; the peak of the bandpass. Colorful: where the main spike stands; with no resonance it is 12 dB down there."
         },
         {
           "id": "resonance",
@@ -1138,7 +1088,7 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "On the last stage only, so there is one peak at cutoff whatever the order; at 1 the stage is close to self-oscillation."
+          "note": "Clean: on the last stage only, so there is one peak at cutoff whatever the order; at 1 the stage is close to self-oscillation. Colorful: the ladder's feedback (the bass falls with it: −9.4 dB at .5, −13.8 dB at 1) and the height of all three spikes (ladderInto in ladderMath.hpp); at 1 it stops just short of self-oscillation."
         },
         {
           "id": "level",
@@ -1154,6 +1104,40 @@
           "audioRate": false,
           "declared": true,
           "note": "The output gain, smoothed over 10 ms."
+        },
+        {
+          "id": "model",
+          "name": "Filter",
+          "kind": "enum",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Clean SVF",
+            "Colorful LP"
+          ],
+          "note": "Which filter plays. Only that one runs; a switch cross-fades over 20 ms, the one coming in from rest."
+        },
+        {
+          "id": "drive",
+          "name": "Drive",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "%",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "Colorful only: the drive into its two saturations, unity to LADDER_DRIVE_MAX (16×, +24 dB), one inside the ladder's loop and one after the spikes. The level is made up (ladderDriveMakeup): a signal of amplitude 0.5 stays as loud."
         }
       ],
       "api": [
@@ -1209,18 +1193,42 @@
           "bytes": 1182
         },
         {
+          "path": "test/dsp/ladder-filter.test.cpp",
+          "role": "test",
+          "sha256": "9e6c86ca62eb71f3fa2b91f7f1e12d8f8040460a1cef7546ac7a5d3f2cdc6d4f",
+          "bytes": 5535
+        },
+        {
           "path": "test/dsp/morph-filter.test.cpp",
           "role": "test",
           "sha256": "d502d79ba0d7e85d013b8291b7ec0daf18b5843d3bd00bbcdc7a9dedf9b904cc",
           "bytes": 5780
+        },
+        {
+          "path": "src/dsp/filter/LadderFilter.hpp",
+          "role": "test-dependency",
+          "sha256": "f051c0d2d42002c508da53edc858d5400998577c6f6b6a0d876caf009684933a",
+          "bytes": 6787
+        },
+        {
+          "path": "src/dsp/filter/ladderMath.hpp",
+          "role": "test-dependency",
+          "sha256": "7878c1fd50f79b676c92b13a54fdf8f87ab27f47c9c8bd575802598c9e18b1a2",
+          "bytes": 3693
+        },
+        {
+          "path": "src/dsp/util/Halfband.hpp",
+          "role": "test-dependency",
+          "sha256": "8972e20af93bbb93c497946f7390c839d559057ffbdd1a9e3206c926aa9fae0a",
+          "bytes": 2248
         }
       ],
-      "bundleHash": "5b83e3c5bf12122302f4404381c78f4a84f17179e4cd1b477c2ab1a6256820ee"
+      "bundleHash": "476b6bcab118a45d36c0e65fe5b097fb04e3cbe0fdde7c56a4a968fbf213a198"
     },
     {
       "schema": "lemnos-part/1",
       "id": "fx.distortion",
-      "version": "6.0.0",
+      "version": "6.0.1",
       "kind": "dsp",
       "category": "fx",
       "engine": "audio",
@@ -1378,18 +1386,6 @@
         "constexpr int distortion::INNER_TAPS",
         "constexpr int distortion::OS_LATENCY",
         "constexpr int distortion::OVERSAMPLE",
-        "struct Halfband",
-        "double h[N]",
-        "struct Up2",
-        "double hist[N]",
-        "int pos",
-        "void reset()",
-        "void tick(const Halfband<N>& f, double x, double& y0, double& y1)",
-        "struct Down2",
-        "double hist[N]",
-        "int pos",
-        "void reset()",
-        "double tick(const Halfband<N>& f, double x0, double x1)",
         "class Distortion",
         "void prepare(double sampleRate)",
         "void reset()",
@@ -1410,14 +1406,20 @@
         {
           "path": "src/dsp/fx/Distortion.hpp",
           "role": "entry",
-          "sha256": "11ac9ca575286beace5af8f49b4ad047b6742bbca3ceb645715f929d5bfef478",
-          "bytes": 13132
+          "sha256": "25012ecb813e66de743f44df424e1a8d8e6257ef6a968cdfca836b1cd2c811cd",
+          "bytes": 11284
         },
         {
           "path": "src/dsp/util/blockSmoother.hpp",
           "role": "dependency",
           "sha256": "507dae32d5abf82fd9225c20e6bdde8c6d37ffe7da0babbe07b229e923c3e227",
           "bytes": 1305
+        },
+        {
+          "path": "src/dsp/util/Halfband.hpp",
+          "role": "dependency",
+          "sha256": "8972e20af93bbb93c497946f7390c839d559057ffbdd1a9e3206c926aa9fae0a",
+          "bytes": 2248
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -1450,7 +1452,7 @@
           "bytes": 9547
         }
       ],
-      "bundleHash": "b221293b8285918817fc28dc82eb8a6db1926730e81be3bdf974ad854983b6b7"
+      "bundleHash": "1e3195d4d0deeb3bb23809ee57561474841c6f11fa48aab7dfd4d537fca9d093"
     },
     {
       "schema": "lemnos-part/1",
@@ -1765,7 +1767,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "fx.room-reverb",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "kind": "dsp",
       "category": "fx",
       "engine": "audio",
@@ -1826,7 +1828,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/fx.room-reverb.json",
-      "purpose": "The room reverb: a sound source and a listener at fixed spots in a rectangular room, heard as early reflections off\nthe walls, floor and ceiling (image sources up to the second order) and then a diffuse tail (an 8-line feedback\ndelay network fed by those reflections).\n\n  - Size is the room in meters: its smallest dimension (the ceiling height); the room is ROOM_SHAPE times it. The\n    source and listener sit at fixed fractions of the room, close together near its middle, so the first reflection\n    comes about 2.6 ms per meter after the direct sound (the dry signal is the direct sound) and the later ones\n    spread out in proportion. Every reflection's delay, and every tail line's length (fixed ratios of the room's\n    mean free path), scales with Size and glides when it moves. Size does not set how long the tail lasts.\n  - Length is the tail's T60. Every tail line's loop gain is set from it so the tail loses 60 dB in that time\n    whatever the line's length, so the tail time does not depend on Size.\n  - Color decides which side of a split loses energy faster. The split is the log-midpoint between the Crossover\n    and 20 kHz (√(crossover × 20 kHz)), so it moves with the Crossover. At 0 both sides decay over Length; at −1 the\n    lows decay over Length and the highs over Length / COLOR_RATIO; at +1 the highs over Length and the lows over\n    Length / COLOR_RATIO. A first-order shelf at the split carries it: in every tail line's loop, and on every\n    reflection for the time it travelled, so the reflections fade along the same curve as the tail.\n  - Crossover: L + R summed to mono goes through two cascaded Butterworth high-pass stages (24 dB/oct) at it before\n    anything reverberates. The dry signal is untouched.\n  - Mix: dry · cos(mix · π/2) + wet · sin(mix · π/2) · WET_GAIN, the equal-power crossfade every\n    spatial effect uses (util/wetDry.hpp).\n\nReflections pan by where they come from (constant power, by their direction across the room's width); the tail's\nlines reach left and right with orthogonal signs. The tail's level is normalised for its loop gains, so a longer\ntail is spread out rather than made louder in sum: a fixed function of the settings, never of what is playing.\n\nEvery line is allocated in prepare() for the largest room and never resized; setParams is block-rate and does\nnothing for a setting that did not change.",
+      "purpose": "The room reverb: a sound source and a listener at fixed spots in a rectangular room, heard as early reflections off\nthe walls, floor and ceiling (image sources up to the second order) and then a diffuse tail (an 8-line feedback\ndelay network fed by those reflections).\n\n  - Size is the room in meters: its smallest dimension (the ceiling height); the room is ROOM_SHAPE times it. The\n    source and listener sit at fixed fractions of the room, close together near its middle, so the first reflection\n    comes about 2.6 ms per meter after the direct sound (the dry signal is the direct sound) and the later ones\n    spread out in proportion. Every reflection's delay, and every tail line's length (fixed ratios of the room's\n    mean free path), scales with Size and glides when it moves. Size does not set how long the tail lasts.\n  - Length is the tail's T60. Every tail line's loop gain is set from it so the tail loses 60 dB in that time\n    whatever the line's length, so the tail time does not depend on Size.\n  - Color decides which side of a split loses energy faster. The split is the log-midpoint between the Crossover\n    and 20 kHz (√(crossover × 20 kHz)), so it moves with the Crossover. At 0 both sides decay over Length; at −1 the\n    lows decay over Length and the highs over Length / COLOR_RATIO; at +1 the highs over Length and the lows over\n    Length / COLOR_RATIO. A first-order shelf at the split carries it: in every tail line's loop, and on every\n    reflection for the time it travelled, so the reflections fade along the same curve as the tail.\n  - Crossover: L + R summed to mono goes through two cascaded Butterworth high-pass stages (24 dB/oct) at it before\n    anything reverberates. The dry signal is untouched.\n  - Mix: dry · cos(mix · π/2) + wet · sin(mix · π/2) · WET_BOOST · WET_GAIN, the crossfade every\n    spatial effect uses (util/wetDry.hpp).\n\nReflections pan by where they come from (constant power, by their direction across the room's width); the tail's\nlines reach left and right with orthogonal signs. The tail's level is normalised for its loop gains, so a longer\ntail is spread out rather than made louder in sum: a fixed function of the settings, never of what is playing.\n\nEvery line is allocated in prepare() for the largest room and never resized; setParams is block-rate and does\nnothing for a setting that did not change.",
       "parameters": [
         {
           "id": "size",
@@ -1901,7 +1903,7 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "Wet/dry, passed to process(), an equal-power crossfade (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2), so 0.5 puts both at ≈ 0.707 and the level holds across the knob. 0 is the dry signal untouched, 1 the wet alone."
+          "note": "Wet/dry, passed to process(), a crossfade with the wet raised (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2) · WET_BOOST (2, +6 dB), so 0.5 puts the dry at ≈ 0.707 and the wet at ≈ 1.414. 0 is the dry signal untouched, 1 the wet alone at WET_BOOST."
         }
       ],
       "api": [
@@ -1941,8 +1943,8 @@
         {
           "path": "src/dsp/fx/RoomReverb.hpp",
           "role": "entry",
-          "sha256": "96ae7ef487c47450f3c96093af11409761c753a1e8d9cdccc0c963e4d1accf09",
-          "bytes": 16968
+          "sha256": "fc9180866be45316f43058097e7bf87ec39a3c5dd905cb8b7578716f7dad373c",
+          "bytes": 17032
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -1959,8 +1961,8 @@
         {
           "path": "src/dsp/util/wetDry.hpp",
           "role": "dependency",
-          "sha256": "67b28bd3da4561f4a856407b8dc533b8a8d3a346a3e9893d40e7fe763b28a85f",
-          "bytes": 863
+          "sha256": "498b9e3d66d37f0024ba46c5ab7b83bda553a05b2eaac0a83688ad880f2e16b5",
+          "bytes": 1040
         },
         {
           "path": "test/harness/check.hpp",
@@ -1981,12 +1983,297 @@
           "bytes": 7074
         }
       ],
-      "bundleHash": "b65e4cde9b90c97ce4dc287b3b59aa283448bd78b818b9a01627660c37ae9288"
+      "bundleHash": "01f1f2e1f886612a526fab9ad1bba054aac7af3d0da222fedc4368132266b546"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "fx.rotary-speaker",
+      "version": "1.0.4",
+      "kind": "dsp",
+      "category": "fx",
+      "engine": "audio",
+      "stages": [
+        "global",
+        "voice"
+      ],
+      "name": "Rotary Speaker",
+      "summary": "A two-rotor rotary speaker: the input split at a crossover (200 Hz – 2 kHz) into a horn and a drum, each turning at its own Rate with inertia, each with a Width that sets the diameter of its rotation path (pan swing, Doppler and tremolo together), each reversible, with Mix.",
+      "tags": [
+        "rotary",
+        "leslie",
+        "modulation",
+        "stereo",
+        "tremolo"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/fx/RotarySpeaker.hpp",
+      "tests": [
+        "test/dsp/rotary-speaker.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "audio-in",
+          "name": "Audio in",
+          "kind": "audio",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 2,
+          "description": "left and right float buffers, processed in place from offset for n samples; the rotors read their sum."
+        },
+        {
+          "id": "audio-out",
+          "name": "Audio out",
+          "kind": "audio",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 2,
+          "description": "The same buffers after processing: the horn and the drum, each panned by its rotation, blended with dry by mix."
+        },
+        {
+          "id": "params",
+          "name": "Rates, widths, crossover, flips",
+          "kind": "control",
+          "direction": "in",
+          "rate": "block",
+          "description": "setParams(highRate, highWidth, lowRate, lowWidth, crossover, flipLow, flipHigh) each block or on a change; process(left, right, offset, n, mix)."
+        }
+      ],
+      "host": "A host owns one RotarySpeaker on a stereo bus, calls prepare(sampleRate), setParams on a change, then process(left, right, offset, n, mix).",
+      "notes": [
+        "Width is the diameter of a rotor's rotation path: a speaker carried round a wider circle swings further across the field, comes nearer and goes further (more Doppler), and turns away more (more tremolo). All three scale with it; at 0 the rotor stands still in the middle.",
+        "The angle θ is 0 facing the listener and rises toward the right; both rotors turn that way unless flipped. Pan is Width · sin θ, the delay ROTARY_BASE_S − Width · reach · cos θ, the gain 1 − Width · am · (1 − cos θ) / 2.",
+        "Each rotor's speed eases toward rate · direction with its own inertia, so a Rate change spins it up or down and a Flip slows it through zero; the angle is an accumulator, so nothing jumps.",
+        "At both Widths 0 the wet signal is the crossover's allpass of the input, ROTARY_BASE_S (1 ms) late, in both channels."
+      ],
+      "perf": {
+        "cpu": "Four SVF stages, two Hermite delay reads and two sin/cos pairs per sample (plus a tan while the crossover glides)."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/fx.rotary-speaker.json",
+      "purpose": "The rotary speaker: a two-rotor cabinet whose rotation path can be made wider or narrower.\n\nThe input is summed to mono (a cabinet has one input) and split at one crossover by a Linkwitz-Riley 24 dB/oct pair\n(util/svf.hpp, as fx.crossover-split): the highs feed the horn (the high rotor), the lows the drum (the low rotor).\nEach rotor turns at its own Rate and moves its band three ways at once, as a speaker carried round a circle does:\n\n  Pan      — where the speaker is across the field: Width · sin θ (constant power, util/pan.hpp).\n  Doppler  — how near it is: its delay is ROTARY_BASE_S − Width · reach · cos θ (nearer is sooner), so a turning\n             rotor bends the pitch up as it comes round and down as it goes.\n  Tremolo  — which way it faces: its gain is 1 − Width · am · (1 − cos θ) / 2, loudest facing the listener.\n\nWidth is the diameter of the rotation path, 0..1: at 0 the rotor sits still in the middle (no pan, no Doppler, no\ntremolo) and the two bands sum back to the input (the crossover is an allpass), ROTARY_BASE_S late; at 1 it swings\nthe whole field with its full Doppler and tremolo.\n\nEach rotor has inertia: its speed (rate times direction) eases toward its target over a time constant, the horn's\nHORN_INERTIA_S (settles in about 1 s) and the drum's DRUM_INERTIA_S (about 4 s), so moving Rate spins a rotor up or\ndown as a motor does. Both turn the same way (θ rising: they swing right first); Flip reverses a rotor, which slows\nit through standstill and spins it up the other way. The angle is an accumulator, so nothing jumps.\n\nMix is the wet/dry, passed to process(), a crossfade with the wet raised by WET_BOOST (util/wetDry.hpp). The crossover glides over ROTARY_GLIDE_MS on a log scale.",
+      "parameters": [
+        {
+          "id": "mix",
+          "name": "Mix",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 0.8,
+          "taper": "linear",
+          "unit": "%",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "Wet/dry, passed to process(), a crossfade with the wet raised (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2) · WET_BOOST (2, +6 dB), so 0.5 puts the dry at ≈ 0.707 and the wet at ≈ 1.414. 0 is the dry signal untouched, 1 the wet alone at WET_BOOST."
+        },
+        {
+          "id": "highRate",
+          "name": "High Rate",
+          "kind": "float",
+          "min": 0.1,
+          "max": 10,
+          "default": 0.8,
+          "taper": "exp",
+          "unit": "Hz",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "How fast the horn (the band above the crossover) turns. The horn eases to a new rate with HORN_INERTIA_S (1/3 s; settled in about 1 s)."
+        },
+        {
+          "id": "highWidth",
+          "name": "High Width",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 0.7,
+          "taper": "linear",
+          "unit": "%",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "The diameter of the horn's rotation path: its pan swing (Width · sin θ), Doppler (up to HORN_REACH_S, 0.4 ms, either way) and tremolo (down to 1 − HORN_AM facing away) together. 0 holds it still in the middle."
+        },
+        {
+          "id": "lowRate",
+          "name": "Low Rate",
+          "kind": "float",
+          "min": 0.1,
+          "max": 10,
+          "default": 0.7,
+          "taper": "exp",
+          "unit": "Hz",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "How fast the drum (the band below the crossover) turns. The drum eases to a new rate with DRUM_INERTIA_S (4/3 s; settled in about 4 s)."
+        },
+        {
+          "id": "lowWidth",
+          "name": "Low Width",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 0.5,
+          "taper": "linear",
+          "unit": "%",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "The diameter of the drum's rotation path: its pan swing, Doppler (up to DRUM_REACH_S, 0.2 ms, either way) and tremolo (down to 1 − DRUM_AM) together. 0 holds it still in the middle."
+        },
+        {
+          "id": "crossover",
+          "name": "Crossover",
+          "kind": "float",
+          "min": 200,
+          "max": 2000,
+          "default": 800,
+          "taper": "exp",
+          "unit": "Hz",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "Where the drum's band ends and the horn's begins (Linkwitz-Riley 24 dB/oct), on a log scale: rotaryCrossoverHz(t) = 200 · 10^t. It glides over ROTARY_GLIDE_MS (20 ms)."
+        },
+        {
+          "id": "flipLow",
+          "name": "Flip Low",
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Forward",
+            "Reversed"
+          ],
+          "note": "Reverses the drum: with its inertia it slows through standstill and spins up the other way."
+        },
+        {
+          "id": "flipHigh",
+          "name": "Flip High",
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Forward",
+            "Reversed"
+          ],
+          "note": "Reverses the horn: with its inertia it slows through standstill and spins up the other way."
+        }
+      ],
+      "api": [
+        "constexpr double ROTARY_RATE_MIN_HZ",
+        "constexpr double ROTARY_RATE_MAX_HZ",
+        "constexpr double ROTARY_CROSSOVER_MIN_HZ",
+        "constexpr double ROTARY_CROSSOVER_MAX_HZ",
+        "constexpr double ROTARY_CROSSOVER_DEFAULT_HZ",
+        "constexpr double ROTARY_GLIDE_MS",
+        "constexpr double ROTARY_BASE_S",
+        "constexpr double HORN_REACH_S",
+        "constexpr double DRUM_REACH_S",
+        "constexpr double HORN_AM",
+        "constexpr double DRUM_AM",
+        "constexpr double HORN_INERTIA_S",
+        "constexpr double DRUM_INERTIA_S",
+        "inline double rotaryRateHz(double t)",
+        "inline double rotaryCrossoverHz(double t)",
+        "class RotarySpeaker",
+        "static constexpr int HORN",
+        "static constexpr int DRUM",
+        "void prepare(double sampleRate)",
+        "void reset()",
+        "void setParams(double highRate, double highWidth, double lowRate, double lowWidth, double crossover, double flipLow, double flipHigh)",
+        "void process(float* left, float* right, int offset, int n, double mix)",
+        "double speed(int r) const",
+        "double angle(int r) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/fx/RotarySpeaker.hpp",
+          "role": "entry",
+          "sha256": "8891bbb7869c536843b4e1b4e0bf181426722d8de6a0c22ce77f95f29fd49f5f",
+          "bytes": 9427
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "src/dsp/util/pan.hpp",
+          "role": "dependency",
+          "sha256": "8d2c8b8531f47b1fafe17b204cb633a6da840b9960e9fb6133a9ac01ffb5fb24",
+          "bytes": 1053
+        },
+        {
+          "path": "src/dsp/util/svf.hpp",
+          "role": "dependency",
+          "sha256": "a8a3708b60556cd248581d1692fd50efaa6f296ffae07309c9024814523fc916",
+          "bytes": 1846
+        },
+        {
+          "path": "src/dsp/util/wetDry.hpp",
+          "role": "dependency",
+          "sha256": "498b9e3d66d37f0024ba46c5ab7b83bda553a05b2eaac0a83688ad880f2e16b5",
+          "bytes": 1040
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/rotary-speaker.test.cpp",
+          "role": "test",
+          "sha256": "7da4a42a82db1a8c0e4b28961ee1ef9f5da4c1ad74bae9be149543e0ebd737c5",
+          "bytes": 5775
+        }
+      ],
+      "bundleHash": "d4e02b1052500f9df833dc42fb8275145963b4133a90c807c71e5640551b558a"
     },
     {
       "schema": "lemnos-part/1",
       "id": "fx.warp-chorus",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "kind": "dsp",
       "category": "fx",
       "engine": "audio",
@@ -2048,7 +2335,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/fx.warp-chorus.json",
-      "purpose": "The warp chorus: four copies of the input, each read back through its own\nbroken clock, panned across the field and mixed with the dry signal.\n\nA delay tap whose length moves is a time warp (how fast the length moves is\nthe pitch shift), so each copy is one tap on a shared line and its clock is\nwhat moves the tap. The chorus (Chorus.hpp) moves its taps with a sine, the\nsteadiest clock there is; these clocks are unstable in four ways:\n\n  Drift     — each clock's rate takes a random walk, held near zero by a\n              damped spring on its offset (Wander: the spring's natural\n              frequency, how fast it drifts; Depth: how far, up to\n              WARP_REACH_S either way), so a clock holds a pitch offset for\n              a while and is always pulled home, never out of the line.\n  Stick-slip— now and then a clock sticks: its tap falls behind for ~30 ms\n              (a pitch dip), then the spring catches it up (Slip: how often\n              and how hard).\n  Coupling  — each clock pulls toward the others' rate (Coupling: 0 four\n              independent clocks, 1 four clocks moving as one).\n  Spread    — each clock is broken differently (its own wander, depth and\n              slip, from fixed tables), rests at its own delay and sits at\n              its own pan; Spread scales all of that from identical and\n              centred (0) to the tables (1).\n\nMix is the wet/dry, passed to process(), an equal-power crossfade\n(util/wetDry.hpp); the wet copies are summed at\n1/√4, so warping copies sit at about the dry level (still, centred ones at\n√2 of it). The random source is seeded, so a render repeats exactly.",
+      "purpose": "The warp chorus: four copies of the input, each read back through its own\nbroken clock, panned across the field and mixed with the dry signal.\n\nA delay tap whose length moves is a time warp (how fast the length moves is\nthe pitch shift), so each copy is one tap on a shared line and its clock is\nwhat moves the tap. The chorus (Chorus.hpp) moves its taps with a sine, the\nsteadiest clock there is; these clocks are unstable in four ways:\n\n  Drift     — each clock's rate takes a random walk, held near zero by a\n              damped spring on its offset (Wander: the spring's natural\n              frequency, how fast it drifts; Depth: how far, up to\n              WARP_REACH_S either way), so a clock holds a pitch offset for\n              a while and is always pulled home, never out of the line.\n  Stick-slip— now and then a clock sticks: its tap falls behind for ~30 ms\n              (a pitch dip), then the spring catches it up (Slip: how often\n              and how hard).\n  Coupling  — each clock pulls toward the others' rate (Coupling: 0 four\n              independent clocks, 1 four clocks moving as one).\n  Spread    — each clock is broken differently (its own wander, depth and\n              slip, from fixed tables), rests at its own delay and sits at\n              its own pan; Spread scales all of that from identical and\n              centred (0) to the tables (1).\n\nMix is the wet/dry, passed to process(), a crossfade with the wet raised\nby WET_BOOST (util/wetDry.hpp); the wet copies are summed at\n1/√4, so warping copies sit at about the dry level before WET_BOOST (still, centred ones at\n√2 of it). The random source is seeded, so a render repeats exactly.",
       "parameters": [
         {
           "id": "wander",
@@ -2138,7 +2425,7 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "Wet/dry, passed to process(), an equal-power crossfade (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2), so 0.5 puts both at ≈ 0.707 and the level holds across the knob. 0 is the dry signal untouched, 1 the wet alone."
+          "note": "Wet/dry, passed to process(), a crossfade with the wet raised (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2) · WET_BOOST (2, +6 dB), so 0.5 puts the dry at ≈ 0.707 and the wet at ≈ 1.414. 0 is the dry signal untouched, 1 the wet alone at WET_BOOST."
         }
       ],
       "api": [
@@ -2171,8 +2458,8 @@
         {
           "path": "src/dsp/fx/WarpChorus.hpp",
           "role": "entry",
-          "sha256": "b17b7b826ecd38278049be046c7c779302ce95ba5a070a36d9574d5d8dfca20f",
-          "bytes": 8886
+          "sha256": "22ed9de941ec77926ef2137f33a8dab02d978d41e2bd0ce16d181a4a99c237f7",
+          "bytes": 8923
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -2195,8 +2482,8 @@
         {
           "path": "src/dsp/util/wetDry.hpp",
           "role": "dependency",
-          "sha256": "67b28bd3da4561f4a856407b8dc533b8a8d3a346a3e9893d40e7fe763b28a85f",
-          "bytes": 863
+          "sha256": "498b9e3d66d37f0024ba46c5ab7b83bda553a05b2eaac0a83688ad880f2e16b5",
+          "bytes": 1040
         },
         {
           "path": "test/harness/check.hpp",
@@ -2213,16 +2500,16 @@
         {
           "path": "test/dsp/warp-chorus.test.cpp",
           "role": "test",
-          "sha256": "55b4b7190b3246dc7bd6e27159f51038e2197919d24f74d7be6c9d086804cd1d",
-          "bytes": 5318
+          "sha256": "0fcc8971df124e91e3877768190f2a6d0260d5d3ff1bacfe0b25cabd74e1a2ea",
+          "bytes": 5330
         }
       ],
-      "bundleHash": "ee7d202e624d5f94272183c500568fd7809533d18f9b898edfb5555273afa767"
+      "bundleHash": "2681b2bce0a96122b27fe93d9f7620cd951dc02b2663c8c6219b53f5f70b3efb"
     },
     {
       "schema": "lemnos-part/1",
       "id": "fx.window-delay",
-      "version": "3.0.2",
+      "version": "3.1.1",
       "kind": "dsp",
       "category": "fx",
       "engine": "audio",
@@ -2231,7 +2518,7 @@
         "voice"
       ],
       "name": "PanPong",
-      "summary": "A ping-pong delay whose two sides are a movable, resizable pan window: Center and Width place the window on the stereo field and the first echo lands on the edge Center leans toward (Side follows Center), with free or synced Time, Feedback and Mix.",
+      "summary": "A ping-pong delay whose two sides are a movable, resizable pan window: Center and Width place the window on the stereo field and the first echo lands on the edge Center leans toward (Side follows Center), with free or synced Time, Feedback and Mix, and a Direction: the echoes forward, reversed, or a round each way in turn.",
       "tags": [
         "delay",
         "ping-pong",
@@ -2265,11 +2552,11 @@
         },
         {
           "id": "params",
-          "name": "Time, sync, feedback, center, width, side",
+          "name": "Time, sync, feedback, center, width, side, direction",
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(time, sync, feedback, center, width, side, tempo) each block or on a change; only what changed is recomputed. tempo is the Tempo input's."
+          "description": "setParams(time, sync, feedback, center, width, side, tempo, direction) each block or on a change; only what changed is recomputed. tempo is the Tempo input's."
         },
         {
           "id": "tempo",
@@ -2280,10 +2567,11 @@
           "description": "The synth's tempo in BPM (clock.tempo; 120 with no Tempo block); with Sync on the time is a division of its beat."
         }
       ],
-      "host": "Standalone: not in fx.chain. A host owns one WindowDelay, calls prepare(sampleRate), setParams(time, sync, feedback, center, width, side, tempo) each block, then process(left, right, offset, n, mix).",
+      "host": "Standalone: not in fx.chain. A host owns one WindowDelay, calls prepare(sampleRate), setParams(time, sync, feedback, center, width, side, tempo, direction) each block, then process(left, right, offset, n, mix).",
       "notes": [
         "Side follows Center: the wrapper (adapters/fx.window-delay.hpp) passes Center < 0 ? 0 : 1, so the ping lands on the side the window leans toward; the side param is kept for manifest order and read by nothing.",
         "Echo order: the first echo is on the ping edge after Time, the second on the pong edge after 2 × Time (Feedback quieter), and so on, alternating.",
+        "Direction: line A is two lines, the input's (A in) and B's feedback (A back), the ping the sum of their taps. Reverse reads A in backwards, so every echo plays reversed; Alternate reads A back backwards, so each round turns around: echoes 1–2 forward, 3–4 reversed, 5–6 forward. The two A lines are sized for twice DELAY_MAX_S, which a backwards reading reaches.",
         "The lines are sized in prepare() for DELAY_MAX_S (2 s), so no time is ever clamped short of it.",
         "windowEdges(center, width, side) and panGains(position) in windowDelayMath.hpp are the arithmetic; library/ui/delay-quad-pad.js draws the same window (src/shared/delay-quad-pad-parity.test.js)."
       ],
@@ -2297,7 +2585,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/fx.window-delay.json",
-      "purpose": "The window delay: a ping-pong delay whose two sides are a movable,\nresizable window on the stereo field rather than hard left and right.\n\nThe input, summed to mono, enters line A. Line A's echo lands on the ping\nedge of the window and feeds line B; line B's echo lands on the pong edge\nand feeds line A back. So the first echo is on the ping edge after Time,\nthe second on the pong edge after twice Time, and so on, every pass\nFeedback quieter.\n\nTime     — DELAY_MIN_S..DELAY_MAX_S seconds, free; with Sync on it snaps\n           to the nearest division of the sequencer's beat.\nFeedback — how much of an echo returns, up to FEEDBACK_MAX.\nCenter   — −1..1, where the window sits on the field.\nWidth    — 0..1, how much of the field it spans (1: from −1 to +1 around\n           0); each edge is clamped to the field on its own.\nSide     — which edge the first echo lands on: Left or Right.\nMix      — wet/dry, passed to process(), an equal-power crossfade\n           (util/wetDry.hpp).\n\nThe lines are allocated in prepare() for DELAY_MAX_S and never resized.\nThe read tap glides to a new time so a change swoops rather than clicks,\nand the four pan gains glide over PAN_GLIDE_MS, so moving the window or\nflipping the side sweeps. The setters are block-rate and look only at what\nchanged.",
+      "purpose": "The window delay: a ping-pong delay whose two sides are a movable,\nresizable window on the stereo field rather than hard left and right.\n\nThe input, summed to mono, enters line A. Line A's echo lands on the ping\nedge of the window and feeds line B; line B's echo lands on the pong edge\nand feeds line A back. So the first echo is on the ping edge after Time,\nthe second on the pong edge after twice Time, and so on, every pass\nFeedback quieter. Line A is two lines: the input's (A in) and B's feedback\n(A back); the ping is the sum of their taps.\n\nDirection — how the echoes play (DIRECTION_LABELS):\n  Forward   both A lines read forward: the echoes as played.\n  Reverse   A in read backwards: the first echo is the input reversed, and\n            every later echo a copy of it, so all of them play backwards.\n  Alternate A back read backwards: a round (ping and pong) forward, the\n            next reversed, the next forward again, and so on.\nA line read backwards plays each Time-long stretch of it back to front\n(reverseTap): two grains half a Time apart, each sweeping its delay from 0\nto twice Time, under sin² windows that always sum to 1, so it clicks\nnowhere and is Time late on average, as the forward tap is. A change of\nDirection crossfades each A line between its two readings over PAN_GLIDE_MS.\n\nTime     — DELAY_MIN_S..DELAY_MAX_S seconds, free; with Sync on it snaps\n           to the nearest division of the sequencer's beat.\nFeedback — how much of an echo returns, up to FEEDBACK_MAX.\nCenter   — −1..1, where the window sits on the field.\nWidth    — 0..1, how much of the field it spans (1: from −1 to +1 around\n           0); each edge is clamped to the field on its own.\nSide     — which edge the first echo lands on: Left or Right.\nMix      — wet/dry, passed to process(), a crossfade with the wet raised by\n           WET_BOOST (util/wetDry.hpp).\n\nThe lines are allocated in prepare() (B for DELAY_MAX_S; the two A lines\nfor twice that, which a backwards reading reaches) and never resized.\nThe read tap glides to a new time so a change swoops rather than clicks,\nand the four pan gains glide over PAN_GLIDE_MS, so moving the window or\nflipping the side sweeps. The setters are block-rate and look only at what\nchanged.",
       "parameters": [
         {
           "id": "time",
@@ -2411,14 +2699,34 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "Wet/dry, passed to process(), an equal-power crossfade (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2), so 0.5 puts both at ≈ 0.707 and the level holds across the knob. 0 is the dry signal untouched, 1 the wet alone."
+          "note": "Wet/dry, passed to process(), a crossfade with the wet raised (wetDryGains in util/wetDry.hpp): dry at cos(mix · π/2), wet at sin(mix · π/2) · WET_BOOST (2, +6 dB), so 0.5 puts the dry at ≈ 0.707 and the wet at ≈ 1.414. 0 is the dry signal untouched, 1 the wet alone at WET_BOOST."
+        },
+        {
+          "id": "direction",
+          "name": "Direction",
+          "kind": "enum",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Forward",
+            "Reverse",
+            "Alternate"
+          ],
+          "note": "How the echoes play (DIRECTION_LABELS in windowDelayMath.hpp): Forward as played; Reverse every echo backwards (the input enters reversed, each later echo a copy of it); Alternate a round (ping and pong) forward, the next reversed, the next forward again. A line read backwards plays each Time-long stretch back to front, Time late on average as the forward tap is (reverseTap in WindowDelay.hpp); a change crossfades over PAN_GLIDE_MS."
         }
       ],
       "api": [
         "class WindowDelay",
         "void prepare(double sampleRate)",
         "void reset()",
-        "void setParams(double time, double sync, double feedback, double center, double width, double side, double tempo)",
+        "void setParams(double time, double sync, double feedback, double center, double width, double side, double tempo, double direction = DIRECTION_FORWARD)",
         "void process(float* left, float* right, int offset, int n, double mix)"
       ],
       "runtimeFacts": {
@@ -2435,14 +2743,14 @@
         {
           "path": "src/dsp/fx/WindowDelay.hpp",
           "role": "entry",
-          "sha256": "082b357f0590ac0ad93e70b59204ad22d1b17559120eb6816f293f358c165283",
-          "bytes": 6722
+          "sha256": "7e6d13837acfe95336746f9416cc5f5608b16bc4a83c203ddcd3fef80d5dcb92",
+          "bytes": 10719
         },
         {
           "path": "src/dsp/fx/windowDelayMath.hpp",
           "role": "dependency",
-          "sha256": "d051de55623413cd88276f947f0ff63fb19815bb3b99f8cdf9ff6028df1933ac",
-          "bytes": 3501
+          "sha256": "74ef51aae458ead5fafd6aaf55b3264e3915e56226bffb11dd0c5cef0ef4610d",
+          "bytes": 3794
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -2459,8 +2767,8 @@
         {
           "path": "src/dsp/util/wetDry.hpp",
           "role": "dependency",
-          "sha256": "67b28bd3da4561f4a856407b8dc533b8a8d3a346a3e9893d40e7fe763b28a85f",
-          "bytes": 863
+          "sha256": "498b9e3d66d37f0024ba46c5ab7b83bda553a05b2eaac0a83688ad880f2e16b5",
+          "bytes": 1040
         },
         {
           "path": "test/harness/check.hpp",
@@ -2477,16 +2785,264 @@
         {
           "path": "test/dsp/window-delay.test.cpp",
           "role": "test",
-          "sha256": "2bed64729e256a01308f1cc809acbb3531f115363751e06e855f7436c267d641",
-          "bytes": 4707
+          "sha256": "bd47a5fd2e57b8cc7c50e2002a609984ed75bee479c618fce2877d3a601db437",
+          "bytes": 8756
         }
       ],
-      "bundleHash": "5de88f5ab3c08e614529cdc727a078596d0fe4ba0098d6877bc7bf5da29876a6"
+      "bundleHash": "334b3181d4d69245e3a158d1199cbc88a9cd6fd26cb9cd37b24101b082ea8b21"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "mod.aftertouch",
+      "version": "3.0.1",
+      "kind": "dsp",
+      "category": "mod",
+      "engine": "modulation",
+      "stages": [
+        "voice"
+      ],
+      "name": "Aftertouch",
+      "summary": "A mod source from how hard a held key is pressed: Type picks channel pressure, poly pressure or both; a curve sets the mod amount for each pressure (Low its value at no pressure, High at full pressure, −100..+100 each, bowed by Bend), Smoothing glides it, and Intensity scales the whole output toward 0. Several can run at once, each with its own curve, so each target answers pressure its own way.",
+      "tags": [
+        "aftertouch",
+        "pressure",
+        "expression",
+        "per-voice",
+        "modulation",
+        "modulation-source",
+        "source"
+      ],
+      "favorite": false,
+      "modSource": "aftertouch",
+      "runtime": "dsp",
+      "entry": "src/dsp/mod/Aftertouch.hpp",
+      "tests": [
+        "test/dsp/aftertouch.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "gate",
+          "name": "Note on",
+          "kind": "event",
+          "direction": "in",
+          "rate": "block",
+          "description": "noteOn() starts the note at no pressure: the value lands on the curve's Low at once."
+        },
+        {
+          "id": "pressure",
+          "name": "Pressure in",
+          "kind": "event",
+          "direction": "in",
+          "rate": "block",
+          "description": "pressure(poly, raw 0..127) for each channel pressure message, and each poly pressure message for the voice's key; taken when Type accepts it."
+        },
+        {
+          "id": "params",
+          "name": "Type, low, high, bend, smoothing, intensity",
+          "kind": "control",
+          "direction": "in",
+          "rate": "block",
+          "description": "setParams(type, low, high, bend, smoothing, intensity) whenever a param changes."
+        },
+        {
+          "id": "out",
+          "name": "Aftertouch out",
+          "kind": "control",
+          "direction": "out",
+          "rate": "sample",
+          "description": "advance(n) once per block: the pressure through the curve and Smoothing, scaled by Intensity, −1..1 (−100..+100)."
+        }
+      ],
+      "host": "A voice owns one AftertouchSource: prepare(sampleRate), setParams on param changes, noteOn() at each note start, press(raw) for each pressure message its Type accepts (channel pressure, and poly pressure for the voice's key), then advance(n) once per block for the voice's routing. It is a Mod mode source (modSource aftertouch, −1..1 like an LFO): placing an Aftertouch panel on a mod page adds the block.",
+      "notes": [
+        "The Aftertouch panel (control.aftertouch) sets Type on buttons along its top, Low and High on its curve's two end handles, Bend on its middle, and Intensity on the fader down its right side; Smoothing has no control on the panel (reach it in Mod mode or More settings).",
+        "Aftertouch reaches nothing on its own: route it in Mod mode to what pressure should move.",
+        "There is no level: each Mod mode route's level is the depth."
+      ],
+      "perf": {
+        "cpu": "One pow() and at most one exp() per block; nothing per sample beyond a fill."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/mod.aftertouch.json",
+      "purpose": "Aftertouch: how hard a held key is pressed, as a modulation source (the mod mode source \"AT\"), the way Velocity is\n(mod/Velocity.hpp) but moving while the note is held. Several can run at once, each with its own curve,\nso each target can answer pressure its own way.\n\n  Type        which messages it listens to: Channel (channel pressure, one value for every voice), Poly (polyphonic\n              key pressure, each note its own) or Both (whichever arrives).\n  The curve   the mod amount −1..1 for each pressure: Low is its value with no pressure, High at full pressure,\n              and Bend bows it between them (util/responseCurve.hpp), as Key Tracking's and Velocity's:\n                u = responseCurve(pressure / 127, Bend, Low, High)\n  Smoothing   a one-pole glide of u toward the latest pressure (util/blockSmoother.hpp), 0..AFTERTOUCH_SMOOTHING_MAX\n              ms, so a coarse controller does not step.\n  Intensity   scales the whole output toward 0: out = Intensity · smoothed u.\n\nEach voice owns one per Aftertouch block. Call prepare(sampleRate), setParams on param changes, noteOn() at each note\nstart (no pressure yet), press(raw) for each pressure message it accepts, and advance(n) once per block for the\nvalue. Nothing allocates.",
+      "parameters": [
+        {
+          "id": "type",
+          "name": "Type",
+          "kind": "enum",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Channel",
+            "Poly",
+            "Both"
+          ],
+          "note": "Which messages it listens to: channel pressure (every voice), polyphonic key pressure (each voice its own key's), or either."
+        },
+        {
+          "id": "low",
+          "name": "Low",
+          "kind": "float",
+          "min": -1,
+          "max": 1,
+          "default": -0.5,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "The curve's value at no pressure, −1..1 (−100..+100). Above High, the curve falls."
+        },
+        {
+          "id": "high",
+          "name": "High",
+          "kind": "float",
+          "min": -1,
+          "max": 1,
+          "default": 0.5,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "The curve's value at full pressure, −1..1 (−100..+100)."
+        },
+        {
+          "id": "bend",
+          "name": "Bend",
+          "kind": "float",
+          "min": -1,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "Bows the curve between Low and High: responseCurve(pressure / 127, Bend, Low, High) (util/responseCurve.hpp). 0 is straight, −1 rises fast and levels off, +1 starts slow and rises late."
+        },
+        {
+          "id": "smoothing",
+          "name": "Smoothing",
+          "kind": "float",
+          "min": 0,
+          "max": 500,
+          "default": 20,
+          "taper": "linear",
+          "unit": "ms",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "A one-pole glide of the curve's value toward the latest pressure; 0 is none."
+        },
+        {
+          "id": "intensity",
+          "name": "Intensity",
+          "kind": "float",
+          "min": 0,
+          "max": 1,
+          "default": 1,
+          "taper": "amp",
+          "unit": "amp",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "Scales the whole output toward 0: out = Intensity × the smoothed curve value. 0 sends nothing."
+        }
+      ],
+      "api": [
+        "constexpr int AFTERTOUCH_CHANNEL",
+        "constexpr int AFTERTOUCH_POLY",
+        "constexpr int AFTERTOUCH_BOTH",
+        "constexpr const char* AFTERTOUCH_TYPE_LABELS[]",
+        "constexpr double AFTERTOUCH_TYPE_DEFAULT",
+        "constexpr double AFTERTOUCH_LOW_DEFAULT",
+        "constexpr double AFTERTOUCH_HIGH_DEFAULT",
+        "constexpr double AFTERTOUCH_BEND_DEFAULT",
+        "constexpr double AFTERTOUCH_SMOOTHING_MAX",
+        "constexpr double AFTERTOUCH_SMOOTHING_DEFAULT",
+        "constexpr double AFTERTOUCH_INTENSITY_DEFAULT",
+        "class AftertouchSource",
+        "void prepare(double sampleRate)",
+        "void setParams(double typeValue, double lowValue, double highValue, double bendValue, double smoothingMs, double intensityValue)",
+        "bool accepts(bool poly) const",
+        "void press(double raw)",
+        "void noteOn()",
+        "double advance(int n)",
+        "double curve() const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/mod/Aftertouch.hpp",
+          "role": "entry",
+          "sha256": "bc2f5fd7b23e99418a5d10e57fe54bbf7fcc578e94add5d8e1d57678b2e79856",
+          "bytes": 4059
+        },
+        {
+          "path": "src/dsp/util/blockSmoother.hpp",
+          "role": "dependency",
+          "sha256": "507dae32d5abf82fd9225c20e6bdde8c6d37ffe7da0babbe07b229e923c3e227",
+          "bytes": 1305
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "src/dsp/util/responseCurve.hpp",
+          "role": "dependency",
+          "sha256": "f395ff1b95bb87c0805ad21ecffb70cc99061958e48a8f441ca57e2651bf82fe",
+          "bytes": 1492
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/aftertouch.test.cpp",
+          "role": "test",
+          "sha256": "1a253302f01f1cf6305af664e2a45be4de90a1735d55fd393ed3688fa16fe256",
+          "bytes": 1770
+        }
+      ],
+      "bundleHash": "c2da3c1ec523a5b931b9a2a91d763c1e0027fc492527593166d430ea043efca3"
     },
     {
       "schema": "lemnos-part/1",
       "id": "mod.keytrack",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kind": "dsp",
       "category": "mod",
       "engine": "modulation",
@@ -2494,7 +3050,7 @@
         "voice"
       ],
       "name": "Key tracking",
-      "summary": "A mod source from the key a note was played on, across the whole keyboard: a curve from the lowest key to the highest, bowed by Curve, rising or falling (Direction), lands between the Polarity Window's two lines (Low and High, −100..+100), times Intensity. Set at note-on and held for the note; glide and pitch bend never move it.",
+      "summary": "A mod source from the key a note was played on, across the whole keyboard: a curve from the lowest key (Low, −100..+100) to the highest (High), bowed by Bend, times Intensity. Set at note-on and held for the note; glide and pitch bend never move it.",
       "tags": [
         "key-tracking",
         "per-voice",
@@ -2520,11 +3076,11 @@
         },
         {
           "id": "params",
-          "name": "Direction, curve, low, high, intensity",
+          "name": "Low, high, bend, intensity",
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(direction, curve, low, high, intensity) whenever a param changes."
+          "description": "setParams(low, high, bend, intensity) whenever a param changes."
         },
         {
           "id": "out",
@@ -2532,59 +3088,25 @@
           "kind": "control",
           "direction": "out",
           "rate": "sample",
-          "description": "value(): the held key through the curve, the direction and the window, times Intensity, −1..1 (−100..+100), constant for the note."
+          "description": "value(): the held key through the curve, times Intensity, −1..1 (−100..+100), constant for the note."
         }
       ],
       "host": "A voice owns one Keytrack: setParams on param changes, noteOn(key) at each note start with the key played (not the gliding pitch), then read value() for the voice's routing. It is a Mod mode source (modSource key, −1..1 like an LFO): placing a Key Tracking component on a mod page adds its block.",
       "notes": [
-        "The Key Tracking component (control.key-tracking, sketch SK049) sets Direction on a switch, Curve on a handle along the curve's diagonal, Low and High with one handle in its Polarity Window (as the Pan pad's: across is the centre, down the width), and Intensity on a strip.",
+        "The Key Tracking component (control.key-tracking) sets Low and High on its curve's two ends, Bend on its middle (as the Aftertouch component's pressure curve), and Intensity on a fader down its right side.",
         "Key tracking, not pitch tracking: portamento and pitch bend never move it.",
         "Intensity scales the whole output; each Mod mode route's level scales it again."
       ],
       "perf": {
-        "cpu": "One exp() per block at most (none at Curve 0); nothing per sample beyond a fill."
+        "cpu": "One exp() per block at most (none at Bend 0); nothing per sample beyond a fill."
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/mod.keytrack.json",
-      "purpose": "Key tracking: the key a note was played on as a modulation source (the mod mode source \"KEY\"), set at note-on and held\nfor the note. It follows the key, not the pitch: glide and pitch bend never move it.\n\nThree steps:\n  The curve      how far along the keyboard the key is, bowed by Curve (util/responseCurve.hpp), 0..1:\n                   u = responseCurve(key / 127, Curve)\n  The direction  Rising keeps it, Falling turns it over: u = 1 − u, so the lowest key gets the curve's top.\n  The window     where that 0..1 lands, between the Polarity Window's two lines Low and High (−1..1), scaled by\n                 Intensity:\n                   out = Intensity · (Low + (High − Low) · u)\n\nPure state and arithmetic; nothing allocates.",
+      "purpose": "Key tracking: the key a note was played on as a modulation source (the mod mode source \"KEY\"), set at note-on and held\nfor the note. It follows the key, not the pitch: glide and pitch bend never move it.\n\nA curve across the whole keyboard (util/responseCurve.hpp), times Intensity:\n\n  out = Intensity · responseCurve(key / 127, Bend, Low, High)\n\nLow (−1..1) is the lowest key's value, High (−1..1) the highest's, and Bend bows the curve between them (0 straight,\n−1 rises fast and levels off, +1 starts slow and rises late). Low above High falls toward the top of the keyboard.\nPure state and arithmetic; nothing allocates.",
       "parameters": [
         {
-          "id": "direction",
-          "name": "Direction",
-          "kind": "enum",
-          "min": 0,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "enumLabels": [
-            "Rising",
-            "Falling"
-          ],
-          "note": "Rising: the lowest key lands on Low and the highest on High. Falling turns the curve over: the lowest key lands on High, the highest on Low."
-        },
-        {
-          "id": "curve",
-          "name": "Curve",
-          "kind": "float",
-          "min": -1,
-          "max": 1,
-          "default": 0,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "Bows the curve from the lowest key to the highest: responseCurve(key / 127, Curve) (util/responseCurve.hpp). 0 is straight, +1 starts slow and rises late, −1 rises fast and levels off."
-        },
-        {
           "id": "low",
-          "name": "Window low",
+          "name": "Low",
           "kind": "float",
           "min": -1,
           "max": 1,
@@ -2595,11 +3117,11 @@
           "modulatable": false,
           "audioRate": false,
           "declared": true,
-          "note": "The Polarity Window's left line, −1..1 (−100..+100): where the curve's 0 lands (the lowest key when Rising)."
+          "note": "The curve's value at the lowest key, −1..1 (−100..+100). Above High, the curve falls toward the top of the keyboard."
         },
         {
           "id": "high",
-          "name": "Window high",
+          "name": "High",
           "kind": "float",
           "min": -1,
           "max": 1,
@@ -2610,7 +3132,22 @@
           "modulatable": false,
           "audioRate": false,
           "declared": true,
-          "note": "The Polarity Window's right line, −1..1 (−100..+100): where the curve's 1 lands (the highest key when Rising). out = Intensity · (Low + (High − Low) · u)."
+          "note": "The curve's value at the highest key, −1..1 (−100..+100). out = Intensity · responseCurve(key / 127, Bend, Low, High)."
+        },
+        {
+          "id": "bend",
+          "name": "Bend",
+          "kind": "float",
+          "min": -1,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "Bows the curve between Low and High (util/responseCurve.hpp). 0 is straight, +1 starts slow and rises late, −1 rises fast and levels off."
         },
         {
           "id": "intensity",
@@ -2630,16 +3167,14 @@
       ],
       "api": [
         "constexpr double KEYTRACK_HIGHEST_KEY",
-        "constexpr double KEYTRACK_DIRECTION_DEFAULT",
-        "constexpr double KEYTRACK_CURVE_DEFAULT",
         "constexpr double KEYTRACK_LOW_DEFAULT",
         "constexpr double KEYTRACK_HIGH_DEFAULT",
+        "constexpr double KEYTRACK_BEND_DEFAULT",
         "constexpr double KEYTRACK_INTENSITY_DEFAULT",
-        "inline double keytrackCurve(double key, double curve, bool falling)",
+        "inline double keytrackCurve(double key, double bend, double low, double high)",
         "class Keytrack",
-        "void setParams(double directionValue, double curveValue, double lowValue, double highValue, double intensityValue)",
+        "void setParams(double lowValue, double highValue, double bendValue, double intensityValue)",
         "void noteOn(double noteKey)",
-        "double position() const",
         "double value() const"
       ],
       "runtimeFacts": {
@@ -2656,8 +3191,8 @@
         {
           "path": "src/dsp/mod/Keytrack.hpp",
           "role": "entry",
-          "sha256": "8de769d701974f3fafb473f9775fc6162a590a6dd786314e4b77923077449f88",
-          "bytes": 2672
+          "sha256": "efe8f919b6cdd94480d2458e5526623da88df764d25c49bd62e0fe4658fcdd21",
+          "bytes": 2135
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -2680,16 +3215,16 @@
         {
           "path": "test/dsp/keytrack.test.cpp",
           "role": "test",
-          "sha256": "1fff71c4026d4dc5f3fc98471261326c1ea167129bb5ffeb0cdfa6a7d1b3422d",
-          "bytes": 1702
+          "sha256": "d0eb0900a9c4a08f6a5785167f30398dc4137dc7015234fe05d2bc2496cf3ab2",
+          "bytes": 1190
         }
       ],
-      "bundleHash": "70ebcbc205321b66f46aa1740e0412f62757630eb6044b503fc5c11cba7b02b2"
+      "bundleHash": "f0135166cc41ca797398c20cca52f45a532ee13084b19aa940167fe0c931f7ee"
     },
     {
       "schema": "lemnos-part/1",
       "id": "mod.lfo",
-      "version": "4.0.2",
+      "version": "4.0.3",
       "kind": "dsp",
       "category": "mod",
       "engine": "modulation",
@@ -2921,8 +3456,8 @@
         {
           "path": "src/dsp/mod/lfoMath.hpp",
           "role": "dependency",
-          "sha256": "11fe48ca6eebdd6afff599ef5651cb0c355b3f8f704923e356684ecc4b672b7d",
-          "bytes": 6089
+          "sha256": "13002236f72b89a0f4c80ad5f5d6c0e7a2337ec2f7f739257a3bdf906040c8d2",
+          "bytes": 6077
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -2949,7 +3484,7 @@
           "bytes": 6423
         }
       ],
-      "bundleHash": "5b634e6c785e3ba5fa1abbdfa761a35ecccd7b1193878802187c888dfd9ed9df"
+      "bundleHash": "6fc06e075bc9b5f343195d232b883b0e46ac7d7f9a9092e2f901c8f76ee074ac"
     },
     {
       "schema": "lemnos-part/1",
@@ -2962,7 +3497,7 @@
         "voice"
       ],
       "name": "Velocity",
-      "summary": "A mod source from the velocity a note was played at: a curve sets the output −100..+100 for each velocity in two halves that meet at 0 at the Split velocity. Piano is the output at the softest note and Forte at the hardest, each half bent by its own curve, so Piano +100 and Forte 0 send more for gentle notes. Set at note-on and held for the note. Several can run at once, each with its own curve, so each target answers velocity its own way.",
+      "summary": "A mod source from the velocity a note was played at, as one output 0..1 (0..100): a curve from the softest note to the hardest, Low its height at the softest, High at the hardest, bowed by Bend. Set at note-on and held for the note. Several can run at once, each with its own curve, so each target answers velocity its own way: one usually wired into the VCA's Control in so harder notes play louder, others routed in Mod mode.",
       "tags": [
         "velocity",
         "per-voice",
@@ -2988,11 +3523,11 @@
         },
         {
           "id": "params",
-          "name": "Split, levels and curves",
+          "name": "Low, high, bend",
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(split, piano, pianoCurve, forte, forteCurve) whenever a param changes."
+          "description": "setParams(low, high, bend) whenever a param changes."
         },
         {
           "id": "out",
@@ -3000,85 +3535,54 @@
           "kind": "control",
           "direction": "out",
           "rate": "sample",
-          "description": "value(): the held velocity through the split curve, −1..1 (−100..+100), constant for the note."
+          "description": "value(): the held velocity through the curve, 0..1, constant for the note. Wire it into the VCA's Control in (it multiplies the envelope) so harder notes play louder, or route it in Mod mode."
         }
       ],
-      "host": "A voice owns one VelocitySource: setParams on param changes, noteOn(velocity) at each note start with the note's velocity 0..1, then read value() for the voice's routing. It is a Mod mode source (modSource velocity, −1..1 like an LFO): placing a Velocity panel on a mod page adds the block.",
+      "host": "A voice owns one VelocitySource per block: setParams on param changes, noteOn(velocity) at each note start with the note's velocity 0..1, then read value() for the voice. It is a Mod mode source (modSource velocity, 0..1 like an envelope): placing a Velocity component on a mod page adds its block.",
       "notes": [
-        "The Velocity panel (control.velocity) sets Split on a band along its top, and each end's level (up and down) and curve (across) on a handle in its half of the graph.",
-        "Velocity reaches nothing on its own: the amps take no velocity, so a patch that should get louder with harder notes routes a Velocity source to the amp's Gain.",
-        "There is no level: each Mod mode route's level is the depth."
+        "The Velocity component (control.velocity) sets Low and High on its curve's two ends and Bend on its middle, as the Aftertouch component's pressure curve.",
+        "Velocity reaches nothing on its own: the amps take no velocity, so a patch that should get louder with harder notes wires one Velocity block's out into the VCA's Control in."
       ],
       "perf": {
-        "cpu": "Two exp() per block at most (none at Curve 0); nothing per sample beyond a fill."
+        "cpu": "One exp() per block at most; nothing per sample beyond a fill."
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/mod.velocity.json",
-      "purpose": "Velocity: the velocity a note was played at as a modulation source (the mod mode source \"VEL\"), set at note-on and\nheld for the note. Several can run at once, each with its own curve, so each target can answer velocity its own way.\n\nThe curve gives the output −1..1 for each velocity in two halves that meet at the split point, where it is 0:\n  Split   a MIDI velocity 1..127; s = Split / 127.\n  Piano   the output at the softest note (velocity 0), −1..1; Piano Curve (−1..1) bends the half below the split.\n  Forte   the output at the hardest note (velocity 1), −1..1; Forte Curve (−1..1) bends the half from the split up.\n    v < s:  responseCurve(v / s, Piano Curve, Piano, 0)\n    v ≥ s:  responseCurve((v − s) / (1 − s), Forte Curve, 0, Forte)   (Forte itself when s = 1)\nSo Piano +1 and Forte 0 send more for gentle notes and nothing for hard ones.\n\nPure state and arithmetic; nothing allocates.",
+      "purpose": "Velocity: the velocity a note was played at as one modulation output, 0..1 (0..100), set at note-on and held for the\nnote (the mod mode source \"VEL\"). A curve from the softest note to the hardest (util/responseCurve.hpp):\n\n  out = responseCurve(velocity, Bend, Low, High)\n\nLow is the output at the softest note, High at the hardest, and Bend bows the curve between them (0 straight, −1 rises\nfast and levels off, +1 starts slow and rises late). Low above High falls: harder notes give less. Several can run at\nonce, each with its own curve, so each target answers velocity its own way. Pure state and arithmetic; nothing allocates.",
       "parameters": [
         {
-          "id": "split",
-          "name": "Split",
-          "kind": "int",
-          "min": 1,
-          "max": 127,
-          "default": 64,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "The MIDI velocity (1..127) where the two halves meet; the curve is 0 there."
-        },
-        {
-          "id": "piano",
-          "name": "Piano Level",
+          "id": "low",
+          "name": "Low",
           "kind": "float",
-          "min": -1,
-          "max": 1,
-          "default": -1,
-          "taper": "linear",
-          "unit": "",
-          "group": "main",
-          "modulatable": false,
-          "audioRate": false,
-          "declared": true,
-          "note": "The output at the softest note (velocity 0), −1..1 (−100..+100). The half below Split runs from it to 0."
-        },
-        {
-          "id": "pianoCurve",
-          "name": "Piano Curve",
-          "kind": "float",
-          "min": -1,
+          "min": 0,
           "max": 1,
           "default": 0,
           "taper": "linear",
-          "unit": "",
+          "unit": "%",
           "group": "main",
           "modulatable": false,
           "audioRate": false,
           "declared": true,
-          "note": "Bends the half below Split: responseCurve(v / s, Piano Curve, Piano, 0) (util/responseCurve.hpp), s = Split / 127. 0 is straight, −1 moves fast and levels off, +1 starts slow and moves late."
+          "note": "The curve's height at the softest note, 0..1. Above High, the curve falls."
         },
         {
-          "id": "forte",
-          "name": "Forte Level",
+          "id": "high",
+          "name": "High",
           "kind": "float",
-          "min": -1,
+          "min": 0,
           "max": 1,
           "default": 1,
           "taper": "linear",
-          "unit": "",
+          "unit": "%",
           "group": "main",
           "modulatable": false,
           "audioRate": false,
           "declared": true,
-          "note": "The output at the hardest note (velocity 127), −1..1 (−100..+100). The half from Split up runs from 0 to it."
+          "note": "The curve's height at the hardest note, 0..1."
         },
         {
-          "id": "forteCurve",
-          "name": "Forte Curve",
+          "id": "bend",
+          "name": "Bend",
           "kind": "float",
           "min": -1,
           "max": 1,
@@ -3089,18 +3593,15 @@
           "modulatable": false,
           "audioRate": false,
           "declared": true,
-          "note": "Bends the half from Split up: responseCurve((v − s) / (1 − s), Forte Curve, 0, Forte)."
+          "note": "Bows the curve between Low and High: responseCurve(velocity, Bend, Low, High) (util/responseCurve.hpp). 0 is straight, −1 rises fast and levels off, +1 starts slow and rises late."
         }
       ],
       "api": [
-        "constexpr double VELOCITY_SPLIT_DEFAULT",
-        "constexpr double VELOCITY_PIANO_DEFAULT",
-        "constexpr double VELOCITY_PIANO_CURVE_DEFAULT",
-        "constexpr double VELOCITY_FORTE_DEFAULT",
-        "constexpr double VELOCITY_FORTE_CURVE_DEFAULT",
-        "inline double velocityCurve(double velocity, double split, double piano, double pianoCurve, double forte, double forteCurve)",
+        "constexpr double VELOCITY_LOW_DEFAULT",
+        "constexpr double VELOCITY_HIGH_DEFAULT",
+        "constexpr double VELOCITY_BEND_DEFAULT",
         "class VelocitySource",
-        "void setParams(double splitValue, double pianoValue, double pianoCurveValue, double forteValue, double forteCurveValue)",
+        "void setParams(double lowValue, double highValue, double bendValue)",
         "void noteOn(double noteVelocity)",
         "double value() const"
       ],
@@ -3118,8 +3619,8 @@
         {
           "path": "src/dsp/mod/Velocity.hpp",
           "role": "entry",
-          "sha256": "d6a23f6470c7ba40da1c616d0d099eac015aa630bc3510d3991f66a821fe492c",
-          "bytes": 2937
+          "sha256": "32393c38edd3ca9aad8b297bebfe68fcde6510aeb0fd515d316ee8fedf61c3ec",
+          "bytes": 1651
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3142,16 +3643,16 @@
         {
           "path": "test/dsp/velocity.test.cpp",
           "role": "test",
-          "sha256": "1fb1845b3a08e2e98c99f90b29ac42490d8ef1cbe2f3e883f0103653f2d970f0",
-          "bytes": 2270
+          "sha256": "249a6e6ba5f5cb0e2a053eb0a65e58e56c1b32750fa5d093c0fc166785d17452",
+          "bytes": 1108
         }
       ],
-      "bundleHash": "6d467df90669802f79a93f4e5b5b550968783b4d37342d403eaed8b203ac234b"
+      "bundleHash": "cdef6cb8c3945b3368bdf0627ac2a2549f8077425f321457c1d030eb5d116460"
     },
     {
       "schema": "lemnos-part/1",
       "id": "mod.vibrato",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "kind": "dsp",
       "category": "mod",
       "engine": "modulation",
@@ -3205,7 +3706,7 @@
       "host": "A host owns one Vibrato per voice or one for the whole instrument — that choice is the host's, not the part's. It calls prepare(sampleRate), setParams each block, then process(out1, out2, offset, n) (either buffer may be null) or advance(n). It has no note-on: the cycle runs free.",
       "notes": [
         "Each output is routed on its own: an arrow from Intensity 1 out or Intensity 2 out into a block's parameters moves that parameter by the output's intensity times its range.",
-        "Mod mode's routes read a block's first control output, so as a source on a mod page this block gives Intensity 1 out only.",
+        "A cable made in mod mode takes Intensity 1 out, the first output; an arrow takes the output it is drawn from.",
         "An oscillator's cents reach ±50 ct, so Intensity 0.5 into cents is already the full ±50 ct."
       ],
       "perf": {
@@ -3291,8 +3792,8 @@
         {
           "path": "src/dsp/mod/lfoMath.hpp",
           "role": "dependency",
-          "sha256": "11fe48ca6eebdd6afff599ef5651cb0c355b3f8f704923e356684ecc4b672b7d",
-          "bytes": 6089
+          "sha256": "13002236f72b89a0f4c80ad5f5d6c0e7a2337ec2f7f739257a3bdf906040c8d2",
+          "bytes": 6077
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3319,12 +3820,12 @@
           "bytes": 3631
         }
       ],
-      "bundleHash": "aad765572688fa6c714a91776e2557eafec98755822067ed439aa8c350fa970e"
+      "bundleHash": "c002494892c970df12bffcf34d52d9cf82348c64980b22b23fe229711e1fce3b"
     },
     {
       "schema": "lemnos-part/1",
       "id": "motion.kfo",
-      "version": "3.0.6",
+      "version": "3.0.7",
       "kind": "dsp",
       "category": "motion",
       "engine": "motion",
@@ -3366,13 +3867,13 @@
       "host": "The engine runs it (KfoHost in the generated Engine.hpp, before each block): the page sends each KFO's and SOLOKFO's play, slot and recording as params (KFO.* / SOLO.*), each handle's position (HANDLE.*), and each take (lemnos_set_motion); it reads back each player's point and each driven handle's point (lemnos_watch) to draw them.",
       "notes": [
         "Period is seconds per loop whatever the recording's own length; phase shifts where in the loop playback reads; depth 1 plays the motion as recorded.",
-        "An unlinked KFO component plays its motion at its own length, full depth, by its Play button; a SOLOKFO plays its own handle the same way.",
+        "An unlinked KFO component plays its motion at its own length, full depth, by its Play button. A SOLOKFO plays its own handle with these settings and no block: the page sends them as params (SOLO.<handle>.*), period 0 the motion's own length.",
         "A path the engine cannot read (a zone path) is left out, reported as engine.kfo.target: the page still sets its parameters as the handle moves."
       ],
       "perf": {},
       "root": "dsp",
       "manifestPath": "library/parts/dsp/motion.kfo.json",
-      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
+      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **SOLOKFO** takes a KFO's or a KTT's settings from the page's own params, having no block: its type param says which\n  it plays as, and the block params of its spec are the page's. Its period param at 0 is its motion's own length.\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
       "parameters": [
         {
           "id": "period",
@@ -3465,6 +3966,7 @@
         "int firstTarget, targetCount",
         "int flight",
         "int speed",
+        "int type",
         "struct KfoTargetSpec",
         "int handle",
         "int on",
@@ -3516,8 +4018,8 @@
         {
           "path": "src/dsp/motion/KfoHost.hpp",
           "role": "entry",
-          "sha256": "39bd27a4471ebcc929b6aabb5fa03075c557e30dcb8d3b67509442d720a8892b",
-          "bytes": 17956
+          "sha256": "580de5caaffc1d4c15ea9ba058941b6e48d90f2cd841f9f35c8c09df76382c96",
+          "bytes": 19210
         },
         {
           "path": "src/dsp/motion/HandleFeel.hpp",
@@ -3528,8 +4030,8 @@
         {
           "path": "src/dsp/motion/MotionPlayer.hpp",
           "role": "dependency",
-          "sha256": "9b975f30d732cc1531479115695726d96965858407d7238615d069066d1d5675",
-          "bytes": 15716
+          "sha256": "44231be723c196d34aa4858d16c24c28edf0b8d0229f2e28bed8cc3797c87f3b",
+          "bytes": 16555
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3546,16 +4048,16 @@
         {
           "path": "test/dsp/kfo.test.cpp",
           "role": "test",
-          "sha256": "128d3bcccd323cbe26a2d57119a8745cecbec2531a6386c033f5660c42d0f101",
-          "bytes": 18687
+          "sha256": "7b47590bbbe16699068638d8c0fc71503d0638cc099fa6bf3153063b30e5fea1",
+          "bytes": 22367
         }
       ],
-      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
     },
     {
       "schema": "lemnos-part/1",
       "id": "motion.ktt",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kind": "dsp",
       "category": "motion",
       "engine": "motion",
@@ -3598,6 +4100,7 @@
       "host": "The engine runs it (KfoHost in the generated Engine.hpp, before each block): the page sends each KTT's play (armed), slot, recording and source as params (KFO.*) and each take (lemnos_set_motion); the synth tells it the key edges (keyEdge, as the Shared envelopes open and close) and the Shared and Global LFOs' waves after each block (setLfoWaves). It reads back each player's point and each driven handle's point (lemnos_watch) to draw them.",
       "notes": [
         "A KTT plays (is armed) from the start; its Play button disarms and arms it. A KTT that does not play, or records a take, takes no trigger.",
+        "A SOLOKFO may play as a KTT too (SOLO.<handle>.type 1), with these settings sent by the page and no block, so no fire: its trigger is the keys or a Shared or Global LFO.",
         "Slot 3 starts on the built-in roller coaster (KTT_COASTER, sketch SK056) until a take is recorded over it.",
         "A motion pad with no KTT block plays as a KFO only.",
         "An LFO trigger reads the LFO's wave at the end of each block, so a trace starts up to one block (at most 128 samples) after the crossing. A Voice LFO has one copy per voice and cannot be a trigger (engine.ktt.source)."
@@ -3605,7 +4108,7 @@
       "perf": {},
       "root": "dsp",
       "manifestPath": "library/parts/dsp/motion.ktt.json",
-      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
+      "purpose": "motion.kfo and motion.ktt in the engine: every KFO, KTT and SOLOKFO of a project played from tables the engine\ngenerator bakes (src/shared/kfo-tables.js), moving the handles they drive and setting the parameters those handles'\npaths set.\n\n- A **player** (MotionPlayer.hpp) is a KFO — linked to a motion.kfo block, whose period, direction, depth, phase and\n  play params set how it plays (kfoTick), or free, playing its motion at its own length — or a handle's SOLOKFO, or\n  a Flight KFO, which has no motion of its own: its point is a Gap Flight's ball (seq.gap-flight; setFlight, said\n  by the host before each process), and it drives its targets for as long as there is a ball, whatever play says.\n  The page sets its play, slot and recording params (levels: a change plays, stops or selects) and sends its takes\n  (setTake); a linked KFO also starts or stops when its block's play param changes (or starts at once when it is\n  on from the start), unless a take is under way.\n- A **KTT** (kinetic triggered trajectory, kind Triggered) is a KFO that traces its motion once each time its trigger\n  fires, over its motion.ktt block's speed (KttSettings; unlinked, the part's defaults), then lets its targets go. Its\n  play arms it: a KTT that does not play takes no trigger. Its trigger is the page's `source` param (KTT_SOURCE_*):\n  the keys (keyEdge: the first key down and, with Trigger on Retrigger, every new key; the last key up), a Shared or\n  Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param\n  fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger\n  during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).\n- A **SOLOKFO** takes a KFO's or a KTT's settings from the page's own params, having no block: its type param says which\n  it plays as, and the block params of its spec are the page's. Its period param at 0 is its motion's own length.\n- A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod\n  mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.\n- A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its\n  **entries**: each path its point moves, read (HandleReading; a zone path through its ZoneSpec in `zones`) and\n  landed on a parameter (SlotFeel).\n\nEach block, every playing player advances, turns its point by each target's rotation, scales it by depth around\nwhere the handle rested when playback started (kfoDepthPoint; the rest is taken the first block depth is below 1),\nand drives the handle: each entry's value goes to `apply(param, value)`. A parameter driven this block is **owned**:\nthe host's own setParam for it only keeps the value underneath (owns()), and when no player drives it any more its\nkept value is applied again. Players run in table order, KFOs before SOLOKFOs, so the last one to drive a handle wins.\n\nThe page draws what the engine plays from watch(): each player's point and whether it plays, and each handle's point\nand whether a player drove it.",
       "parameters": [
         {
           "id": "speed",
@@ -3726,6 +4229,7 @@
         "int firstTarget, targetCount",
         "int flight",
         "int speed",
+        "int type",
         "struct KfoTargetSpec",
         "int handle",
         "int on",
@@ -3777,8 +4281,8 @@
         {
           "path": "src/dsp/motion/KfoHost.hpp",
           "role": "entry",
-          "sha256": "39bd27a4471ebcc929b6aabb5fa03075c557e30dcb8d3b67509442d720a8892b",
-          "bytes": 17956
+          "sha256": "580de5caaffc1d4c15ea9ba058941b6e48d90f2cd841f9f35c8c09df76382c96",
+          "bytes": 19210
         },
         {
           "path": "src/dsp/motion/HandleFeel.hpp",
@@ -3789,8 +4293,8 @@
         {
           "path": "src/dsp/motion/MotionPlayer.hpp",
           "role": "dependency",
-          "sha256": "9b975f30d732cc1531479115695726d96965858407d7238615d069066d1d5675",
-          "bytes": 15716
+          "sha256": "44231be723c196d34aa4858d16c24c28edf0b8d0229f2e28bed8cc3797c87f3b",
+          "bytes": 16555
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3807,11 +4311,11 @@
         {
           "path": "test/dsp/kfo.test.cpp",
           "role": "test",
-          "sha256": "128d3bcccd323cbe26a2d57119a8745cecbec2531a6386c033f5660c42d0f101",
-          "bytes": 18687
+          "sha256": "7b47590bbbe16699068638d8c0fc71503d0638cc099fa6bf3153063b30e5fea1",
+          "bytes": 22367
         }
       ],
-      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
     },
     {
       "schema": "lemnos-part/1",
@@ -3970,6 +4474,174 @@
         }
       ],
       "bundleHash": "c2d55b89aa32fa1fefb4afbcc45d8f3960cebcb08546e04c0d599c6f0c73c1e0"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "version": "3.0.0",
+      "kind": "dsp",
+      "favorite": false,
+      "runtime": "dsp",
+      "perf": {},
+      "id": "note.midi-input",
+      "category": "note",
+      "engine": "note",
+      "stages": [
+        "shared"
+      ],
+      "name": "MIDI input",
+      "summary": "How incoming MIDI is read: the channels the mod wheel and sustain pedal are taken from. Velocity is not shaped here: each Velocity source (mod.velocity) has its own curve. The clock source is the Tempo block's (clock.tempo).",
+      "tags": [
+        "midi",
+        "mod wheel",
+        "pedal"
+      ],
+      "entry": "src/dsp/note/MidiInput.hpp",
+      "tests": [
+        "test/dsp/midi-input.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "params",
+          "name": "Params",
+          "kind": "control",
+          "direction": "in",
+          "rate": "block",
+          "description": "setRouting(modWheelChannel, pedalChannel) whenever a param changes."
+        },
+        {
+          "id": "midi",
+          "name": "MIDI in",
+          "kind": "event",
+          "direction": "in",
+          "rate": "block",
+          "description": "accepts(cc, channel) before applying a control change."
+        }
+      ],
+      "host": "The engine owns one MidiInput and reads every incoming MIDI message through it: a CC only if accepts(cc, channel). A note-on's velocity 1..127 reaches the voices as velocity / 127, unshaped.",
+      "notes": [
+        "Velocity 0 is a note-off.",
+        "Velocity is shaped per target by Velocity sources (mod.velocity), not here."
+      ],
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/note.midi-input.json",
+      "purpose": "MIDI input settings: how incoming notes and controllers are read before anything plays them.\n\nMod wheel channel, Pedal channel — the MIDI channel the mod wheel (CC 1) and the sustain pedal (CC 64) are taken\n  from: Omni (any channel) or 1..16. A controller on another channel is ignored.\n\nPure arithmetic; nothing allocates.",
+      "parameters": [
+        {
+          "id": "modWheelChannel",
+          "name": "Mod wheel channel",
+          "kind": "enum",
+          "min": 0,
+          "max": 16,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Omni",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16"
+          ],
+          "note": "The channel the mod wheel (CC 1) is taken from; Omni takes any."
+        },
+        {
+          "id": "pedalChannel",
+          "name": "Pedal channel",
+          "kind": "enum",
+          "min": 0,
+          "max": 16,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "Omni",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16"
+          ],
+          "note": "The channel the sustain pedal (CC 64) is taken from; Omni takes any."
+        }
+      ],
+      "api": [
+        "constexpr int MIDI_OMNI",
+        "constexpr const char* MIDI_CHANNEL_LABELS[]",
+        "constexpr int MIDI_CC_MOD_WHEEL",
+        "constexpr int MIDI_CC_SUSTAIN",
+        "inline bool channelAccepts(int setting, int channel)",
+        "class MidiInput",
+        "void setRouting(double modWheelChannel, double pedalChannel)",
+        "bool accepts(int cc, int channel) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/note/MidiInput.hpp",
+          "role": "entry",
+          "sha256": "781302f882dc0116622279fbbf7c86a5f384b07aa4954f24857633b6087c66c5",
+          "bytes": 1681
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/dsp/midi-input.test.cpp",
+          "role": "test",
+          "sha256": "e51a02b4a2c5edf8868cd946fb99b7cd20cc1b792de0dac3fbb8091587389220",
+          "bytes": 435
+        }
+      ],
+      "bundleHash": "3b292818f695c76d18a51e87055e7b6c2da4a16a726e9073dbc6cfe1d98f88ab"
     },
     {
       "schema": "lemnos-part/1",
@@ -4337,7 +5009,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "osc.cross-mod",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "kind": "dsp",
       "category": "osc",
       "engine": "audio",
@@ -4399,7 +5071,8 @@
       "notes": [
         "Wiring in the Architecture chart: each modulator oscillator's Audio out into Modulator 1 in or Modulator 2 in, and Phase out into the carrier oscillator's Phase in. The modulators keep their own arrows into the audio path.",
         "With both amounts at 0 the phase signal is silence, and the carrier plays as it does with nothing wired.",
-        "A modulator's Level scales what arrives here, so turning it down in the mix also weakens its cross mod."
+        "A modulator's Level scales what arrives here, so turning it down in the mix also weakens its cross mod.",
+        "It does not sync oscillators: hard sync is osc.sync's, wired on its own arrows, and the two play together."
       ],
       "perf": {
         "cpu": "Two multiplies and an add per sample."
@@ -4500,8 +5173,139 @@
     },
     {
       "schema": "lemnos-part/1",
+      "id": "osc.sync",
+      "version": "1.0.0",
+      "kind": "dsp",
+      "category": "osc",
+      "engine": "audio",
+      "stages": [
+        "voice"
+      ],
+      "name": "Sync",
+      "summary": "The on/off switch of hard sync: while Sync is on, it passes a master oscillator's cycle starts on to the oscillators wired to it, so each starts its cycle over whenever the master starts one and its tone follows the master's pitch. Off, it passes nothing and they run free.",
+      "tags": [
+        "oscillator",
+        "hard sync",
+        "sync"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/osc/HardSync.hpp",
+      "tests": [
+        "test/dsp/hard-sync.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "sync-in",
+          "name": "Sync in",
+          "kind": "control",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 1,
+          "ahead": true,
+          "description": "The master's hard-sync signal (osc.wavetable's Sync out). An ahead input: fed only by an ahead output, by one arrow."
+        },
+        {
+          "id": "params",
+          "name": "Sync",
+          "kind": "control",
+          "direction": "in",
+          "rate": "block",
+          "description": "setParams(sync) each block."
+        },
+        {
+          "id": "sync-out",
+          "name": "Sync out",
+          "kind": "control",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 1,
+          "ahead": true,
+          "description": "Sync in while Sync is on, else nothing (process). An ahead output, written before the synced oscillators render: it goes into each one's Sync in."
+        }
+      ],
+      "host": "A host owns one HardSync per voice, calls setParams(sync) each block, then process(syncIn, syncOut, offset, n) after the master's predictSync and before the synced oscillators render.",
+      "notes": [
+        "Wiring in the Architecture chart: the master oscillator's Sync out into Sync in, and Sync out into the Sync in of each oscillator to sync, as many as wanted.",
+        "These are ahead arrows: they run before the synced oscillators render, so they make no loop even when those oscillators feed the master's Phase in (osc.cross-mod).",
+        "The oscillators do the syncing (osc.wavetable's Sync in, its restart smoothed); this only switches it."
+      ],
+      "perf": {
+        "cpu": "One copy per sample."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/osc.sync.json",
+      "purpose": "Hard sync's switch: passes a master oscillator's sync signal (osc/WavetableOscillator.hpp, Sync) on to the oscillators\nit syncs.\n\nSync — on or off. While on, the signal goes through as it is, so each synced oscillator starts its cycle over\nwhenever the master starts one; while off it passes nothing, and they run free.\n\nIt runs before the synced oscillators render (the engine's ahead step). It keeps nothing between blocks but its\nsetting, and allocates nothing.",
+      "parameters": [
+        {
+          "id": "sync",
+          "name": "Sync",
+          "kind": "bool",
+          "min": 0,
+          "max": 1,
+          "default": 0,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "note": "On: Sync out is Sync in, the master's cycle starts. Off (the default): Sync out is nothing."
+        }
+      ],
+      "api": [
+        "class HardSync",
+        "void setParams(double sync)",
+        "void process(const float* in, float* out, int offset, int n) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/osc/HardSync.hpp",
+          "role": "entry",
+          "sha256": "c768f0cc13b4dbee3d6d5cb9a428dfbd333cc10a79f17072eab177c7b0239bd0",
+          "bytes": 1056
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/hard-sync.test.cpp",
+          "role": "test",
+          "sha256": "b371d05c19cbbfc28ec0474e9f7d76dad64ec4a7c51577d264ba665cd453adb9",
+          "bytes": 1147
+        }
+      ],
+      "bundleHash": "4dd1188ee762f0a2177b9a1ddb8c0b3475cd6b39c27441f3dd53c02ce70864eb"
+    },
+    {
+      "schema": "lemnos-part/1",
       "id": "osc.wavetable",
-      "version": "2.3.0",
+      "version": "2.5.1",
       "kind": "dsp",
       "category": "osc",
       "engine": "audio",
@@ -4509,7 +5313,7 @@
         "voice"
       ],
       "name": "Wavetable oscillator",
-      "summary": "A band-limited wavetable oscillator whose Shape morphs continuously Sine → Triangle → Saw → Square → Pulse (past Square the pulse narrows), with Width, Octave, Semitones and Cents of tuning from the played pitch, Level, and Phase reset.",
+      "summary": "A band-limited wavetable oscillator whose Shape morphs continuously Sine → Triangle → Saw → Square → Pulse (past Square the pulse narrows), with Width, Octave, Semitones, Cents and a smooth Pitch of tuning from the played pitch, Level, and Phase reset.",
       "tags": [
         "oscillator",
         "wavetable",
@@ -4540,7 +5344,17 @@
           "direction": "in",
           "rate": "sample",
           "channels": 1,
-          "description": "A phase-modulation signal, in cycles, one value per sample (osc.cross-mod's Phase out): process(out, offset, n, pm) hands each value to tick(). Every unison copy takes it alike. Null (nothing wired) is no modulation."
+          "description": "A phase-modulation signal, in cycles, one value per sample (osc.cross-mod's Phase out): process(out, offset, n, pm) adds each value to the phase the table is read at. Every unison copy takes it alike. Null (nothing wired) is no modulation."
+        },
+        {
+          "id": "sync-in",
+          "name": "Sync in",
+          "kind": "control",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 1,
+          "ahead": true,
+          "description": "A hard-sync signal, one value per sample (another oscillator's Sync out, usually through osc.sync, its on/off switch): 0 is nothing; v in (0, 1] starts this oscillator's cycle over v of a sample after that sample, the jump band-limited by a two-sample polyBLEP. Every unison copy takes it alike. Null (nothing wired) is no sync. An ahead input: fed only by an ahead output."
         },
         {
           "id": "params",
@@ -4548,7 +5362,7 @@
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(shape, octave, semitones, cents, width, level, phaseReset) each block."
+          "description": "setParams(shape, octave, semitones, cents, width, level, phaseReset, pitch) each block."
         },
         {
           "id": "note-on",
@@ -4565,23 +5379,34 @@
           "direction": "out",
           "rate": "sample",
           "channels": 1,
-          "description": "process(out, offset, n) writes n samples; the frequency glides across the block from the last block's."
+          "description": "process(out, offset, n, pm, sync) writes n samples; the frequency glides across the block from the last block's."
+        },
+        {
+          "id": "sync-out",
+          "name": "Sync out",
+          "kind": "control",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 1,
+          "ahead": true,
+          "description": "Where this oscillator starts its cycles in the block, the same signal as Sync in (its own Sync in followed). An ahead output: predictSync() writes it in the engine's ahead step, before the oscillators it syncs render and before this oscillator's own process(), so it can sync the oscillators that feed this one's Phase in."
         }
       ],
-      "host": "A host owns one WavetableOscillator per voice and oscillator, calls prepare(sampleRate) (the tables are built once per sample rate and shared), setPitch and setParams each block, noteOn(sounding) on a note-on (sounding: whether the voice's amp envelope had not finished), then process(out, offset, n), or process(out, offset, n, pm) with a phase-modulation buffer.",
+      "host": "A host owns one WavetableOscillator per voice and oscillator, calls prepare(sampleRate) (the tables are built once per sample rate and shared), setPitch and setParams each block, noteOn(sounding) on a note-on (sounding: whether the voice's amp envelope had not finished), then process(out, offset, n), or process(out, offset, n, pm, sync) with a phase-modulation buffer and a sync signal. A host that reads Sync out calls predictSync(syncOut, offset, n, syncIn) first in the same block, after setPitch and setParams.",
       "notes": [
         "One table per octave (mip), each holding only the harmonics below Nyquist for that octave; folded harmonics stay more than 40 dB below the fundamental up to G7.",
         "The pulse is two saw reads offset by the width and subtracted: band-limited at any width, and in phase with the saw so the Saw → Square morph fills in.",
         "tick(inc, pm, pwm) takes a phase-modulation offset in cycles; FmOperators (osc.fm-operators) uses it.",
         "Phase in takes a phase-modulation signal for cross mod (osc.cross-mod). While it is modulated the table is picked from the highest frequency the block plays, the pitch plus how fast the phase signal moves, so the oscillator's own harmonics stay under Nyquist; the sidebands a deep or high modulator adds are not limited, and nothing oversamples.",
-        "Takes unison (\"unison\": true): with a voice.unison block it plays that many copies, each detuned by its cents, summed into its mono output at 1/sqrt(count) (setUnison, adapters/UnisonCopies.hpp). Copies that start from a fixed phase start spread by the golden ratio."
+        "Takes unison (\"unison\": true): with a voice.unison block it plays that many copies, each detuned by its cents, summed into its mono output at 1/sqrt(count) (setUnison, adapters/UnisonCopies.hpp). Copies that start from a fixed phase start spread by the golden ratio.",
+        "Hard sync: Sync out says where this oscillator's cycles start (predictSync, worked out from its pitch and params before it renders: its Phase in bends what it reads, not when its cycles start). Another oscillator's Sync in, fed from it, starts its cycle over at each one, so its tone follows this one's pitch. The restart's jump is smoothed by a two-sample polyBLEP (util/PolyBlep.hpp), which removes most of its aliasing; a corner left in a triangle's slope is not corrected."
       ],
       "perf": {
         "cpu": "One or two table reads per sample (four in a Square blend); tables ≈ 180 KB per sample rate, shared."
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/osc.wavetable.json",
-      "purpose": "The wavetable oscillator: a phase accumulator reading band-limited tables.\n\nShape     — 0..4, continuous. Whole numbers are the pure shapes (OSC_SHAPE_LABELS); a fraction is a crossfade between\n            its two neighbours, so the wave morphs Sine → Triangle → Saw → Square rather than switching. A blend of\n            two band-limited tables is still band-limited. Past Square there is nothing to crossfade to: the square\n            narrows toward PULSE_WIDTH, so the last stretch is one shape getting thinner.\nWidth     — the square's duty, 0.01..0.99 (0.5 is a true square).\nOctave, Semitones, Cents — the tuning from the played pitch (setPitch).\nLevel     — the output gain, 0..1.\nPhase reset — on, noteOn() starts every note from the same point, so attacks are consistent.\n\nThe pulse is two saw reads offset by the width and subtracted, which keeps it band-limited at any width and lets the\nwidth be swept continuously. tick() takes a phase-modulation offset so the same oscillator serves as an FM operator\n(FmOperators.hpp) without a separate code path.\n\nsetParams() and setPitch() are block-rate; process() glides the frequency from the last block's to this one across\nthe block, and smooths the level.\n\nPhase in — process() takes an optional phase-modulation buffer, one offset in cycles per sample (cross mod:\n            osc/CrossMod.hpp), and hands each to tick(). While it is modulated the oscillator's frequency at any\n            moment is its pitch plus how fast that signal moves, so the table is picked from the highest of that in\n            the block: the oscillator's own harmonics stay under Nyquist. The sidebands a deep or high modulator\n            adds are not limited (the sine has one table; nothing here oversamples).",
+      "purpose": "The wavetable oscillator: a phase accumulator reading band-limited tables.\n\nShape     — 0..4, continuous. Whole numbers are the pure shapes (OSC_SHAPE_LABELS); a fraction is a crossfade between\n            its two neighbours, so the wave morphs Sine → Triangle → Saw → Square rather than switching. A blend of\n            two band-limited tables is still band-limited. Past Square there is nothing to crossfade to: the square\n            narrows toward PULSE_WIDTH, so the last stretch is one shape getting thinner.\nWidth     — the square's duty, 0.01..0.99 (0.5 is a true square).\nOctave, Semitones, Cents, Pitch — the tuning from the played pitch (setPitch), summed. Octave and Semitones move in\n            whole steps; Pitch is smooth over PITCH_RANGE semitones either way, so it can be swept.\nLevel     — the output gain, 0..1.\nPhase reset — on, noteOn() starts every note from the same point, so attacks are consistent.\n\nEvery whole shape has the same fundamental as the sine (wavetable.hpp), so the morph changes the harmonics and keeps\nthe bass. A narrower pulse has less fundamental, as it should.\n\nThe pulse is two saw reads offset by the width and subtracted, which keeps it band-limited at any width and lets the\nwidth be swept continuously. tick() takes a phase-modulation offset so the same oscillator serves as an FM operator\n(FmOperators.hpp) without a separate code path.\n\nsetParams() and setPitch() are block-rate; process() glides the frequency from the last block's to this one across\nthe block, and smooths the level.\n\nPhase in — process() takes an optional phase-modulation buffer, one offset in cycles per sample (cross mod:\n            osc/CrossMod.hpp), each added to the phase the table is read at. While it is modulated the oscillator's frequency at any\n            moment is its pitch plus how fast that signal moves, so the table is picked from the highest of that in\n            the block: the oscillator's own harmonics stay under Nyquist. The sidebands a deep or high modulator\n            adds are not limited (the sine has one table; nothing here oversamples).\n\nSync — hard sync, one signal per sample: 0 is nothing, and a value v in (0, 1] says a cycle started v of a sample\n       after this sample was read. predictSync() writes the cycles this oscillator will start in the block about to\n       be processed, before process() runs, so oscillators that render earlier can follow it (the engine's ahead\n       step: library/engine/README.md). process() takes another oscillator's as its sync input: at each v it starts\n       its own cycle over at that moment, the jump band-limited by a two-sample polyBLEP (util/PolyBlep.hpp). A\n       synced oscillator's own cycles start where its master's do, so its sync output follows its input.",
       "parameters": [
         {
           "id": "shape",
@@ -4666,6 +5491,21 @@
           "note": "Fine tuning (detune), half a semitone either way."
         },
         {
+          "id": "pitch",
+          "name": "Pitch",
+          "kind": "float",
+          "min": -48,
+          "max": 48,
+          "default": 0,
+          "taper": "linear",
+          "unit": "st",
+          "group": "main",
+          "modulatable": true,
+          "audioRate": false,
+          "declared": true,
+          "note": "Smooth tuning in semitones from the played pitch, not rounded, four octaves either way, added to Octave, Semitones and Cents. The frequency stops at half the sample rate."
+        },
+        {
           "id": "level",
           "name": "Level",
           "kind": "float",
@@ -4705,19 +5545,24 @@
         "enum OscShape : int { Sin = 0, Tri = 1, Saw = 2, Square = 3, Pulse = 4 }",
         "constexpr const char* OSC_SHAPE_LABELS[]",
         "constexpr double PULSE_WIDTH",
+        "constexpr double SAW_LEVEL",
+        "constexpr double TRI_LEVEL",
+        "constexpr double PULSE_SCALE",
         "enum class PhaseReset { Free = 0, Reset = 1, FromSilence = 2 }",
         "constexpr double OCTAVE_RANGE",
         "constexpr double SEMITONE_RANGE",
         "constexpr double CENTS_RANGE",
+        "constexpr double PITCH_RANGE",
         "inline double transpose(double hz, double semitones)",
         "class WavetableOscillator",
         "void prepare(double sampleRate)",
         "void reset()",
         "void noteOn(bool sounding = false, double startPhase = 0)",
         "void setPitch(double hz)",
-        "void setParams(double shape, double octave = 0, double semitones = 0, double cents = 0, double width = 0.5, double level = 1, double phaseReset = 2)",
+        "void setParams(double shape, double octave = 0, double semitones = 0, double cents = 0, double width = 0.5, double level = 1, double phaseReset = 2, double pitch = 0)",
         "double frequency() const",
-        "void process(float* out, int offset, int n, const float* pm = nullptr)",
+        "void process(float* out, int offset, int n, const float* pm = nullptr, const float* sync = nullptr)",
+        "void predictSync(float* out, int offset, int n, const float* sync = nullptr) const",
         "void resetPhase()",
         "void setPhase(double p)",
         "void setShape(double shape)",
@@ -4738,20 +5583,26 @@
         {
           "path": "src/dsp/osc/WavetableOscillator.hpp",
           "role": "entry",
-          "sha256": "0a1aa27b402f1252f3c7b467d72b59eee309a79d1a91ae32b9fc5e3a7a445df9",
-          "bytes": 10179
+          "sha256": "0bc566ef95c4221a002f7e7776c057fd22c72d4aea8d579f2c183fb028066852",
+          "bytes": 18055
         },
         {
           "path": "src/dsp/osc/wavetable.hpp",
           "role": "dependency",
-          "sha256": "1a4e336a34974e640edb57fccff45b566060ff060ee74eab363bcd16773ccfa4",
-          "bytes": 4857
+          "sha256": "b56c6c9282d7a8d693feaf3c3833d63fe53b401115a274d4c5e9e3015936153c",
+          "bytes": 5053
         },
         {
           "path": "src/dsp/util/math.hpp",
           "role": "dependency",
           "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
           "bytes": 1522
+        },
+        {
+          "path": "src/dsp/util/PolyBlep.hpp",
+          "role": "dependency",
+          "sha256": "e3abde8d3f94d7be7c30b7fc755287b6e1f69889c1f55f239da99b1be14ab347",
+          "bytes": 1136
         },
         {
           "path": "test/harness/check.hpp",
@@ -4768,16 +5619,16 @@
         {
           "path": "test/dsp/wavetable-oscillator.test.cpp",
           "role": "test",
-          "sha256": "a324d93dbedce3fa22a3b36aef65eca97235c1eb87e7b1e0dc1238daf73baf9b",
-          "bytes": 9419
+          "sha256": "46b5e50286ec260ae2bf4b9c42d214db3518382ea1a157bc076f5711a25a83ec",
+          "bytes": 17610
         }
       ],
-      "bundleHash": "ce6dc36644a1192c4a934dae625ef5dff6a8c63e017aacfa79860dfce64f5acb"
+      "bundleHash": "46a68d4e54de786c9aeaf417a98164c978fca287dd326b5092a402bf4ca3fb05"
     },
     {
       "schema": "lemnos-part/1",
       "id": "seq.step-grid",
-      "version": "3.0.2",
+      "version": "3.1.0",
       "kind": "dsp",
       "category": "seq",
       "engine": "note",
@@ -4785,7 +5636,7 @@
         "shared"
       ],
       "name": "Step grid sequencer",
-      "summary": "A sample-accurate step sequencer: a grid of seven scale degrees by up to 16 steps, every lit cell a note on its step, with Run, Steps, Tonic, Scale, Octave and Gate, at the synth's tempo.",
+      "summary": "A sample-accurate step sequencer: a grid of seven scale degrees by up to 16 steps, every lit cell a note on its step, with Run, Steps, Tonic, Scale, Octave, Gate and Length, at the synth's tempo.",
       "tags": [
         "sequencer",
         "step",
@@ -4805,7 +5656,7 @@
           "kind": "control",
           "direction": "in",
           "rate": "block",
-          "description": "setParams(run, tempo, steps, tonic, scale, octave, gate) and setCell(row, step, on); read at each step. tempo is the Tempo input's."
+          "description": "setParams(run, tempo, steps, tonic, scale, octave, gate, length) and setCell(row, step, on); read at each step. tempo is the Tempo input's."
         },
         {
           "id": "notes",
@@ -4822,7 +5673,7 @@
           "direction": "in",
           "rate": "block",
           "channels": 1,
-          "description": "The synth's tempo in BPM (clock.tempo; 120 with no Tempo block). A bar is four beats; a step is the bar ÷ Steps."
+          "description": "The synth's tempo in BPM (clock.tempo; 120 with no Tempo block). A step lasts its Length at this tempo."
         }
       ],
       "host": "A host owns one StepSequencer, calls prepare(sampleRate), sets the params and cells, and inside each block alternates advance(remaining, sink) with rendering the returned number of samples, so every step lands on its exact sample.",
@@ -4835,7 +5686,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/seq.step-grid.json",
-      "purpose": "The step sequencer: a bar cut into steps, each step a column of the grid,\neach lit cell in the column a scale degree that fires when the step comes\nround. The clock is sample-accurate: the host asks how far it may render\nbefore the next event, renders that far, and lets the event fire — so a\nstep never waits for a block boundary.\n\nNothing here decides anything. The grid is what the user painted, the\ndegrees are the tonic and scale the user chose, and a column with three\ncells lit plays three notes. The settings are read at each step, so a\nchange lands at the next step rather than moving the one under way.\n\nRun      — on starts the bar from its first step at once; off releases\n           whatever is sounding and rewinds.\nTempo    — 30..300 BPM; a bar is four beats.\nSteps    — how many columns make a bar (SEQ_STEP_COUNTS).\nTonic, Scale, Octave — where the seven degrees (rows) land.\nGate     — how much of its step a note sounds, 0.05..1.",
+      "purpose": "The step sequencer: a bar cut into steps, each step a column of the grid,\neach lit cell in the column a scale degree that fires when the step comes\nround. The clock is sample-accurate: the host asks how far it may render\nbefore the next event, renders that far, and lets the event fire — so a\nstep never waits for a block boundary.\n\nNothing here decides anything. The grid is what the user painted, the\ndegrees are the tonic and scale the user chose, and a column with three\ncells lit plays three notes. The settings are read at each step, so a\nchange lands at the next step rather than moving the one under way.\n\nRun      — on starts the bar from its first step at once; off releases\n           whatever is sounding and rewinds.\nTempo    — 30..300 BPM.\nSteps    — how many columns loop (SEQ_STEP_COUNTS).\nLength   — how long each step lasts, a note value from 1/32 to 1/1 with\n           the triplets and dotted values between (SEQ_LENGTH_LABELS).\nTonic, Scale, Octave — where the seven degrees (rows) land.\nGate     — how much of its step a note sounds, 0.05..1.",
       "parameters": [
         {
           "id": "run",
@@ -4877,7 +5728,7 @@
             "12",
             "16"
           ],
-          "note": "How many columns make a bar (an index into SEQ_STEP_COUNTS)."
+          "note": "How many columns loop (an index into SEQ_STEP_COUNTS); Length says how long each lasts."
         },
         {
           "id": "tonic",
@@ -4958,6 +5809,39 @@
           "audioRate": false,
           "declared": true,
           "note": "How much of its step a note sounds; at 1 it releases and restrikes on the step boundary."
+        },
+        {
+          "id": "length",
+          "name": "Length",
+          "kind": "enum",
+          "min": 0,
+          "max": 15,
+          "default": 9,
+          "taper": "linear",
+          "unit": "",
+          "group": "main",
+          "modulatable": false,
+          "audioRate": false,
+          "declared": true,
+          "enumLabels": [
+            "1/32",
+            "1/16T",
+            "1/32.",
+            "1/16",
+            "1/8T",
+            "1/16.",
+            "1/8",
+            "1/4T",
+            "1/8.",
+            "1/4",
+            "1/2T",
+            "1/4.",
+            "1/2",
+            "1/1T",
+            "1/2.",
+            "1/1"
+          ],
+          "note": "How long each step lasts, a note value from 1/32 to 1/1 (T a triplet, a trailing . dotted; an index into SEQ_LENGTH_BEATS)."
         },
         {
           "id": "d1s1",
@@ -6644,13 +7528,17 @@
         "constexpr int SEQ_ROWS",
         "constexpr int MAX_SEQ_STEPS",
         "constexpr int SEQ_STEP_COUNTS[]",
+        "constexpr const char* SEQ_LENGTH_LABELS[]",
+        "constexpr double SEQ_LENGTH_BEATS[]",
+        "constexpr int SEQ_LENGTH_COUNT",
+        "constexpr int SEQ_LENGTH_DEFAULT",
         "constexpr const char* TONIC_LABELS[]",
         "constexpr const char* SCALE_LABELS[]",
         "constexpr int SCALE_INTERVALS[4][SEQ_ROWS]",
         "class StepSequencer",
         "void prepare(double sampleRate)",
         "void reset()",
-        "void setParams(double run, double tempo, double steps, double tonic, double scale, double octave, double gate)",
+        "void setParams(double run, double tempo, double steps, double tonic, double scale, double octave, double gate, double length)",
         "void setCell(int row, int column, double on)",
         "bool cell(int row, int column) const",
         "int currentStep() const",
@@ -6670,8 +7558,8 @@
         {
           "path": "src/dsp/seq/StepSequencer.hpp",
           "role": "entry",
-          "sha256": "05ebc9d3c74fbe6510b7e6a62b1dfc114ae3b0f1634907409a51620dd9ce5d01",
-          "bytes": 6991
+          "sha256": "c7ed7bed3bc617affd3d135102b4b8d6a3e7489543e881828279e1a366432594",
+          "bytes": 8198
         },
         {
           "path": "src/dsp/note/NoteSink.hpp",
@@ -6700,16 +7588,123 @@
         {
           "path": "test/dsp/step-sequencer.test.cpp",
           "role": "test",
-          "sha256": "4eec36a66960931f669e9373be5e54c50cca7f773e0c4e4b68280232bde7e1de",
-          "bytes": 7042
+          "sha256": "8f0a8fb8674d3f09135b10fea6de403dcafe1da828d5a90b4b09803c1172a1f6",
+          "bytes": 8066
         }
       ],
-      "bundleHash": "820796f9ad0c7bfb3fd153b77e5ffa064e62d686cda219d2c83f5d5b7e23780c"
+      "bundleHash": "9105e46a325ccf3267b3db9b9ca969d3acf04e7b4fb77a9eaed05ca849c1ea2d"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "util.phase-meter",
+      "version": "1.0.1",
+      "kind": "dsp",
+      "category": "util",
+      "engine": "audio",
+      "stages": [
+        "global",
+        "voice",
+        "shared"
+      ],
+      "name": "Phase meter",
+      "summary": "The block a phase meter shows. Draw an audio arrow into it from any block (a reverb, a chorus, a pan) and the phase meter bound to it shows that signal's stereo image: how its left and right sides move together. It changes nothing: its Thru output is its input, and it has no parameters.",
+      "tags": [
+        "phase",
+        "stereo",
+        "goniometer",
+        "display",
+        "thru"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/util/Thru.hpp",
+      "tests": [
+        "test/dsp/thru.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "audio-in",
+          "name": "Audio in",
+          "kind": "audio",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 2,
+          "description": "What the phase meter shows. Every audio arrow into the block is summed into it first; a mono arrow feeds both channels."
+        },
+        {
+          "id": "thru",
+          "name": "Thru",
+          "kind": "audio",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 2,
+          "description": "The input, unchanged. It can stay unwired: the engine keeps the newest samples of this output, its left and right sides apart, for the phase meter."
+        }
+      ],
+      "host": "A host owns one Thru per block, sums the audio of every block with an audio arrow into it into one stereo buffer pair, calls process(in, out, offset, n) per channel, and keeps the newest samples of each side of the output for the display.",
+      "notes": [
+        "In Global (its default stage) an arrow from a Voice block reaches it through the sum point, so it shows every sounding voice summed. In Voice the engine sums every voice's copy.",
+        "The engine records it only while a phase meter on a page is bound to it (src/shared/pad-watch.js spectrumBlocks, keptSignals), read back by PHASE.<DSP###>.L and PHASE.<DSP###>.R."
+      ],
+      "perf": {
+        "cpu": "One copy per sample per channel."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/util.phase-meter.json",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "parameters": [],
+      "api": [
+        "class Thru",
+        "void process(const float* in, float* out, int offset, int n) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/util/Thru.hpp",
+          "role": "entry",
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/thru.test.cpp",
+          "role": "test",
+          "sha256": "48ccd456e990e9a6e1834b41e8893502cc81c20e0d59e8cd3d96c430ba59d098",
+          "bytes": 957
+        }
+      ],
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "schema": "lemnos-part/1",
       "id": "util.scope",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -6762,7 +7757,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.scope.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -6782,8 +7777,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
-          "bytes": 838
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -6810,12 +7805,12 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "schema": "lemnos-part/1",
       "id": "util.spectrum-strip",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -6869,7 +7864,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.spectrum-strip.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -6889,8 +7884,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
-          "bytes": 838
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -6917,12 +7912,332 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "util.spectrum-trace",
+      "version": "1.0.0",
+      "kind": "dsp",
+      "category": "util",
+      "engine": "audio",
+      "stages": [
+        "global",
+        "voice",
+        "shared"
+      ],
+      "name": "Spectrum trace",
+      "summary": "The block a spectrum trace or a stereo spectrum trace shows. Draw an audio arrow into it from any block (a reverb, an oscillator, a filter) and the spectrum trace bound to it shows that signal's spectrum as it is now. It changes nothing: its Thru output is its input, and it has no parameters.",
+      "tags": [
+        "spectrum",
+        "analyzer",
+        "trace",
+        "display",
+        "thru"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/util/Thru.hpp",
+      "tests": [
+        "test/dsp/thru.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "audio-in",
+          "name": "Audio in",
+          "kind": "audio",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 2,
+          "description": "What the spectrum trace shows. Every audio arrow into the block is summed into it first; a mono arrow feeds both channels."
+        },
+        {
+          "id": "thru",
+          "name": "Thru",
+          "kind": "audio",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 2,
+          "description": "The input, unchanged. It can stay unwired: the engine keeps the newest samples of this output, its two channels apart, for the spectrum trace: the stereo one draws each, the plain one their mean."
+        }
+      ],
+      "host": "A host owns one Thru per block, sums the audio of every block with an audio arrow into it into one stereo buffer pair, calls process(in, out, offset, n) per channel, and keeps the newest samples of the output for the display.",
+      "notes": [
+        "In Global (its default stage) an arrow from a Voice block reaches it through the sum point, so it shows every sounding voice summed. In Voice the engine sums every voice's copy.",
+        "The engine records it only while a spectrum trace on a page is bound to it (src/shared/pad-watch.js spectrumBlocks), read back by TRACE.<DSP###>.L and .R."
+      ],
+      "perf": {
+        "cpu": "One copy per sample per channel."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/util.spectrum-trace.json",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "parameters": [],
+      "api": [
+        "class Thru",
+        "void process(const float* in, float* out, int offset, int n) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/util/Thru.hpp",
+          "role": "entry",
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/thru.test.cpp",
+          "role": "test",
+          "sha256": "48ccd456e990e9a6e1834b41e8893502cc81c20e0d59e8cd3d96c430ba59d098",
+          "bytes": 957
+        }
+      ],
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "util.tuner",
+      "version": "1.0.4",
+      "kind": "dsp",
+      "category": "util",
+      "engine": "audio",
+      "stages": [
+        "global",
+        "voice",
+        "shared"
+      ],
+      "name": "Tuner",
+      "summary": "The block a tuner shows. Draw an audio arrow into it from any block (an oscillator, a filter) and the tuner bound to it shows that signal's pitch: the nearest note, how many cents flat or sharp, and its frequency. It changes nothing: its Thru output is its input, and it has no parameters.",
+      "tags": [
+        "tuner",
+        "pitch",
+        "note",
+        "display",
+        "thru"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/util/Thru.hpp",
+      "tests": [
+        "test/dsp/thru.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "audio-in",
+          "name": "Audio in",
+          "kind": "audio",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 2,
+          "description": "What the tuner reads. Every audio arrow into the block is summed into it first; a mono arrow feeds both channels."
+        },
+        {
+          "id": "thru",
+          "name": "Thru",
+          "kind": "audio",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 2,
+          "description": "The input, unchanged. It can stay unwired: the engine keeps the newest samples of this output (the mean of its two channels) for the tuner."
+        }
+      ],
+      "host": "A host owns one Thru per block, sums the audio of every block with an audio arrow into it into one stereo buffer pair, calls process(in, out, offset, n) per channel, and keeps the newest samples of the output for the display.",
+      "notes": [
+        "In Global (its default stage) an arrow from a Voice block reaches it through the sum point, so it reads every sounding voice summed: a chord has no one pitch, and the tuner shows dashes. In Voice the engine sums every voice's copy.",
+        "The engine records it only while a tuner on a page is bound to it (src/shared/pad-watch.js spectrumBlocks), read back by TUNER.<DSP###>."
+      ],
+      "perf": {
+        "cpu": "One copy per sample per channel."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/util.tuner.json",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "parameters": [],
+      "api": [
+        "class Thru",
+        "void process(const float* in, float* out, int offset, int n) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/util/Thru.hpp",
+          "role": "entry",
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/thru.test.cpp",
+          "role": "test",
+          "sha256": "48ccd456e990e9a6e1834b41e8893502cc81c20e0d59e8cd3d96c430ba59d098",
+          "bytes": 957
+        }
+      ],
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "schema": "lemnos-part/1",
+      "id": "util.voice-scope",
+      "version": "1.0.2",
+      "kind": "dsp",
+      "category": "util",
+      "engine": "audio",
+      "stages": [
+        "voice"
+      ],
+      "name": "Voice Scope",
+      "summary": "The block a voice scope shows. Place it in Voice and draw an audio arrow into it from any Voice block (an oscillator, a filter, the VCA): the voice scope bound to it shows each voice's own wave in its own division, only while that voice sounds. It changes nothing: its Thru output is its input, and it has no parameters.",
+      "tags": [
+        "scope",
+        "oscilloscope",
+        "voice",
+        "polyphony",
+        "display",
+        "thru"
+      ],
+      "favorite": false,
+      "runtime": "dsp",
+      "entry": "src/dsp/util/Thru.hpp",
+      "tests": [
+        "test/dsp/thru.test.cpp"
+      ],
+      "ports": [
+        {
+          "id": "audio-in",
+          "name": "Audio in",
+          "kind": "audio",
+          "direction": "in",
+          "rate": "sample",
+          "channels": 2,
+          "description": "What each voice's division shows. Every audio arrow into the block is summed into it first; a mono arrow feeds both channels."
+        },
+        {
+          "id": "thru",
+          "name": "Thru",
+          "kind": "audio",
+          "direction": "out",
+          "rate": "sample",
+          "channels": 2,
+          "description": "The input, unchanged. It can stay unwired: the engine keeps the newest samples of each voice's copy of this output (the mean of its two channels) for the voice scope."
+        }
+      ],
+      "host": "A host owns one Thru per block in each voice, sums the audio of every block with an audio arrow into it into one stereo buffer pair, calls process(in, out, offset, n) per channel, and keeps the newest samples of each voice's output apart, with which voices are sounding, for the display.",
+      "notes": [
+        "Voice only: each voice slot (16) keeps its own copy, never summed with the others'. A slot that is not sounding keeps silence.",
+        "The engine records it only while a voice scope on a page is bound to it (src/shared/pad-watch.js voiceScopeBlocks), read back by VOICES.<DSP###> and the voice slot."
+      ],
+      "perf": {
+        "cpu": "One copy per sample per channel."
+      },
+      "root": "dsp",
+      "manifestPath": "library/parts/dsp/util.voice-scope.json",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "parameters": [],
+      "api": [
+        "class Thru",
+        "void process(const float* in, float* out, int offset, int n) const"
+      ],
+      "runtimeFacts": {
+        "language": "C++17, header-only: each module is one .hpp in namespace dsp. Include it; there is nothing to link.",
+        "allocation": "Everything is allocated in prepare(). Audio-path methods are marked DSP_NONBLOCKING (noexcept, and [[clang::nonblocking]] where the compiler has it): no allocation, locks, I/O or exceptions in them.",
+        "imports": "The C++ standard library and other files in library/dsp/src only. No platform API.",
+        "randomness": "No std::rand or random_device; the seeded generator in src/dsp/util/random.hpp, so renders are reproducible.",
+        "state": "State lives in plain fields and fixed-size buffers. Every module exposes prepare / reset / process (or tick / render / advance).",
+        "sampleRate": "Any; passed to prepare(). Tests run at 48 kHz with 128-sample blocks.",
+        "target": "Any C++17 compiler. Each test is its own program (test/dsp/<name>.test.cpp); test.sh builds and runs them all.",
+        "dependencies": "None. The tests use the small harness in test/harness/."
+      },
+      "files": [
+        {
+          "path": "src/dsp/util/Thru.hpp",
+          "role": "entry",
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
+        },
+        {
+          "path": "src/dsp/util/math.hpp",
+          "role": "dependency",
+          "sha256": "14af0cb7cab7efcf0492c5d2e53055e70eb67c696990985c369e35e7c04c8692",
+          "bytes": 1522
+        },
+        {
+          "path": "test/harness/check.hpp",
+          "role": "harness",
+          "sha256": "2b102af2a60300f7bfe71d363198988167c60828b15c007f5be0290e210c79b4",
+          "bytes": 4013
+        },
+        {
+          "path": "test/harness/signal.hpp",
+          "role": "harness",
+          "sha256": "6ed16d7e3bce367c2f71b641504bd6ddea63cbb8f9fde22c939430ff3a7dcd9f",
+          "bytes": 1182
+        },
+        {
+          "path": "test/dsp/thru.test.cpp",
+          "role": "test",
+          "sha256": "48ccd456e990e9a6e1834b41e8893502cc81c20e0d59e8cd3d96c430ba59d098",
+          "bytes": 957
+        }
+      ],
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "schema": "lemnos-part/1",
       "id": "util.waterfall",
-      "version": "1.0.4",
+      "version": "1.0.6",
       "kind": "dsp",
       "category": "util",
       "engine": "audio",
@@ -6976,7 +8291,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/util.waterfall.json",
-      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
+      "purpose": "Thru: its stereo input, unchanged, at its output. It shapes nothing: it is the block a display watches (the\nWaterfall, util.waterfall; the Spectrum strip, util.spectrum-strip; the Spectrum trace, util.spectrum-trace; the Phase meter, util.phase-meter; the Scope, util.scope; the Voice Scope, util.voice-scope; the Tuner, util.tuner), so a host records what was wired into it by recording its output.\n\nNo state and no allocation.",
       "parameters": [],
       "api": [
         "class Thru",
@@ -6996,8 +8311,8 @@
         {
           "path": "src/dsp/util/Thru.hpp",
           "role": "entry",
-          "sha256": "6f2e2ec013aa21155deb9c65b39d262be035676407469bea7156d2895e8cfe96",
-          "bytes": 838
+          "sha256": "76e19b5dec70d33a3a9feeec5531c6f9c96f8370dc9df00f5ea584e2ab015138",
+          "bytes": 914
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -7024,12 +8339,12 @@
           "bytes": 957
         }
       ],
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "schema": "lemnos-part/1",
       "id": "voice.allocation",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "kind": "dsp",
       "category": "voice",
       "engine": "note",
@@ -7071,7 +8386,7 @@
           "description": "setLevel(slot, level) each block, for choosing the quietest to steal; finished(slot) when a voice's release ends."
         }
       ],
-      "host": "A host owns MAX_VOICES voices and one VoiceAllocator, calls prepare(sampleRate) and setParams(polyphony, priority, trigger), routes every note-on/off through it and does what each NoteChange says (Start: the voice's noteOn; Move: it plays the new note from now on, nothing restarts; Release: its noteOff), reports each voice's level and when it finishes, and renders only active slots (isActive).",
+      "host": "A host owns MAX_VOICES voices and one VoiceAllocator, calls prepare(sampleRate) and setParams(polyphony, priority, trigger), routes every note-on/off through it and does what each NoteChange says (Start: the voice's noteOn, its envelopes' as noteOn(true) while getTrigger() is TRIGGER_RESET; Move: it plays the new note from now on, nothing restarts; Release: its noteOff), reports each voice's level and when it finishes, and renders only active slots (isActive).",
       "notes": [
         "Never allocates after construction; changing polyphony never glitches."
       ],
@@ -7080,7 +8395,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/voice.allocation.json",
-      "purpose": "Voice allocation and stealing, and how one voice follows the keys held.\n\nThe allocator keeps one slot per voice the host owns (up to MAX_VOICES) and says which slot each note plays on;\nthe host renders the voices. Polyphony only limits how many slots are used, so changing it never allocates.\n\nStealing prefers, in order: a free slot, the quietest slot already releasing, then the oldest. Taking a releasing\nvoice first means a stolen note is one the player has already let go of. \"Quietest\" is the level the host reports\nfor each voice (setLevel), so the allocator never looks at audio itself.\n\nAt one voice the allocator keeps the keys held (MIDI notes 0..127; another note plays as at more voices) and the\nvoice plays one of them, chosen by Priority. Letting go of the key it plays moves it to the next one held, by the\nsame Priority; letting go of the last releases it. Trigger says how the voice changes key while another is held:\nRetrigger starts it again (its envelopes attack from where they are), Legato only moves its pitch. A key pressed\nwith nothing held always starts the voice.\n\nPolyphony — 1..MAX_VOICES slots in use; a slot that falls outside a new limit is freed.\nPriority  — at one voice, which held key plays: Last (the latest pressed), Low, High.\nTrigger   — at one voice, a change of key while another is held: Retrigger or Legato.",
+      "purpose": "Voice allocation and stealing, and how one voice follows the keys held.\n\nThe allocator keeps one slot per voice the host owns (up to MAX_VOICES) and says which slot each note plays on;\nthe host renders the voices. Polyphony only limits how many slots are used, so changing it never allocates.\n\nStealing prefers, in order: a free slot, the quietest slot already releasing, then the oldest. Taking a releasing\nvoice first means a stolen note is one the player has already let go of. \"Quietest\" is the level the host reports\nfor each voice (setLevel), so the allocator never looks at audio itself.\n\nAt one voice the allocator keeps the keys held (MIDI notes 0..127; another note plays as at more voices) and the\nvoice plays one of them, chosen by Priority. Letting go of the key it plays moves it to the next one held, by the\nsame Priority; letting go of the last releases it. Trigger says how the voice changes key while another is held:\nRetrigger starts it again (its envelopes attack from where they are), Reset starts it again the same way and the host\nhas its envelopes fall to 0 first, Legato only moves its pitch. A key pressed with nothing held always starts the voice.\n\nPolyphony — 1..MAX_VOICES slots in use; a slot that falls outside a new limit is freed.\nPriority  — at one voice, which held key plays: Last (the latest pressed), Low, High.\nTrigger   — at one voice, a change of key while another is held: Retrigger, Reset or Legato.",
       "parameters": [
         {
           "id": "polyphony",
@@ -7122,7 +8437,7 @@
           "name": "Trigger",
           "kind": "enum",
           "min": 0,
-          "max": 1,
+          "max": 2,
           "default": 0,
           "taper": "linear",
           "unit": "",
@@ -7132,9 +8447,10 @@
           "declared": true,
           "enumLabels": [
             "Retrigger",
-            "Legato"
+            "Legato",
+            "Reset"
           ],
-          "note": "A new key while another is held. At one voice: Retrigger starts the voice again (its envelopes attack from where they are), Legato only moves its pitch. At any number of voices it also drives each envelope in Shared or Global (one for the whole instrument): Retrigger starts it again on every new key, Legato leaves it running until the last key is let go. A key pressed with nothing held always starts them."
+          "note": "A new key while another is held. At one voice: Retrigger starts the voice again (its envelopes attack from where they are), Reset starts it again with its envelopes falling to 0 first (over 2 ms) and attacking from there, Legato only moves its pitch. At any number of voices it also drives each envelope in Shared or Global (one for the whole instrument): Retrigger and Reset start it again on every new key, Legato leaves it running until the last key is let go. A key pressed with nothing held always starts them. On Reset every note that starts an envelope still sounding brings it to 0 first, at any number of voices (a key pressed during a release, a stolen voice)."
         }
       ],
       "api": [
@@ -7146,6 +8462,7 @@
         "constexpr const char* PRIORITY_LABELS[]",
         "constexpr int TRIGGER_RETRIGGER",
         "constexpr int TRIGGER_LEGATO",
+        "constexpr int TRIGGER_RESET",
         "constexpr const char* TRIGGER_LABELS[]",
         "enum class NoteAction : std::uint8_t { None, Start, Move, Release }",
         "struct NoteChange",
@@ -7184,8 +8501,8 @@
         {
           "path": "src/dsp/note/VoiceAllocator.hpp",
           "role": "entry",
-          "sha256": "79f0b5b5ff8a3a635382659da2c938afaa7cba12a7089112ee6d9852d88a5c4a",
-          "bytes": 8527
+          "sha256": "18329aa80efcc0499f899f9937a99d6c8955eacb5f4a96046d6ad31a530da874",
+          "bytes": 8658
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -7208,11 +8525,11 @@
         {
           "path": "test/dsp/voice-allocation.test.cpp",
           "role": "test",
-          "sha256": "ab4ab2da3cd774a426e4796aa79ac466fa509e008c37cc9c00dd223eaeabe58a",
-          "bytes": 6060
+          "sha256": "32c2562238387620951b23303e5b9dd4d5e00b98dfae0dea70bd9ae273a8d301",
+          "bytes": 6541
         }
       ],
-      "bundleHash": "b207073e8cc1893196c5337616e75638d6fc90030400ca33ee49a4a0dd496170"
+      "bundleHash": "4b9c923d8c89644e33e2af8225ac3bc355b6bf087fba87c14ef3baba323c13ad"
     },
     {
       "schema": "lemnos-part/1",

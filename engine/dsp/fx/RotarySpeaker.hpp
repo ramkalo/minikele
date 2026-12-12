@@ -19,7 +19,7 @@
  * down as a motor does. Both turn the same way (θ rising: they swing right first); Flip reverses a rotor, which slows
  * it through standstill and spins it up the other way. The angle is an accumulator, so nothing jumps.
  *
- * Mix is the wet/dry, passed to process(), an equal-power crossfade (util/wetDry.hpp). The crossover glides over ROTARY_GLIDE_MS on a log scale.
+ * Mix is the wet/dry, passed to process(), a crossfade with the wet raised by WET_BOOST (util/wetDry.hpp). The crossover glides over ROTARY_GLIDE_MS on a log scale.
  */
 #pragma once
 

@@ -11,12 +11,12 @@
  * At one voice the allocator keeps the keys held (MIDI notes 0..127; another note plays as at more voices) and the
  * voice plays one of them, chosen by Priority. Letting go of the key it plays moves it to the next one held, by the
  * same Priority; letting go of the last releases it. Trigger says how the voice changes key while another is held:
- * Retrigger starts it again (its envelopes attack from where they are), Legato only moves its pitch. A key pressed
- * with nothing held always starts the voice.
+ * Retrigger starts it again (its envelopes attack from where they are), Reset starts it again the same way and the host
+ * has its envelopes fall to 0 first, Legato only moves its pitch. A key pressed with nothing held always starts the voice.
  *
  * Polyphony — 1..MAX_VOICES slots in use; a slot that falls outside a new limit is freed.
  * Priority  — at one voice, which held key plays: Last (the latest pressed), Low, High.
- * Trigger   — at one voice, a change of key while another is held: Retrigger or Legato.
+ * Trigger   — at one voice, a change of key while another is held: Retrigger, Reset or Legato.
  */
 #pragma once
 
@@ -38,7 +38,8 @@ constexpr const char* PRIORITY_LABELS[] = {"Last", "Low", "High"};
 
 constexpr int TRIGGER_RETRIGGER = 0;
 constexpr int TRIGGER_LEGATO = 1;
-constexpr const char* TRIGGER_LABELS[] = {"Retrigger", "Legato"};
+constexpr int TRIGGER_RESET = 2;
+constexpr const char* TRIGGER_LABELS[] = {"Retrigger", "Legato", "Reset"};
 
 /** What the host does to a slot. */
 enum class NoteAction : std::uint8_t {
@@ -76,7 +77,7 @@ class VoiceAllocator {
     for (int i = p; i < MAX_VOICES; i++) free(i);
     polyphony = p;
     priority = static_cast<int>(clamp(roundHalfUp(priorityValue), PRIORITY_LAST, PRIORITY_HIGH));
-    trigger = static_cast<int>(clamp(roundHalfUp(triggerValue), TRIGGER_RETRIGGER, TRIGGER_LEGATO));
+    trigger = static_cast<int>(clamp(roundHalfUp(triggerValue), TRIGGER_RETRIGGER, TRIGGER_RESET));
   }
 
   int getPolyphony() const noexcept { return polyphony; }

@@ -27,7 +27,8 @@ struct lemnos_engine {
                lemnos::UnisonParams{lemnos::generated::UNISON_COUNT_PARAM, lemnos::generated::UNISON_DETUNE_PARAM, lemnos::generated::UNISON_CURVE_PARAM},
                lemnos::MpeParams{lemnos::generated::MPE_ENABLED_PARAM, lemnos::generated::MPE_ZONE_PARAM, lemnos::generated::MPE_MEMBERS_PARAM,
                                  lemnos::generated::MPE_NOTE_BEND_PARAM, lemnos::generated::MPE_MASTER_BEND_PARAM, lemnos::generated::MPE_GLIDE_PARAM},
-               lemnos::MidiInputParams{lemnos::generated::MOD_WHEEL_CHANNEL_PARAM},
+               lemnos::MidiInputParams{lemnos::generated::MOD_WHEEL_CHANNEL_PARAM, lemnos::generated::PEDAL_CHANNEL_PARAM},
+               lemnos::TempoParams{lemnos::generated::TEMPO_PARAM, lemnos::generated::CLOCK_SOURCE_PARAM},
                lemnos::generated::KFO};
 };
 

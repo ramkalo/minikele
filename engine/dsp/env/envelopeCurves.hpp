@@ -3,11 +3,11 @@
  *
  * A table's bend runs -1 (fast start, slow finish) through 0 (linear) to +1
  * (slow start, fast finish); the envelope bakes the attack's toward +1 and the
- * decay's and the release's toward -1, so every stage curve is exponential. Evaluating that shape per sample would mean an exp()
- * per sample per envelope; instead each distinct curve setting is baked into a
+ * release's toward -1, so both are exponential. Evaluating that shape per sample
+ * would mean an exp() per sample per envelope; instead each distinct curve setting is baked into a
  * small table once, when the control moves.
  *
- * Each envelope owns its three tables (CurveTables) and rebakes one only when
+ * Each envelope owns its two tables (CurveTables) and rebakes one only when
  * that stage's curve setting changes.
  */
 #pragma once
@@ -20,13 +20,12 @@ namespace dsp {
 /** Samples per table; 128 intervals plus the endpoint. */
 constexpr int CURVE_RES = 129;
 
-/** Attack, Decay and Release each carry an independent curve. */
-constexpr int CURVE_STAGES = 3;
+/** Attack and Release each carry an independent curve; Decay is a straight line. */
+constexpr int CURVE_STAGES = 2;
 constexpr int CURVE_ATTACK = 0;
-constexpr int CURVE_DECAY = 1;
-constexpr int CURVE_RELEASE = 2;
+constexpr int CURVE_RELEASE = 1;
 
-/** An envelope's three tables, laid out flat as [stage][sample], each remembering the curve it was baked for. */
+/** An envelope's two tables, laid out flat as [stage][sample], each remembering the curve it was baked for. */
 class CurveTables {
  public:
   float tables[CURVE_STAGES * CURVE_RES] = {};

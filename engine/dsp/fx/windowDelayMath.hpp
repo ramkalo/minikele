@@ -28,6 +28,12 @@ constexpr int SIDE_LEFT = 0;
 constexpr int SIDE_RIGHT = 1;
 constexpr const char* SIDE_LABELS[] = {"Left first", "Right first"};
 
+/** How the echoes play (WindowDelay.hpp): forward, all backwards, or a round each way in turn. */
+constexpr int DIRECTION_FORWARD = 0;
+constexpr int DIRECTION_REVERSE = 1;
+constexpr int DIRECTION_ALTERNATE = 2;
+constexpr const char* DIRECTION_LABELS[] = {"Forward", "Reverse", "Alternate"};
+
 struct DelayDivision {
   double beats;
   const char* label;

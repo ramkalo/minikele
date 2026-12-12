@@ -12,8 +12,10 @@
  *
  * Run      — on starts the bar from its first step at once; off releases
  *            whatever is sounding and rewinds.
- * Tempo    — 30..300 BPM; a bar is four beats.
- * Steps    — how many columns make a bar (SEQ_STEP_COUNTS).
+ * Tempo    — 30..300 BPM.
+ * Steps    — how many columns loop (SEQ_STEP_COUNTS).
+ * Length   — how long each step lasts, a note value from 1/32 to 1/1 with
+ *            the triplets and dotted values between (SEQ_LENGTH_LABELS).
  * Tonic, Scale, Octave — where the seven degrees (rows) land.
  * Gate     — how much of its step a note sounds, 0.05..1.
  */
@@ -33,6 +35,17 @@ constexpr int SEQ_ROWS = 7;
 /** Columns of the grid; Steps says how many are played. */
 constexpr int MAX_SEQ_STEPS = 16;
 constexpr int SEQ_STEP_COUNTS[] = {3, 4, 6, 8, 12, 16};
+/** Each step's length, shortest first: straight (T a triplet, a trailing . dotted). */
+constexpr const char* SEQ_LENGTH_LABELS[] = {"1/32", "1/16T", "1/32.", "1/16", "1/8T", "1/16.", "1/8",  "1/4T",
+                                             "1/8.", "1/4",   "1/2T",  "1/4.", "1/2",  "1/1T",  "1/2.", "1/1"};
+/** Each length in beats (a quarter note is one): a straight 1/n is 4/n, a triplet two thirds of it, a dotted one and a half. */
+constexpr double SEQ_LENGTH_BEATS[] = {4.0 / 32,         4.0 / 16 * 2 / 3, 4.0 / 32 * 1.5, 4.0 / 16,
+                                       4.0 / 8 * 2 / 3,  4.0 / 16 * 1.5,   4.0 / 8,        4.0 / 4 * 2 / 3,
+                                       4.0 / 8 * 1.5,    4.0 / 4,          4.0 / 2 * 2 / 3, 4.0 / 4 * 1.5,
+                                       4.0 / 2,          4.0 / 1 * 2 / 3,  4.0 / 2 * 1.5,  4.0 / 1};
+/** How many lengths there are, and the one a new sequencer starts at (1/4). */
+constexpr int SEQ_LENGTH_COUNT = 16;
+constexpr int SEQ_LENGTH_DEFAULT = 9;
 constexpr const char* TONIC_LABELS[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 constexpr const char* SCALE_LABELS[] = {"Major", "Nat Min", "Harm Min", "Mel Min"};
 /** Each scale's seven degrees, in semitones above the tonic. */
@@ -64,8 +77,12 @@ class StepSequencer {
     std::fill(std::begin(sounding), std::end(sounding), -1);
   }
 
-  /** run 0/1, tempo BPM, steps as an index into SEQ_STEP_COUNTS, tonic 0..11, scale 0..3, octave 1..7, gate 0.05..1. */
-  void setParams(double run, double tempo, double steps, double tonic, double scale, double octave, double gate) noexcept {
+  /**
+   * run 0/1, tempo BPM, steps as an index into SEQ_STEP_COUNTS, tonic 0..11, scale 0..3, octave 1..7, gate 0.05..1,
+   * length as an index into SEQ_LENGTH_BEATS.
+   */
+  void setParams(double run, double tempo, double steps, double tonic, double scale, double octave, double gate,
+                 double length) noexcept {
     this->run = run >= 0.5;
     this->tempo = clamp(tempo, 30, 300);
     stepsIndex = static_cast<int>(clamp(roundHalfUp(steps), 0, 5));
@@ -73,6 +90,7 @@ class StepSequencer {
     this->scale = static_cast<int>(clamp(roundHalfUp(scale), 0, 3));
     this->octave = static_cast<int>(clamp(roundHalfUp(octave), 1, 7));
     this->gate = clamp(gate, 0.05, 1);
+    lengthIndex = static_cast<int>(clamp(roundHalfUp(length), 0, SEQ_LENGTH_COUNT - 1));
   }
 
   /** Light or clear one cell: degree `row` (0..6) on column `step`. */
@@ -118,9 +136,6 @@ class StepSequencer {
  private:
   /** Every step's note is struck at this velocity; the mixer sets the level. */
   static constexpr double STEP_VELOCITY = 0.8;
-  /** A bar is four beats: at 120 BPM a bar is two seconds, and sixteen steps are eighths of a second. */
-  static constexpr double BEATS_PER_BAR = 4;
-
   double sampleRate = 48000;
   bool running = false;
   /** The column being played. */
@@ -139,6 +154,7 @@ class StepSequencer {
   int scale = 0;
   int octave = 4;
   double gate = 0.5;
+  int lengthIndex = SEQ_LENGTH_DEFAULT;
   /** The grid, [row * MAX_SEQ_STEPS + step]; it starts as one cell per column walking up the degrees. */
   std::uint8_t grid[SEQ_ROWS * MAX_SEQ_STEPS] = {};
 
@@ -158,7 +174,7 @@ class StepSequencer {
     const int steps = SEQ_STEP_COUNTS[stepsIndex];
     if (step >= steps) step = 0;
 
-    const double stepSeconds = (BEATS_PER_BAR * 60) / (tempo * steps);
+    const double stepSeconds = (SEQ_LENGTH_BEATS[lengthIndex] * 60) / tempo;
     const double stepLength = roundHalfUp(stepSeconds * sampleRate);
     const int length = static_cast<int>(stepLength > 1 ? stepLength : 1);
     untilNextStep = length;

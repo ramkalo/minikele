@@ -17,7 +17,7 @@
  *     reflection for the time it travelled, so the reflections fade along the same curve as the tail.
  *   - Crossover: L + R summed to mono goes through two cascaded Butterworth high-pass stages (24 dB/oct) at it before
  *     anything reverberates. The dry signal is untouched.
- *   - Mix: dry · cos(mix · π/2) + wet · sin(mix · π/2) · WET_GAIN, the equal-power crossfade every
+ *   - Mix: dry · cos(mix · π/2) + wet · sin(mix · π/2) · WET_BOOST · WET_GAIN, the crossfade every
  *     spatial effect uses (util/wetDry.hpp).
  *
  * Reflections pan by where they come from (constant power, by their direction across the room's width); the tail's
@@ -215,7 +215,7 @@ class RoomReverb {
   }
 
  private:
-  /** The reflections' level into the wet signal, and the tail's input and output: with WET_GAIN, a full-wet room sits near the dry level. */
+  /** The reflections' level into the wet signal, and the tail's input and output: with WET_GAIN, a full-wet room sits near the dry level before WET_BOOST (util/wetDry.hpp), about 6 dB over it with it. */
   static constexpr double ER_GAIN = 0.25;
   static constexpr double TAIL_INPUT = 0.5;
   static constexpr double TAIL_GAIN = 1.5;

@@ -8,12 +8,12 @@
 namespace dsp {
 namespace adapter {
 
-class FxWindowDelay : public Wrapper<FxWindowDelay, 7> {
+class FxWindowDelay : public Wrapper<FxWindowDelay, 8> {
  public:
   static constexpr const char* ID = "fx.window-delay";
-  enum Param : int { Time, Sync, Feedback, Center, Width, Side, Mix };
+  enum Param : int { Time, Sync, Feedback, Center, Width, Side, Mix, EchoDirection };
   static constexpr ParamInfo PARAMS[] = {{"time", 0.375}, {"sync", 0}, {"feedback", 0.4}, {"center", 0},
-                                         {"width", 1},    {"side", 0}, {"mix", 0.35}};
+                                         {"width", 1},    {"side", 0}, {"mix", 0.35}, {"direction", 0}};
   enum Port : int { AudioIn, AudioOut, TempoIn, PORT_COUNT };
   static constexpr PortInfo PORTS[] = {
       {"audio-in", Direction::In, Kind::Audio, Rate::Sample, 2},
@@ -51,7 +51,7 @@ class FxWindowDelay : public Wrapper<FxWindowDelay, 7> {
  private:
   void apply() noexcept {
     const double side = values[Center] < 0 ? 0 : 1;  // Side follows Center (the manifest's `follows`); values[Side] is never read
-    fx.setParams(values[Time], values[Sync], values[Feedback], values[Center], values[Width], side, tempo);
+    fx.setParams(values[Time], values[Sync], values[Feedback], values[Center], values[Width], side, tempo, values[EchoDirection]);
   }
 
   WindowDelay fx;

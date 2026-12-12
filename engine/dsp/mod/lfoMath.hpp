@@ -94,7 +94,7 @@ inline double lfoOutput(double u, double intensity, double low, double high, dou
 }
 
 /**
- * A 100-unit Polarity Window (0..1) as the Aftertouch, Wheel and Voice Values sources read it: a unipolar `u` placed
+ * A 100-unit Polarity Window (0..1) as the Wheel and Voice Values sources read it: a unipolar `u` placed
  * from −100..0 (window 0) through −50..+50 (0.5) to 0..+100 (1), out = window − 0.5 + (u − 0.5) — lfoOutput at full
  * Intensity with its two lines a window apart.
  */

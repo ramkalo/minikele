@@ -1,4 +1,4 @@
-/** env.envelope as a uniform module (Module.hpp): the DAHDSR envelope, holding its voice until its release ends. */
+/** env.envelope as a uniform module (Module.hpp): the ADSR envelope, holding its voice until its release ends. */
 #pragma once
 
 #include "../env/Envelope.hpp"
@@ -7,13 +7,12 @@
 namespace dsp {
 namespace adapter {
 
-class EnvEnvelope : public Wrapper<EnvEnvelope, 11> {
+class EnvEnvelope : public Wrapper<EnvEnvelope, 7> {
  public:
   static constexpr const char* ID = "env.envelope";
-  enum Param : int { Delay, Attack, Hold, Decay, Sustain, Release, AttackCurve, DecayCurve, ReleaseCurve, SustainCurve, Intensity };
-  static constexpr ParamInfo PARAMS[] = {{"delay", 0.001},  {"attack", 0.005},  {"hold", 0.001},       {"decay", 0.25},
-                                         {"sustain", 0.7},   {"release", 0.3},   {"attackCurve", 0},     {"decayCurve", 0},
-                                         {"releaseCurve", 0}, {"sustainCurve", 0}, {"intensity", 1}};
+  enum Param : int { Attack, Decay, Sustain, Release, AttackCurve, ReleaseCurve, Intensity };
+  static constexpr ParamInfo PARAMS[] = {{"attack", 0.005},  {"decay", 0.25},     {"sustain", 0.7},  {"release", 0.3},
+                                         {"attackCurve", 0}, {"releaseCurve", 0}, {"intensity", 1}};
   enum Port : int { Out, PORT_COUNT };
   static constexpr PortInfo PORTS[] = {{"out", Direction::Out, Kind::Control, Rate::Sample, 1}};
 
@@ -27,11 +26,11 @@ class EnvEnvelope : public Wrapper<EnvEnvelope, 11> {
     env.reset();
   }
 
-  void noteOn(const Note& /*note*/) noexcept { env.noteOn(); }
+  void noteOn(const Note& note) noexcept { env.noteOn(note.reset); }
   void noteOff() noexcept { env.noteOff(); }
   bool finished() const noexcept { return env.isFinished(); }
 
-  /** The stage running (EgStage: 0 idle … 6 release) and how far through it, 0..1, for a pad that shows it. */
+  /** The stage running (EgStage: 0 idle … 4 release) and how far through it, 0..1, for a pad that shows it. */
   int stage() const noexcept { return env.currentStage(); }
   double stageProgress() const noexcept { return env.stageProgress(); }
 
@@ -43,8 +42,8 @@ class EnvEnvelope : public Wrapper<EnvEnvelope, 11> {
 
  private:
   void apply() noexcept {
-    env.setParams(values[Delay], values[Attack], values[Hold], values[Decay], values[Sustain], values[Release],
-                  values[AttackCurve], values[DecayCurve], values[ReleaseCurve], values[SustainCurve], values[Intensity]);
+    env.setParams(values[Attack], values[Decay], values[Sustain], values[Release], values[AttackCurve],
+                  values[ReleaseCurve], values[Intensity]);
   }
 
   Envelope env;

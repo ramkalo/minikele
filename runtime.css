@@ -68,18 +68,13 @@
 .layout2-sheet .mod-surface-overlay.shifting .mod-window-ring.mod-shift-closing { animation-name: mod-shift-close, mod-shift-gone; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-in { animation: mod-shift-in var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
 .layout2-sheet .mod-surface-overlay.shifting .mod-shift-out { animation: mod-shift-out var(--mod-slide-ms, 320ms) linear calc(0ms - var(--mod-ago, 0ms)) both; }
-/* Tutorial mode (library/ui/tutorial.js): no surface over the page; its strips paint nothing, the page's background
-   showing through. Its entrance (`.entering` on the overlay): each strip's buttons slide in from its own side over --mod-slide-ms, then its EXIT and text card fade in over half that time; its exit
-   (`.leaving`) runs the same steps reversed and takes no presses. */
-.layout2-sheet .tutorial-overlay { --mod-fade-ms: calc(var(--mod-slide-ms, 320ms) * .5); }
-.layout2-sheet .tutorial-overlay.entering > .tutorial-strip { animation: tutorial-strip-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
-.layout2-sheet .tutorial-overlay.leaving > .tutorial-strip { animation: tutorial-strip-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(var(--mod-fade-ms) - var(--mod-ago, 0ms)) reverse both; }
-.layout2-sheet .tutorial-overlay.entering > :not(.tutorial-strip) { animation: mod-fade var(--mod-fade-ms) ease calc(var(--mod-slide-ms, 320ms) - var(--mod-ago, 0ms)) both; }
-.layout2-sheet .tutorial-overlay.leaving > :not(.tutorial-strip) { animation: mod-fade var(--mod-fade-ms) ease calc(0ms - var(--mod-ago, 0ms)) reverse both; }
+/* Tutorial mode (library/ui/tutorial.js): no surface over the page; its window paints only outlines, the page's background
+   showing through. The window and everything in it slide in from its side (`.entering` on the overlay, --tutorial-from the
+   window's width) over --mod-slide-ms, and out again (`.leaving`), taking no presses meanwhile. */
+.layout2-sheet .tutorial-overlay.entering > .mod-card { animation: tutorial-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
+.layout2-sheet .tutorial-overlay.leaving > .mod-card { animation: tutorial-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) reverse both; }
 .layout2-sheet .tutorial-overlay.leaving, .layout2-sheet .tutorial-overlay.leaving * { pointer-events: none !important; }
-.layout2-sheet .tutorial-overlay > [data-tutorial-strip="left"] { --tutorial-from: -100%; }
-.layout2-sheet .tutorial-overlay > [data-tutorial-strip="right"] { --tutorial-from: 100%; }
-@keyframes tutorial-strip-slide { from { transform: translateX(var(--tutorial-from, 0)); } to { transform: none; } }
+@keyframes tutorial-slide { from { transform: translateX(var(--tutorial-from, 0)); } to { transform: none; } }
 @keyframes mod-shift-close { from { transform: none; } to { transform: scale(0); } }
 @keyframes mod-shift-open { from { transform: scale(0); } to { transform: none; } }
 @keyframes mod-shift-gone { from, 90% { visibility: visible; } to { visibility: hidden; } }
@@ -95,6 +90,7 @@
 .mod-control { cursor: pointer; }
 .mod-control[data-mod-control="route-level"] { cursor: ew-resize; }
 .mod-control[data-mod-control="sum-level"] { cursor: ns-resize; }
+.mod-control[data-mod-control="more-number"] { cursor: text; }
 /* The palette dialogs (palette-dialogs.js): a name or hex box over the control pressed, and the hidden color
    input a swatch opens. The editor's colors where it sets them, else an export's. */
 .palette-field-input { position: fixed; z-index: 1000; box-sizing: border-box; padding: 0 4px; font-family: var(--lm-component-family); font-weight: var(--lm-component-weight); font-size: var(--lm-component-size); letter-spacing: var(--lm-component-tracking); text-transform: var(--lm-component-case, none); line-height: 1; color: var(--text, #d8dee9); background: var(--panel, #171a21); border: 1px solid var(--accent, #6ee7b7); border-radius: 3px; outline: none; }
@@ -169,8 +165,8 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 .lemnos-start { position: fixed; inset: 0; z-index: 800; container-type: size; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 6vmin; box-sizing: border-box; overflow: hidden; background: color-mix(in srgb, var(--prescreen-page) 60%, transparent); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; user-select: none; -webkit-user-select: none; outline: none; }
 .lemnos-start-menu, .lemnos-start-about-page { grid-area: 1 / 1; max-height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2cqmin; max-width: 100%; transition: opacity 160ms ease, visibility 160ms; }
 .lemnos-start-about-page { max-width: min(60ch, 100%); opacity: 0; visibility: hidden; }
-.lemnos-start:is(.lemnos-start-about, .lemnos-start-beta-shown, .lemnos-start-test-shown) .lemnos-start-menu { opacity: 0; visibility: hidden; }
-.lemnos-start-about .lemnos-start-about-page:not(.lemnos-start-beta-page, .lemnos-start-test-page), .lemnos-start-beta-shown .lemnos-start-beta-page, .lemnos-start-test-shown .lemnos-start-test-page { opacity: 1; visibility: visible; }
+.lemnos-start:is(.lemnos-start-about, .lemnos-start-beta-shown, .lemnos-start-test-shown, .lemnos-start-prefs-shown) .lemnos-start-menu { opacity: 0; visibility: hidden; }
+.lemnos-start-about .lemnos-start-about-page:not(.lemnos-start-beta-page, .lemnos-start-test-page, .lemnos-start-prefs-page), .lemnos-start-beta-shown .lemnos-start-beta-page, .lemnos-start-test-shown .lemnos-start-test-page, .lemnos-start-prefs-shown .lemnos-start-prefs-page { opacity: 1; visibility: visible; }
 .lemnos-start-title { margin: 0 0 4cqmin; max-width: 100%; color: var(--prescreen-title); font-family: var(--lm-edge-family); font-weight: var(--lm-edge-weight); font-size: var(--lm-title-size); letter-spacing: var(--lm-edge-tracking); text-transform: var(--lm-edge-case, none); line-height: 1; -webkit-text-stroke: var(--lm-edge-outline-width, 0) var(--lm-edge-outline, transparent); paint-order: stroke fill; overflow-wrap: anywhere; }
 .lemnos-start-menu { width: 100%; }
 .lemnos-start-title.lemnos-start-logo { display: block; align-self: stretch; flex: 0 1 calc(var(--lm-title-size) * var(--lm-logo-size, 1)); min-height: 0; background-color: var(--prescreen-title); -webkit-mask: var(--lm-logo) center / contain no-repeat; mask: var(--lm-logo) center / contain no-repeat; }
@@ -190,6 +186,47 @@ html .lemnos-prescreen button { cursor: pointer !important; }
 .lemnos-start-about-text { line-height: 1.55; white-space: pre-line; }
 .lemnos-start-about-link { color: inherit; overflow-wrap: anywhere; }
 /* The test card's readout (audio-test.js audioReadout): one line per thing the browser reports. */
+/* The preferences page: its sub-menu's rows (a name, then its choice) fill the space above the sub-menu buttons, then Exit. */
+.lemnos-start-prefs-page { align-self: stretch; width: max-content; max-width: 100%; justify-content: flex-end; }
+.lemnos-start-prefs-body { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: center; gap: 1.5cqmin; }
+.lemnos-start-row { display: flex; align-items: center; justify-content: flex-start; gap: 2cqmin; text-align: left; }
+/* A slider (preferences-menu.js), as the Voice component's choices (SK057): one strip, never stacked, of equal parts,
+   each as wide as the strip's longest words (so a strip with more options or longer words is longer), dashed lines
+   between, and a ring that moves freely along it (--lm-at, 0..1). The part the ring is in is the value, its words lit;
+   a part that is off, or a whole slider, is greyed. */
+.lemnos-start-slider { position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--prescreen-lines); border-radius: 4px; touch-action: none; white-space: nowrap; }
+.lemnos-start-slider:is(:hover, :focus-visible) { border-color: var(--prescreen-text); outline: none; }
+.lemnos-start-slider[aria-disabled="true"] { opacity: .45; }
+.lemnos-start-segment { padding: .45em 1em; text-align: center; color: var(--prescreen-lines); }
+.lemnos-start-segment + .lemnos-start-segment { border-left: 1px dashed var(--prescreen-lines); }
+.lemnos-start-segment[aria-current="true"] { color: var(--prescreen-text); }
+.lemnos-start-segment[aria-disabled="true"] { opacity: .45; }
+/* A circle in Test mode and the Start tab too, over the editor's square corners (public/styles.css `border-radius: 0 !important`). */
+.lemnos-start-handle { position: absolute; top: 50%; left: calc(var(--lm-at, .5) * 100%); width: 1.1em; height: 1.1em; box-sizing: border-box; border: 2px solid var(--prescreen-text); border-radius: 50% !important; transform: translate(-50%, -50%); pointer-events: none; }
+/* The MIDI channel grid (preferences-menu.js channelGrid): a row per kind of message, a box per column (Omni, 1–16,
+   None); a page too narrow for it scrolls it sideways. A box is checked when filled. */
+.lemnos-start-channels-wrap { max-width: 100%; overflow-x: auto; }
+.lemnos-start-channels { border-collapse: collapse; white-space: nowrap; }
+.lemnos-start-channels th { padding: .2em .35em; font-weight: inherit; text-align: center; color: var(--prescreen-lines); }
+.lemnos-start-channels th.lemnos-start-channels-name { padding-right: 1em; text-align: left; color: var(--prescreen-text); }
+.lemnos-start-channels td { padding: .2em .35em; text-align: center; }
+.lemnos-start button.lemnos-start-check { display: block; min-width: 0; width: 1.1em; height: 1.1em; margin: auto; padding: 0; box-sizing: border-box; border: 1px solid var(--prescreen-lines); border-radius: 3px; background: transparent; }
+.lemnos-start button.lemnos-start-check[aria-checked="true"] { background: var(--prescreen-text); border-color: var(--prescreen-text); }
+.lemnos-start button.lemnos-start-check:hover { border-color: var(--prescreen-text); }
+.lemnos-start button.lemnos-start-check:focus-visible { border-color: var(--prescreen-text); outline: 1px solid var(--prescreen-text); outline-offset: 2px; }
+/* Pitch bend and Mod wheel: the name, what drives it, then Learn, Clear and Reset. */
+.lemnos-start-wheel-source { flex: 1 1 auto; min-width: 0; }
+.lemnos-start-wheel-buttons { display: flex; gap: 1cqmin; }
+.lemnos-start .lemnos-start-wheel-buttons button { min-width: 0; padding: 6px 14px; }
+.lemnos-start-wheel-buttons button[aria-pressed="true"] { border-color: var(--prescreen-text); }
+.lemnos-start .lemnos-start-wheel-buttons button:disabled { opacity: .45; cursor: default !important; }
+.lemnos-start-prefs-warning { margin: 0 0 2cqmin; color: var(--prescreen-text); text-align: center; }
+.lemnos-start-prefs-reset { align-self: flex-start; }
+.lemnos-start-note { margin: 0; text-align: left; color: var(--prescreen-lines); }
+.lemnos-start-prefs-heading { margin: 0; text-align: left; }
+.lemnos-start-prefs-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 2cqmin; }
+.lemnos-start .lemnos-start-prefs-tabs button { min-width: 20cqmin; }
+.lemnos-start-prefs-tabs button[aria-pressed="true"] { border-color: var(--prescreen-text); }
 .lemnos-start-readout { display: flex; flex-direction: column; gap: .3em; font-variant-numeric: tabular-nums; }
 /* The beta warning under the buttons: its line with Learn more beside it; and the version line at the bottom. */
 .lemnos-start-version { margin: 2cqmin 0 0; }
@@ -242,6 +279,7 @@ html .lemnos-animation-warning button { cursor: pointer !important; }
 .lemnos-diagram .kind-trigger path.line { stroke-width: 2; stroke-dasharray: 3 3; }
 .lemnos-diagram .kind-control path.line { stroke: var(--diagram-lines); stroke-dasharray: 2 4; }
 .lemnos-diagram .kind-bias path.line { stroke-dasharray: 10 3 2 3; }
+.lemnos-diagram .kind-group path.line { stroke-width: 2.4; stroke-dasharray: 14 4; }
 .lemnos-diagram marker path { fill: var(--diagram-glyphs); }
 .lemnos-diagram marker path.arrow-control { fill: var(--diagram-lines); }
 .lemnos-diagram .arch-label rect { fill: var(--diagram-card); stroke: var(--diagram-lines); }

@@ -1,6 +1,6 @@
 /**
  * mod.aftertouch as a uniform module (Module.hpp): how hard the voice's key is pressed, through the curve, Smoothing and
- * the Polarity Window, −1..1, a Mod mode source. It starts each note at no pressure and takes every pressure message
+ * Intensity, −1..1, a Mod mode source. It starts each note at no pressure and takes every pressure message
  * its Type accepts (runtime.hpp hands a voice channel pressure, and poly pressure for its own key).
  */
 #pragma once
@@ -16,10 +16,10 @@ namespace adapter {
 class ModAftertouch : public Wrapper<ModAftertouch, 6> {
  public:
   static constexpr const char* ID = "mod.aftertouch";
-  enum Param : int { Type, Min, Max, Bend, Smoothing, Window };
-  static constexpr ParamInfo PARAMS[] = {{"type", AFTERTOUCH_TYPE_DEFAULT},       {"min", AFTERTOUCH_MIN_DEFAULT},
-                                         {"max", AFTERTOUCH_MAX_DEFAULT},         {"bend", AFTERTOUCH_BEND_DEFAULT},
-                                         {"smoothing", AFTERTOUCH_SMOOTHING_DEFAULT}, {"window", AFTERTOUCH_WINDOW_DEFAULT}};
+  enum Param : int { Type, Low, High, Bend, Smoothing, Intensity };
+  static constexpr ParamInfo PARAMS[] = {{"type", AFTERTOUCH_TYPE_DEFAULT},       {"low", AFTERTOUCH_LOW_DEFAULT},
+                                         {"high", AFTERTOUCH_HIGH_DEFAULT},         {"bend", AFTERTOUCH_BEND_DEFAULT},
+                                         {"smoothing", AFTERTOUCH_SMOOTHING_DEFAULT}, {"intensity", AFTERTOUCH_INTENSITY_DEFAULT}};
   enum Port : int { Out, PORT_COUNT };
   static constexpr PortInfo PORTS[] = {{"out", Direction::Out, Kind::Control, Rate::Sample, 1}};
 
@@ -51,7 +51,7 @@ class ModAftertouch : public Wrapper<ModAftertouch, 6> {
   }
 
  private:
-  void apply() noexcept { source.setParams(values[Type], values[Min], values[Max], values[Bend], values[Smoothing], values[Window]); }
+  void apply() noexcept { source.setParams(values[Type], values[Low], values[High], values[Bend], values[Smoothing], values[Intensity]); }
 
   AftertouchSource source;
 };

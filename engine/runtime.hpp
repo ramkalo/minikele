@@ -11,7 +11,9 @@
  * its note), Shared's outputs (one buffer every voice
  * and Global read), the buses that sum each voice's audio into Global, and the taps that carry a voice's control
  * output into Global from the newest sounding voice, and the mod wheel (a mouse scroll, Synth::wheel, and MIDI CC 1 on
- * note.midi-input's Mod wheel channel, both handed to Shared's and Global's Mod wheels, mod.wheel). Before each block the KFOs, KTTs and SOLOKFOs play (dsp::KfoHost on
+ * note.midi-input's Mod wheel channel, both handed to Shared's and Global's Mod wheels, mod.wheel), and the sustain pedal
+ * (MIDI CC 64 on note.midi-input's Pedal channel: while it is down a key let go keeps sounding, as if still held, until
+ * the pedal comes up; Synth::sustainPedal). Before each block the KFOs, KTTs and SOLOKFOs play (dsp::KfoHost on
  * the generated KFO tables): a parameter one of them drives is theirs while they do, and setParam then only keeps its
  * value for when they stop. The KTTs fire on the keys as the Shared and Global envelopes open and close (keyOn, keyOff)
  * and on the Shared and Global LFOs' waves, which Shared and Global report after each block (lfoWaves).
@@ -37,7 +39,7 @@
  *   set to end the note (Ends the note, the block's endsVoice) done, and Voice OWN_ENVELOPE says it has one: a voice
  *   without one is kept after its key while no key is held and Shared's or Global's envelopes still sound.
  *   Shared's and Global's noteOn/noteOff play their envelopes, one for the whole instrument: noteOn on the first key
- *   and, with Voice allocation's Trigger on Retrigger, on every new key (the newest key's note and velocity); noteOff
+ *   and, with Voice allocation's Trigger on Retrigger or Reset, on every new key (the newest key's note and velocity); noteOff
  *   when the last key is let go. Each note-on is first offered with its channel (1..16; a note with none counts as 1) to
  *   Shared's and Global's duck(channel, note): a Duck it is for fires its dip. Ducks only listen: the note plays its
  *   voice like any other. MPE member channels' notes are not offered.
@@ -46,7 +48,7 @@
  *   and each of Shared, Voice, Global and Notes watch(out): writes what its blocks report for the pads (an LFO's phase,
  *   a Random's value, an envelope's stage, a sequencer's step) into their places among PadWatch values. A voice block reports from the
  *   newest sounding voice. Each of Shared, Voice and Global also has spectrum(out, n): adds the output of each filter a
- *   filter pad shows, of each Waterfall block a waterfall graph shows, of each Spectrum strip block a spectrum strip shows, of each Scope block an oscilloscope shows and of
+ *   filter pad shows, of each Waterfall block a waterfall graph shows, of each Spectrum strip block a spectrum strip shows, of each side of each Phase meter block a phase meter shows, of each Scope block an oscilloscope shows and of
  *   each Tuner block a tuner shows,
  *   into its place among the Spectra buffers
  *   (every sounding voice adds its own, so they sum). Voice also has voiceScope(out, n): writes the Thru output of
@@ -61,6 +63,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "dsp/clock/Tempo.hpp"
 #include "dsp/motion/KfoHost.hpp"
 #include "dsp/note/MidiInput.hpp"
 #include "dsp/note/Mpe.hpp"
@@ -85,7 +88,8 @@ struct ParamSpec {
 struct VoiceNote {
   double note;
   double velocity;
-  bool sounding;  // the voice was already sounding (a stolen voice, or one voice changing key on Retrigger)
+  bool sounding;  // the voice was already sounding (a stolen voice, or one voice changing key on Retrigger or Reset)
+  bool reset;     // Trigger is on Reset: an envelope still sounding falls to 0 before its attack
 };
 
 /** The engine params that set the allocator (voice.allocation's Voices, Priority, Trigger); -1 where there is none. */
@@ -134,9 +138,16 @@ struct MpeParams {
   int glide = -1;
 };
 
-/** The engine param that sets which channel the mod wheel (CC 1) is taken from (note.midi-input's Mod wheel channel); -1 where there is none. */
+/** The engine params that set which channel the mod wheel (CC 1) and the sustain pedal (CC 64) are taken from (note.midi-input's Mod wheel and Pedal channels); -1 where there is none. */
 struct MidiInputParams {
   int modWheelChannel = -1;
+  int pedalChannel = -1;
+};
+
+/** The engine params of the synth's tempo (clock.tempo's Tempo and Clock source); -1 where there is none. */
+struct TempoParams {
+  int tempo = -1;
+  int clockSource = -1;
 };
 
 /** dst += src, from 0 for n samples. */
@@ -194,9 +205,9 @@ class Synth {
   static constexpr int VOICE_SCOPE_RING = 2048;
 
   Synth(const ParamSpec* params, const unsigned char* paramStages, AllocationParams allocation, PortamentoParams portamento,
-        PitchShiftParams pitchShift, TuningParams tuning, UnisonParams unison, MpeParams mpe, MidiInputParams midiInput, const dsp::KfoTables& kfo)
+        PitchShiftParams pitchShift, TuningParams tuning, UnisonParams unison, MpeParams mpe, MidiInputParams midiInput, TempoParams tempo, const dsp::KfoTables& kfo)
       : params(params), paramStages(paramStages), allocation(allocation), portamento(portamento), pitchShift(pitchShift), tuningParams(tuning), unison(unison),
-        mpeParams(mpe), midiInputParams(midiInput), kfo(kfo) {
+        mpeParams(mpe), midiInputParams(midiInput), tempoParams(tempo), kfo(kfo) {
     for (int i = 0; i < ParamCount; i++) values[i] = params[i].value;
   }
 
@@ -229,6 +240,9 @@ class Synth {
     global.prepare(sampleRate, this->maxBlock);
     notes.prepare(sampleRate);
     kfoHost.prepare(kfo, sampleRate);
+    midiClock.prepare(sampleRate);
+    elapsed = 0;
+    clockTempo = 0;
     lfoWaveNow.assign(static_cast<std::size_t>(std::max(1, kfo.lfoCount)), 0.0);
     for (int i = 0; i < ParamCount; i++) setParam(i, values[i]);
     std::fill(std::begin(active), std::end(active), false);
@@ -278,8 +292,18 @@ class Synth {
     return k + std::max(0, n);
   }
 
-  /** Sets a param where it acts: the stage that owns it (every voice only for a voice block's own), the note sources, the allocator, the glides, the pitch shift, the tuning, the unison, MPE. */
+  /**
+   * Sets a param where it acts. The tempo is the followed MIDI clock's while Clock source is MIDI and ticks come
+   * (followTempo): the Tempo param is kept then, and acts again once the clock is no longer followed.
+   */
   void apply(int index, double value) noexcept {
+    if (index >= 0 && index == tempoParams.clockSource) { followTempo(); return; }
+    if (index >= 0 && index == tempoParams.tempo && clockTempo > 0) return;
+    route(index, value);
+  }
+
+  /** Sets a param where it acts: the stage that owns it (every voice only for a voice block's own), the note sources, the allocator, the glides, the pitch shift, the tuning, the unison, MPE. */
+  void route(int index, double value) noexcept {
     const unsigned char stage = paramStages[index];
     if (stage & STAGE_SHARED) shared.setParam(index, value);
     if (stage & STAGE_ROUTES) routes.setParam(index, value);
@@ -326,7 +350,12 @@ class Synth {
       mpe.setZone(mpeSettings[0], mpeSettings[1], mpeSettings[2], mpeSettings[3], mpeSettings[4]);
       mpe.setNote(mpeSettings[5], 0);
     }
-    if (index == midiInputParams.modWheelChannel) midiInput.setRouting(value, dsp::MIDI_OMNI);
+    const int midiInputIndex[] = {midiInputParams.modWheelChannel, midiInputParams.pedalChannel};
+    for (int k = 0; k < 2; k++) {
+      if (index != midiInputIndex[k]) continue;
+      midiInputSettings[k] = value;
+      midiInput.setRouting(midiInputSettings[0], midiInputSettings[1]);
+    }
   }
 
   double param(int index) const noexcept { return index >= 0 && index < ParamCount ? values[index] : 0; }
@@ -356,6 +385,8 @@ class Synth {
     velocity = std::clamp(velocity, 0.0, 1.0);
     if (note >= 0 && note < dsp::NOTE_KEYS) {
       if (holders[note] > 0) { if (holders[note] < 255) holders[note]++; return; }
+      // A key the sustain pedal holds, pressed again: it is let go, then played from the start.
+      if (sustained[note]) { sustained[note] = false; release(note); }
       holders[note] = 1;
       velocities[note] = velocity;
       keyChannel[note] = incomingChannel;  // its MPE member channel, or 0 (a note from anywhere else)
@@ -364,12 +395,33 @@ class Synth {
     keyOn(note, velocity);
   }
 
-  /** A key comes up: one of its holders lets go; the last one releases it (playNote). */
+  /**
+   * A key comes up: one of its holders lets go; the last one releases it (playNote). While the sustain pedal is down
+   * the pedal holds it instead: it keeps sounding, as if still held, until the pedal comes up (sustainPedal).
+   */
   void releaseNote(int note) noexcept {
     if (note >= 0 && note < dsp::NOTE_KEYS) {
       if (holders[note] > 1) { holders[note]--; return; }
+      if (holders[note] == 0 && sustained[note]) return;  // already let go; the pedal holds it
       holders[note] = 0;
+      if (pedalDown && keyDown[note]) { sustained[note] = true; return; }
     }
+    release(note);
+  }
+
+  /** The sustain pedal (CC 64) goes down or up; up, every key only the pedal holds is released. */
+  void sustainPedal(bool down) noexcept {
+    pedalDown = down;
+    if (down) return;
+    for (int note = 0; note < dsp::NOTE_KEYS; note++) {
+      if (!sustained[note]) continue;
+      sustained[note] = false;
+      release(note);
+    }
+  }
+
+  /** A key is let go: the envelopes follow (keyOff) and its voice releases or falls back to a key still held. */
+  void release(int note) noexcept {
     keyOff(note);
     glideMemory.noteOff();
     dsp::NoteChange changes[dsp::MAX_VOICES];
@@ -387,6 +439,7 @@ class Synth {
     glideMemory.held = 0;
     std::fill(std::begin(keyDown), std::end(keyDown), false);
     std::fill(std::begin(holders), std::end(holders), std::uint8_t{0});
+    std::fill(std::begin(sustained), std::end(sustained), false);
     if (keysHeld > 0) { shared.noteOff(); global.noteOff(); }
     keysHeld = 0;
   }
@@ -400,6 +453,12 @@ class Synth {
    */
   void midi(const unsigned char* bytes, int length) noexcept {
     if (!bytes || length < 1) return;
+    // MIDI clock (System Real-Time): a tick is timed for the followed tempo, a Start begins its average again.
+    if (bytes[0] >= 0xF8) {
+      if (bytes[0] == 0xF8) midiClock.tick(static_cast<double>(elapsed));
+      else if (bytes[0] == 0xFA) midiClock.restart();
+      return followTempo();
+    }
     const int status = bytes[0] & 0xF0, channel = (bytes[0] & 0x0F) + 1;
     if (mpe.isMember(channel) && memberMidi(status, channel, bytes, length)) return;
     if (mpe.isManager(channel) && status == 0xE0 && length >= 3) return pitchBend(mpe.masterBendSemitones(bytes[2] << 7 | bytes[1]));
@@ -407,6 +466,7 @@ class Synth {
     else if (status == 0x80 && length >= 3) noteOff(bytes[1]);
     else if (status == 0xE0 && length >= 3) pitchBend(((bytes[2] << 7 | bytes[1]) - 8192) / 8192.0 * 2.0);
     else if (status == 0xB0 && length >= 3 && bytes[1] == dsp::MIDI_CC_MOD_WHEEL) { if (midiInput.accepts(dsp::MIDI_CC_MOD_WHEEL, channel)) modWheel(bytes[2]); }
+    else if (status == 0xB0 && length >= 3 && bytes[1] == dsp::MIDI_CC_SUSTAIN) { if (midiInput.accepts(dsp::MIDI_CC_SUSTAIN, channel)) sustainPedal(bytes[2] >= 64); }
     else if (status == 0xB0 && length >= 3 && (bytes[1] == 120 || bytes[1] == 123)) allNotesOff();
     else if (status == 0xD0 && length >= 2) channelPressure(bytes[1]);
     else if (status == 0xA0 && length >= 3) polyPressure(bytes[1], bytes[2]);
@@ -467,6 +527,9 @@ class Synth {
       notes.rendered(chunk);
       done += chunk;
     }
+    elapsed += n;
+    // A clock that stopped coming gives the tempo back to the Tempo param.
+    if (clockTempo > 0) followTempo();
   }
 
   void scope(float* out, int n) const noexcept {
@@ -501,6 +564,25 @@ class Synth {
   const ParamSpec* paramSpecs() const noexcept { return params; }
 
  private:
+  /**
+   * The tempo every synced block takes: the MIDI clock's while Clock source is MIDI and it is followed (dsp::MidiClock),
+   * else the Tempo param. A change is routed as the Tempo param's value would be; the Host source follows the Tempo
+   * param (a host's transport is not built).
+   */
+  void followTempo() noexcept {
+    if (tempoParams.tempo < 0) return;
+    const bool midiSource = tempoParams.clockSource >= 0 && static_cast<int>(std::lround(values[tempoParams.clockSource])) == dsp::CLOCK_MIDI;
+    const double followed = midiSource && midiClock.following(static_cast<double>(elapsed)) ? midiClock.bpm() : 0;
+    if (followed > 0) {
+      if (std::abs(followed - clockTempo) < 0.01) return;
+      clockTempo = followed;
+      return route(tempoParams.tempo, followed);
+    }
+    if (clockTempo <= 0) return;
+    clockTempo = 0;
+    if (!kfoHost.owns(tempoParams.tempo)) route(tempoParams.tempo, values[tempoParams.tempo]);
+  }
+
   void block(float* left, float* right, int n) noexcept {
     // A Flight KFO's point is its Gap Flight's ball: where the note sources have it now.
     for (int p = 0; p < kfo.playerCount; p++) {
@@ -600,7 +682,7 @@ class Synth {
         expression(slot, change.note);
         voiceKey[slot] = change.note;
         noteBends[slot] = 0;
-        voices[slot].noteOn(VoiceNote{static_cast<double>(change.note), velocity, active[slot]});
+        voices[slot].noteOn(VoiceNote{static_cast<double>(change.note), velocity, active[slot], resets()});
         active[slot] = true;
         newest = slot;
         break;
@@ -638,7 +720,7 @@ class Synth {
 
   /**
    * The envelopes in Shared and Global, one for the whole instrument, follow the keys: the first key opens them, a new
-   * key while others are held opens them again only with Trigger on Retrigger, and the last key let go releases them.
+   * key while others are held opens them again only with Trigger on Retrigger or Reset, and the last key let go releases them.
    * The KTTs on the keys fire the same way: a press each time the envelopes open, a release when they close.
    */
   void keyOn(int note, double velocity) noexcept {
@@ -646,7 +728,7 @@ class Synth {
     keyDown[note] = true;
     const bool open = keysHeld++ > 0;
     if (open && allocator.getTrigger() == dsp::TRIGGER_LEGATO) return;
-    const VoiceNote key{static_cast<double>(note), velocity, open};
+    const VoiceNote key{static_cast<double>(note), velocity, open, resets()};
     shared.noteOn(key);
     global.noteOn(key);
     kfoHost.keyEdge(true);
@@ -660,6 +742,9 @@ class Synth {
     global.noteOff();
     kfoHost.keyEdge(false);
   }
+
+  /** Whether a note brings the envelopes it starts down to 0 first (Trigger on Reset). */
+  bool resets() const noexcept { return allocator.getTrigger() == dsp::TRIGGER_RESET; }
 
   /** The newest voice still sounding (the one the latest note started on, else the first sounding), or −1. */
   int sounding() const noexcept {
@@ -689,6 +774,7 @@ class Synth {
   UnisonParams unison;
   MpeParams mpeParams;
   MidiInputParams midiInputParams;
+  TempoParams tempoParams;
   const dsp::KfoTables& kfo;
   dsp::KfoHost kfoHost;
   std::vector<double> lfoWaveNow;  // the Shared and Global LFOs' waves after a block, for the KTTs (kfo.lfoCount of them)
@@ -710,7 +796,13 @@ class Synth {
   dsp::Mpe mpe;                              // MPE's zone, channels and bend ranges (off until note.mpe turns it on)
   dsp::MpeNote mpeNotes[dsp::MAX_VOICES];    // each voice's own bend, from its note's channel
   double mpeSettings[6] = {0, dsp::MPE_LOWER, dsp::MPE_MEMBERS_MAX, dsp::MPE_NOTE_BEND_DEFAULT, dsp::MPE_MASTER_BEND_DEFAULT, 0};  // MPE on … Glide, as last set
-  dsp::MidiInput midiInput;                  // which channel the mod wheel (CC 1) is taken from (Omni until note.midi-input sets it)
+  dsp::MidiInput midiInput;                  // which channels the mod wheel (CC 1) and the pedal (CC 64) are taken from (Omni until note.midi-input sets them)
+  double midiInputSettings[2] = {dsp::MIDI_OMNI, dsp::MIDI_OMNI};  // Mod wheel channel, Pedal channel, as last set
+  bool pedalDown = false;                    // the sustain pedal (CC 64 ≥ 64)
+  bool sustained[dsp::NOTE_KEYS] = {};       // keys let go while the pedal is down: still sounding until it comes up
+  dsp::MidiClock midiClock;                  // incoming MIDI clock, timed in samples (followTempo)
+  long long elapsed = 0;                     // samples rendered since prepare: when each MIDI clock tick came
+  double clockTempo = 0;                     // the MIDI clock's tempo routed now, 0 while the Tempo param acts
   int voiceChannel[dsp::MAX_VOICES] = {};    // the MPE member channel each voice's note came on, 0 for none
   int keyChannel[dsp::NOTE_KEYS] = {};       // the MPE member channel each key was last played on, 0 for none
   int incomingChannel = 0;                   // the member channel of the note-on or note-off being played now, 0 for none

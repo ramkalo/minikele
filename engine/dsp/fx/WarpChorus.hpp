@@ -22,9 +22,9 @@
  *               its own pan; Spread scales all of that from identical and
  *               centred (0) to the tables (1).
  *
- * Mix is the wet/dry, passed to process(), an equal-power crossfade
- * (util/wetDry.hpp); the wet copies are summed at
- * 1/√4, so warping copies sit at about the dry level (still, centred ones at
+ * Mix is the wet/dry, passed to process(), a crossfade with the wet raised
+ * by WET_BOOST (util/wetDry.hpp); the wet copies are summed at
+ * 1/√4, so warping copies sit at about the dry level before WET_BOOST (still, centred ones at
  * √2 of it). The random source is seeded, so a render repeats exactly.
  */
 #pragma once

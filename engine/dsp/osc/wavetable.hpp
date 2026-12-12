@@ -5,6 +5,10 @@
  * below Nyquist for that octave, so a saw played high sounds like a saw rather
  * than like a bag of aliases.
  *
+ * Every table's fundamental is 1, the sine's, so changing shape adds or takes away harmonics but keeps the bass where
+ * it is (the peaks differ: the saw's ramp reaches π/2, the triangle's π²/8). A peak-normalized saw would carry its
+ * fundamental about 5 dB under the sine's, and that gap would change from octave to octave with the edge's overshoot.
+ *
  * Only saw and triangle need tables. Sine never aliases, so it gets a single
  * plain table; and the pulse wave is built from two saw reads, which means pulse
  * width can be swept continuously and stays band-limited for free.
@@ -37,26 +41,21 @@ constexpr double BASE_F0 = 20;
 /** Stride between mips, including one guard sample for interpolation. */
 constexpr int STRIDE = TABLE_SIZE + 1;
 
-inline void normalize(std::vector<float>& out, int at, double peak) {
-  const double g = peak > 1e-9 ? 1 / peak : 1;
-  for (int i = 0; i < TABLE_SIZE; i++) out[at + i] = static_cast<float>(out[at + i] * g);
-  out[at + TABLE_SIZE] = out[at];  // guard sample closes the loop
-}
+/** The guard sample after a table closes the loop for interpolation. */
+inline void closeLoop(std::vector<float>& out, int at) { out[at + TABLE_SIZE] = out[at]; }
 
+/** Harmonic h at 1/h: its fundamental is 1, the sine's. */
 inline void buildSaw(std::vector<float>& out, int at, const std::vector<float>& sin, int maxH) {
-  double peak = 0;
   for (int i = 0; i < TABLE_SIZE; i++) {
     double v = 0;
     for (int h = 1; h <= maxH; h++) v += sin[(h * i) & TABLE_MASK] / static_cast<double>(h);
     out[at + i] = static_cast<float>(v);
-    const double a = v < 0 ? -v : v;
-    if (a > peak) peak = a;
   }
-  normalize(out, at, peak);
+  closeLoop(out, at);
 }
 
+/** Odd harmonic h at ±1/h²: its fundamental is 1, the sine's. */
 inline void buildTri(std::vector<float>& out, int at, const std::vector<float>& sin, int maxH) {
-  double peak = 0;
   for (int i = 0; i < TABLE_SIZE; i++) {
     double v = 0;
     double sign = 1;
@@ -65,10 +64,8 @@ inline void buildTri(std::vector<float>& out, int at, const std::vector<float>& 
       sign = -sign;
     }
     out[at + i] = static_cast<float>(v);
-    const double a = v < 0 ? -v : v;
-    if (a > peak) peak = a;
   }
-  normalize(out, at, peak);
+  closeLoop(out, at);
 }
 
 }  // namespace wavetable_detail

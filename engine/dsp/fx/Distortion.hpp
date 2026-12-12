@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "../util/Halfband.hpp"
 #include "../util/blockSmoother.hpp"
 #include "../util/math.hpp"
 #include "../util/svf.hpp"
@@ -117,7 +118,7 @@ inline double curve(double x, double drive, double bias) noexcept {
   return curveAt(x, stageGain(drive), operatingPoint(bias));
 }
 
-/* ---- 4× oversampling: two cascaded 2× stages, each a Blackman-windowed half-band FIR up and down ---- */
+/* ---- 4× oversampling: two cascaded 2× stages, each a half-band FIR up and down (util/Halfband.hpp) ---- */
 
 /** The outer stage (base ↔ 2×) and the inner stage (2× ↔ 4×); (INNER_TAPS − 1) / 2 must be even. */
 constexpr int OUTER_TAPS = 47;
@@ -126,67 +127,6 @@ constexpr int INNER_TAPS = 25;
 constexpr int OS_LATENCY = (OUTER_TAPS - 1) / 2 + (INNER_TAPS - 1) / 4;
 /** How many times the base rate the stages run at. */
 constexpr int OVERSAMPLE = 4;
-
-/** A Blackman-windowed half-band low-pass, normalised to unity DC gain. */
-template <int N>
-struct Halfband {
-  double h[N] = {};
-  Halfband() noexcept {
-    const double mid = (N - 1) / 2.0;
-    double sum = 0;
-    for (int i = 0; i < N; i++) {
-      const double t = i - mid;
-      const double sinc = t == 0 ? 1 : std::sin(PI * 0.5 * t) / (PI * 0.5 * t);
-      const double w = 0.42 - 0.5 * std::cos((2 * PI * i) / (N - 1)) + 0.08 * std::cos((4 * PI * i) / (N - 1));
-      h[i] = sinc * w;
-      sum += h[i];
-    }
-    for (int i = 0; i < N; i++) h[i] /= sum;
-  }
-};
-
-/** One 2× upsampler: one sample in, two out (zero-stuffed through the half-band, two polyphase branches). */
-template <int N>
-struct Up2 {
-  double hist[N] = {};
-  int pos = 0;
-  void reset() noexcept {
-    std::fill(std::begin(hist), std::end(hist), 0.0);
-    pos = 0;
-  }
-  void tick(const Halfband<N>& f, double x, double& y0, double& y1) noexcept {
-    hist[pos] = x;
-    double u0 = 0;
-    double u1 = 0;
-    for (int k = 0, p = pos; 2 * k < N; k++, p = p == 0 ? N - 1 : p - 1) {
-      u0 += f.h[2 * k] * hist[p];
-      if (2 * k + 1 < N) u1 += f.h[2 * k + 1] * hist[p];
-    }
-    pos = pos + 1 == N ? 0 : pos + 1;
-    y0 = 2 * u0;
-    y1 = 2 * u1;
-  }
-};
-
-/** One 2× decimator: two samples in, one out (filtered after the first of the pair). */
-template <int N>
-struct Down2 {
-  double hist[N] = {};
-  int pos = 0;
-  void reset() noexcept {
-    std::fill(std::begin(hist), std::end(hist), 0.0);
-    pos = 0;
-  }
-  double tick(const Halfband<N>& f, double x0, double x1) noexcept {
-    hist[pos] = x0;
-    double y = 0;
-    for (int k = 0, p = pos; k < N; k++, p = p == 0 ? N - 1 : p - 1) y += f.h[k] * hist[p];
-    pos = pos + 1 == N ? 0 : pos + 1;
-    hist[pos] = x1;
-    pos = pos + 1 == N ? 0 : pos + 1;
-    return y;
-  }
-};
 
 }  // namespace distortion
 
@@ -247,10 +187,10 @@ class Distortion {
  private:
   struct Channel {
     double preS = 0;
-    distortion::Up2<distortion::OUTER_TAPS> upOuter;
-    distortion::Up2<distortion::INNER_TAPS> upInner;
-    distortion::Down2<distortion::INNER_TAPS> downInner;
-    distortion::Down2<distortion::OUTER_TAPS> downOuter;
+    Up2<distortion::OUTER_TAPS> upOuter;
+    Up2<distortion::INNER_TAPS> upInner;
+    Down2<distortion::INNER_TAPS> downInner;
+    Down2<distortion::OUTER_TAPS> downOuter;
     double env = 0;
     double hp[distortion::STAGES - 1] = {};
     svf::Stage post;
@@ -274,8 +214,8 @@ class Distortion {
     }
   };
 
-  distortion::Halfband<distortion::OUTER_TAPS> outer;
-  distortion::Halfband<distortion::INNER_TAPS> inner;
+  Halfband<distortion::OUTER_TAPS> outer;
+  Halfband<distortion::INNER_TAPS> inner;
   double sampleRate = 48000;
   // The targets the params set, and the glides toward them.
   double color = 0;

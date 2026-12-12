@@ -18,7 +18,7 @@
  *   - Damping is the one-pole in each comb's feedback; Tilt a first-order
  *     tilt about 1 kHz on the wet signal, unity there.
  *
- * Mix, passed to process(), is an equal-power crossfade (util/wetDry.hpp).
+ * Mix, passed to process(), is a crossfade with the wet raised by WET_BOOST (util/wetDry.hpp).
  *
  * The wet level is normalised so a mode with fewer combs and a longer or
  * shorter tail lands near the same level — a fixed function of the settings,
@@ -273,7 +273,7 @@ class Reverb {
   }
 
  private:
-  /** Scales the input into the combs; with WET_GAIN, sets the wet path's level: a full-wet Hall holds a note about 7 dB under the dry. */
+  /** Scales the input into the combs; with WET_GAIN, sets the wet path's level: a full-wet Hall holds a note about 7 dB under the dry before WET_BOOST (util/wetDry.hpp), about 1 dB under with it. */
   static constexpr double INPUT_GAIN = 0.05;
   static constexpr double WET_GAIN = 2;
   /** The comb feedback the level is normalised against (Freeverb's room size). */

@@ -1,28 +1,28 @@
 {
   "schema": "lemnos-pack-lock/2",
   "kind": "synth",
-  "name": "minikele-synth-261208b",
-  "exportedAt": "2026-12-08T20:58:13.005Z",
+  "name": "minikele-synth-261212a",
+  "exportedAt": "2026-12-12T18:14:28.406Z",
   "project": {
-    "id": "project_mx6vi3p1_rf3k7",
+    "id": "project_mxi1y0tj_1rg85",
     "name": "minikele",
-    "schemaVersion": 105
+    "schemaVersion": 113
   },
   "parts": [
     {
       "id": "osc.wavetable",
-      "version": "2.3.0",
-      "bundleHash": "ce6dc36644a1192c4a934dae625ef5dff6a8c63e017aacfa79860dfce64f5acb"
+      "version": "2.5.1",
+      "bundleHash": "46a68d4e54de786c9aeaf417a98164c978fca287dd326b5092a402bf4ca3fb05"
     },
     {
       "id": "filter.morph",
-      "version": "5.0.0",
-      "bundleHash": "5b83e3c5bf12122302f4404381c78f4a84f17179e4cd1b477c2ab1a6256820ee"
+      "version": "7.0.1",
+      "bundleHash": "476b6bcab118a45d36c0e65fe5b097fb04e3cbe0fdde7c56a4a968fbf213a198"
     },
     {
       "id": "env.envelope",
-      "version": "2.1.6",
-      "bundleHash": "e58ebb5fce4d9dab168a3fe0a5577ab443a73e39f9433b92b6b420a38b83cd27"
+      "version": "4.0.1",
+      "bundleHash": "29cbad734a8f6167bd85b8338d67db1df70a96030758f1bbef8acece1f2f942a"
     },
     {
       "id": "amp.vca",
@@ -30,14 +30,9 @@
       "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
     },
     {
-      "id": "amp.mixer",
-      "version": "2.0.1",
-      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
-    },
-    {
       "id": "motion.kfo",
-      "version": "3.0.6",
-      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
+      "version": "3.0.7",
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
     },
     {
       "id": "noise.coloured-noise",
@@ -46,8 +41,8 @@
     },
     {
       "id": "fx.distortion",
-      "version": "6.0.0",
-      "bundleHash": "b221293b8285918817fc28dc82eb8a6db1926730e81be3bdf974ad854983b6b7"
+      "version": "6.0.1",
+      "bundleHash": "1e3195d4d0deeb3bb23809ee57561474841c6f11fa48aab7dfd4d537fca9d093"
     },
     {
       "id": "fx.limiter",
@@ -56,28 +51,18 @@
     },
     {
       "id": "seq.step-grid",
-      "version": "3.0.2",
-      "bundleHash": "820796f9ad0c7bfb3fd153b77e5ffa064e62d686cda219d2c83f5d5b7e23780c"
+      "version": "3.1.0",
+      "bundleHash": "9105e46a325ccf3267b3db9b9ca969d3acf04e7b4fb77a9eaed05ca849c1ea2d"
     },
     {
       "id": "fx.window-delay",
-      "version": "3.0.2",
-      "bundleHash": "5de88f5ab3c08e614529cdc727a078596d0fe4ba0098d6877bc7bf5da29876a6"
+      "version": "3.1.1",
+      "bundleHash": "334b3181d4d69245e3a158d1199cbc88a9cd6fd26cb9cd37b24101b082ea8b21"
     },
     {
       "id": "fx.room-reverb",
-      "version": "1.0.3",
-      "bundleHash": "b65e4cde9b90c97ce4dc287b3b59aa283448bd78b818b9a01627660c37ae9288"
-    },
-    {
-      "id": "mod.keytrack",
-      "version": "2.0.0",
-      "bundleHash": "70ebcbc205321b66f46aa1740e0412f62757630eb6044b503fc5c11cba7b02b2"
-    },
-    {
-      "id": "mod.velocity",
-      "version": "2.0.0",
-      "bundleHash": "6d467df90669802f79a93f4e5b5b550968783b4d37342d403eaed8b203ac234b"
+      "version": "1.0.4",
+      "bundleHash": "01f1f2e1f886612a526fab9ad1bba054aac7af3d0da222fedc4368132266b546"
     },
     {
       "id": "note.portamento",
@@ -86,13 +71,8 @@
     },
     {
       "id": "util.waterfall",
-      "version": "1.0.4",
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
-    },
-    {
-      "id": "fx.warp-chorus",
-      "version": "1.0.3",
-      "bundleHash": "ee7d202e624d5f94272183c500568fd7809533d18f9b898edfb5555273afa767"
+      "version": "1.0.6",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "id": "amp.pan-trio",
@@ -101,23 +81,23 @@
     },
     {
       "id": "osc.cross-mod",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "bundleHash": "cbc5ce71bf1fb1de844cef4ff4bcd9805d7d6d6843af20c3fb8b65bcce28bb9d"
     },
     {
       "id": "mod.vibrato",
-      "version": "1.0.3",
-      "bundleHash": "aad765572688fa6c714a91776e2557eafec98755822067ed439aa8c350fa970e"
+      "version": "1.0.4",
+      "bundleHash": "c002494892c970df12bffcf34d52d9cf82348c64980b22b23fe229711e1fce3b"
     },
     {
       "id": "mod.lfo",
-      "version": "4.0.2",
-      "bundleHash": "5b634e6c785e3ba5fa1abbdfa761a35ecccd7b1193878802187c888dfd9ed9df"
+      "version": "4.0.3",
+      "bundleHash": "6fc06e075bc9b5f343195d232b883b0e46ac7d7f9a9092e2f901c8f76ee074ac"
     },
     {
       "id": "util.scope",
-      "version": "1.0.3",
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+      "version": "1.0.5",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
     },
     {
       "id": "note.pitch-shift",
@@ -125,9 +105,64 @@
       "bundleHash": "5c508a4b01c6035c2a25027f9d9aaf087580a2cbf82f254d1d5e021f53b45cac"
     },
     {
+      "id": "fx.eq-balance",
+      "version": "1.0.0",
+      "bundleHash": "64df863bfb4cb3762adc09a73b8ba38cebff8d838116634a27724aea460134de"
+    },
+    {
+      "id": "util.spectrum-strip",
+      "version": "1.0.3",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "id": "clock.tempo",
+      "version": "1.0.1",
+      "bundleHash": "a8951e9dbafb57464171f55898bd02372f15cf2d40de3e44b20c1da17bf150cf"
+    },
+    {
+      "id": "motion.ktt",
+      "version": "1.0.1",
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
+    },
+    {
+      "id": "osc.sync",
+      "version": "1.0.0",
+      "bundleHash": "4dd1188ee762f0a2177b9a1ddb8c0b3475cd6b39c27441f3dd53c02ce70864eb"
+    },
+    {
+      "id": "fx.rotary-speaker",
+      "version": "1.0.4",
+      "bundleHash": "d4e02b1052500f9df833dc42fb8275145963b4133a90c807c71e5640551b558a"
+    },
+    {
+      "id": "fx.warp-chorus",
+      "version": "1.0.4",
+      "bundleHash": "2681b2bce0a96122b27fe93d9f7620cd951dc02b2663c8c6219b53f5f70b3efb"
+    },
+    {
+      "id": "util.phase-meter",
+      "version": "1.0.1",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "id": "util.tuner",
+      "version": "1.0.4",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "id": "util.voice-scope",
+      "version": "1.0.2",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
+      "id": "util.spectrum-trace",
+      "version": "1.0.0",
+      "bundleHash": "f59ea05625cb231fecd789a4d4d83b0516bdfc590f4af76993d6ced125bfef82"
+    },
+    {
       "id": "voice.allocation",
-      "version": "2.1.1",
-      "bundleHash": "b207073e8cc1893196c5337616e75638d6fc90030400ca33ee49a4a0dd496170"
+      "version": "2.1.2",
+      "bundleHash": "4b9c923d8c89644e33e2af8225ac3bc355b6bf087fba87c14ef3baba323c13ad"
     },
     {
       "id": "voice.unison",
@@ -140,24 +175,29 @@
       "bundleHash": "3131ecb796638663ad0aaa9e6c114c54b0ffabf861648f016166fc193fdea25b"
     },
     {
-      "id": "fx.eq-balance",
-      "version": "1.0.0",
-      "bundleHash": "64df863bfb4cb3762adc09a73b8ba38cebff8d838116634a27724aea460134de"
+      "id": "mod.velocity",
+      "version": "2.0.0",
+      "bundleHash": "cdef6cb8c3945b3368bdf0627ac2a2549f8077425f321457c1d030eb5d116460"
     },
     {
-      "id": "util.spectrum-strip",
-      "version": "1.0.1",
-      "bundleHash": "a7d5390bafdda7a7f099dcd1aa7823f5cfedb1ae7ef6c5a98e4d908e1e846a63"
+      "id": "mod.keytrack",
+      "version": "3.0.0",
+      "bundleHash": "f0135166cc41ca797398c20cca52f45a532ee13084b19aa940167fe0c931f7ee"
     },
     {
-      "id": "clock.tempo",
-      "version": "1.0.0",
-      "bundleHash": "1c993bfbe395b30d86bd7e67141b02c54d37bb221a0cb76fe8f5a73590677dfa"
+      "id": "note.midi-input",
+      "version": "3.0.0",
+      "bundleHash": "3b292818f695c76d18a51e87055e7b6c2da4a16a726e9073dbc6cfe1d98f88ab"
     },
     {
-      "id": "motion.ktt",
-      "version": "1.0.0",
-      "bundleHash": "dab90fb3aec9ded8fb489878386f2dbdf7dc853819f6efeb383ece0965a7c013"
+      "id": "mod.aftertouch",
+      "version": "3.0.1",
+      "bundleHash": "c2da3c1ec523a5b931b9a2a91d763c1e0027fc492527593166d430ea043efca3"
+    },
+    {
+      "id": "amp.mixer",
+      "version": "2.0.1",
+      "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
     }
   ]
 }

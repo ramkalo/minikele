@@ -1,6 +1,6 @@
 /**
- * mod.keytrack as a uniform module (Module.hpp): the key a note was played on, across the whole keyboard through the curve, the direction and
- * the Polarity Window, times Intensity, −1..1, a Mod mode source. It takes the key at each note-on and holds it for the note.
+ * mod.keytrack as a uniform module (Module.hpp): the key a note was played on, across the whole keyboard through its curve (Low at the lowest
+ * key, High at the highest, bowed by Bend), times Intensity, −1..1, a Mod mode source. It takes the key at each note-on and holds it for the note.
  */
 #pragma once
 
@@ -12,13 +12,11 @@
 namespace dsp {
 namespace adapter {
 
-class ModKeytrack : public Wrapper<ModKeytrack, 5> {
+class ModKeytrack : public Wrapper<ModKeytrack, 4> {
  public:
   static constexpr const char* ID = "mod.keytrack";
-  enum Param : int { DirectionChoice, Curve, Low, High, Intensity };
-  static constexpr ParamInfo PARAMS[] = {{"direction", KEYTRACK_DIRECTION_DEFAULT}, {"curve", KEYTRACK_CURVE_DEFAULT},
-                                         {"low", KEYTRACK_LOW_DEFAULT},             {"high", KEYTRACK_HIGH_DEFAULT},
-                                         {"intensity", KEYTRACK_INTENSITY_DEFAULT}};
+  enum Param : int { Low, High, Bend, Intensity };
+  static constexpr ParamInfo PARAMS[] = {{"low", KEYTRACK_LOW_DEFAULT}, {"high", KEYTRACK_HIGH_DEFAULT}, {"bend", KEYTRACK_BEND_DEFAULT}, {"intensity", KEYTRACK_INTENSITY_DEFAULT}};
   enum Port : int { Out, PORT_COUNT };
   static constexpr PortInfo PORTS[] = {{"out", Direction::Out, Kind::Control, Rate::Sample, 1}};
 
@@ -39,7 +37,7 @@ class ModKeytrack : public Wrapper<ModKeytrack, 5> {
   }
 
  private:
-  void apply() noexcept { keytrack.setParams(values[DirectionChoice], values[Curve], values[Low], values[High], values[Intensity]); }
+  void apply() noexcept { keytrack.setParams(values[Low], values[High], values[Bend], values[Intensity]); }
 
   Keytrack keytrack;
 };

@@ -31,9 +31,12 @@
 #include "noise.coloured-noise.hpp"
 #include "osc.cross-mod.hpp"
 #include "osc.fm-operators.hpp"
+#include "osc.sync.hpp"
 #include "osc.wavetable.hpp"
+#include "util.phase-meter.hpp"
 #include "util.scope.hpp"
 #include "util.spectrum-strip.hpp"
+#include "util.spectrum-trace.hpp"
 #include "util.tuner.hpp"
 #include "util.voice-scope.hpp"
 #include "util.waterfall.hpp"
@@ -45,7 +48,7 @@ template <class... M>
 struct ModuleList {};
 
 using Modules = ModuleList<AmpMixer, AmpPanPair, AmpPanTrio, AmpVca, EnvEnvelope, FilterMorph, FxChorusEnsemble, FxCrossoverSplit, FxDistortion, FxEqBalance, FxLimiter,
-                           FxReverbSpace, FxRoomReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscWavetable, UtilScope, UtilSpectrumStrip, UtilTuner, UtilVoiceScope, UtilWaterfall>;
+                           FxReverbSpace, FxRoomReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscSync, OscWavetable, UtilPhaseMeter, UtilScope, UtilSpectrumStrip, UtilSpectrumTrace, UtilTuner, UtilVoiceScope, UtilWaterfall>;
 
 }  // namespace adapter
 }  // namespace dsp

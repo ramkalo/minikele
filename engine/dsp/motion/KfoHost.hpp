@@ -17,6 +17,8 @@
  *   Global LFO (setLfoWaves: its wave crossing its middle going up, or coming down), or none; its block's `fire` param
  *   fires it whatever its source (going on, or off). Its edge says which of those fire it, its mode whether a trigger
  *   during a trace starts it again (Retrigger) or waits for it to end (CurrentOverride).
+ * - A **SOLOKFO** takes a KFO's or a KTT's settings from the page's own params, having no block: its type param says which
+ *   it plays as, and the block params of its spec are the page's. Its period param at 0 is its motion's own length.
  * - A **target** is a handle a player may drive, with its own on and rotation params (a KFO's target list in mod
  *   mode); a SOLOKFO has one, its own handle, turned by the player's rotation param.
  * - A **handle** knows where it is (the page's HANDLE.<handle>.x/y params, or where a player last put it) and its
@@ -54,13 +56,15 @@ struct KfoPlayerSpec {
   int kind;       // KfoPlayerKind
   int family;     // MotionFamily
   double period;  // the built-in motion's period (slot 3), seconds
-  int blockPeriod, blockDirection, blockDepth, blockPhase, blockPlay;  // a linked KFO's block params
+  int blockPeriod, blockDirection, blockDepth, blockPhase, blockPlay;  // a linked KFO's block params; a SOLOKFO's own (no play)
   int play, slot, recording, rotation;  // the page's levels; rotation: a SOLOKFO's
   int firstTarget, targetCount;
   int flight = -1;  // a Flight KFO's Gap Flight, by its place among them (the host's); −1: none
   // A KTT's: its block's speed, mode, edge and fire params (blockDirection and blockDepth are its direction and depth),
   // and the page's source param (KTT_SOURCE_*).
+  // A SOLOKFO's too (no fire).
   int speed = -1, mode = -1, edge = -1, fire = -1, source = -1;
+  int type = -1;  // a SOLOKFO's type param: on, it plays as a KTT
 };
 
 struct KfoTargetSpec {
@@ -159,7 +163,9 @@ class KfoHost {
 
   /** A take into player `player`'s slot 1…3 (MotionPlayer::setTake). */
   void setTake(int player, int slot, const float* xy, int count) noexcept {
-    if (player >= 0 && player < static_cast<int>(players.size())) players[player].setTake(slot, xy, count);
+    if (player < 0 || player >= static_cast<int>(players.size())) return;
+    players[player].setTake(slot, xy, count);
+    if (solo(t->players[player]) && slot == players[player].slot()) players[player].restartLoop();
   }
 
   /** Where a Flight KFO's ball is now (x across its gap, y down the field, 0…1), or that there is none (`on` false): it then drives nothing. */
@@ -196,12 +202,15 @@ class KfoHost {
         }
         continue;
       }
-      const bool recording = at(values, spec.recording) >= 0.5;
+      const bool recording = at(values, spec.recording) >= 0.5, own = solo(spec), ktt = triggered(spec) || (own && at(values, spec.type) >= 0.5);
+      if (own) player.setBuiltin(ktt ? MotionBuiltin::Coaster : MotionBuiltin::Circle);
       const int slot = static_cast<int>(roundHalfUp(at(values, spec.slot, BUILTIN_SLOT)));
-      if (slot != lastSlot[p]) { player.select(slot); lastSlot[p] = slot; }
+      if (slot != lastSlot[p]) { player.select(slot); lastSlot[p] = slot; if (own) player.restartLoop(); }
       const int play = at(values, spec.play) >= 0.5 ? 1 : 0;
       if (play != lastPlay[p]) { player.setPlaying(play); lastPlay[p] = play; }
-      if (triggered(spec)) { trace(p, spec, recording, dt, values, apply); continue; }
+      // A SOLOKFO switched to a KTT, or back, takes its handle's rest afresh when it next plays.
+      if (ktt) { if (own) wasPlaying[p] = 0; trace(p, spec, recording, dt, values, apply); continue; }
+      tracing[p] = 0;
       const bool linked = spec.kind == static_cast<int>(KfoPlayerKind::Linked);
       KfoSettings settings;
       if (linked) {
@@ -209,13 +218,18 @@ class KfoHost {
         const int blockPlay = settings.play ? 1 : 0;
         if (blockPlay != lastBlockPlay[p]) { lastBlockPlay[p] = blockPlay; if (!recording) player.setPlaying(settings.play); }
       }
+      if (own) {
+        const double period = at(values, spec.blockPeriod);
+        settings = kfoSettings(period, at(values, spec.blockDirection), at(values, spec.blockDepth, 1), at(values, spec.blockPhase), 0);
+        if (!(period > 0)) settings.period = std::max(1.0 / MOTION_SAMPLE_RATE, player.motionSeconds());
+      }
       if (recording) { wasPlaying[p] = 0; continue; }
       if (player.isPlaying() && !wasPlaying[p]) for (int k = 0; k < spec.targetCount; k++) restValid[spec.firstTarget + k] = 0;
       wasPlaying[p] = player.isPlaying() ? 1 : 0;
       MotionPoint moved;
-      if (!(linked ? player.kfoTick(dt, settings, moved) : player.tick(dt, moved))) continue;
+      if (!(linked || own ? player.kfoTick(dt, settings, moved) : player.tick(dt, moved))) continue;
       last[p] = moved;
-      driveTargets(spec, moved, linked ? settings.depth : 1, values, apply);
+      driveTargets(spec, moved, settings.depth, values, apply);
     }
     consumeEdges();
     for (int i = 0; i < t->paramCount; i++) if (owned[i] && !ownedNow[i]) apply(i, values[i]);
@@ -237,6 +251,7 @@ class KfoHost {
 
  private:
   static double at(const double* values, int index, double fallback = 0) noexcept { return index >= 0 ? values[index] : fallback; }
+  static bool solo(const KfoPlayerSpec& spec) noexcept { return spec.kind == static_cast<int>(KfoPlayerKind::Solo); }
   static bool triggered(const KfoPlayerSpec& spec) noexcept { return spec.kind == static_cast<int>(KfoPlayerKind::Triggered); }
 
   /** Turns `moved` for each target that is on, scales it by depth around where that target's handle rested, and drives it. */
