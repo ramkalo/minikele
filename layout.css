@@ -19,7 +19,9 @@
    highlight, or keyboard focus); a page switcher's buttons each have their own. */
 .layout2-highlight { opacity: 0; pointer-events: none; transition: opacity .18s ease; }
 .layout2-highlight.layout2-targeted { opacity: 1; }
-.layout2-highlight-glow { fill: none; stroke: color-mix(in srgb, var(--lm-highlight-color) calc(56% * var(--lm-highlight-intensity, .5)), transparent); stroke-width: var(--lm-highlight-glow-width); filter: var(--lm-f-edge); }/* Reveal on target (design.reveal, by color group): a component's "hover" marks show only while it is targeted
+.layout2-highlight.motion-driver-pulse { opacity: 1; animation: motion-driven-pulse 1.6s ease-in-out infinite alternate; }
+.layout2-highlight-glow { fill: none; stroke: color-mix(in srgb, var(--lm-highlight-color) calc(56% * var(--lm-highlight-intensity, .5)), transparent); stroke-width: var(--lm-highlight-glow-width); filter: var(--lm-f-edge); }
+.layout2-highlight.motion-driver-pulse .layout2-highlight-glow { stroke: var(--lm-recording-color); filter: var(--lm-f-record); }/* Reveal on target (design.reveal, by color group): a component's "hover" marks show only while it is targeted
    (.layout2-targeted), its "off-hover" marks only while it is not. They move as they show (design.reveal.motion, the
    <svg>'s data-hover-motion) about the component's centre (.layout2-hover-origin, --hover-origin), shared by every
    wrapper of that component, so its parts stay aligned. Leaving the shown state is quick and plain; entering it is a little longer, with a slight overshoot.
@@ -87,8 +89,8 @@
 /* Lines: dividers and guides at the guide stroke, glyphs at the drawing stroke. */
 .lm-role-divider, .lm-role-guide { fill: none; stroke: currentColor; stroke-width: var(--lm-guide-stroke); }
 .lm-role-glyph2, .lm-role-glyph1, .lm-role-glyph3, .lm-role-symbol { fill: none; stroke: currentColor; stroke-width: var(--lm-drawing-stroke); stroke-linejoin: round; stroke-linecap: round; }
-/* The room reverb cube and its ticks keep round ends and corners even under the editor's sharp `svg *` default. */
-.room-reverb-pad-cube, .room-reverb-pad-tick { stroke-linejoin: round !important; stroke-linecap: round !important; }
+/* The room reverb glyphs and their ticks keep round ends and corners even under the editor's sharp `svg *` default. */
+.room-reverb-pad-cube, .room-reverb-pad-spring, .room-reverb-pad-plate, .room-reverb-pad-tick { stroke-linejoin: round !important; stroke-linecap: round !important; }
 /* Words: labels and values (and any word in a line tier) fill in their tier's color. */
 .layout2-component text:is(.lm-role-label, .lm-role-value, .lm-role-glyph1, .lm-role-glyph2, .lm-role-glyph3, .lm-role-symbol, .lm-role-guide), .lm-role-label, .lm-role-value, .lm-role-helper { fill: currentColor; stroke: none; user-select: none; -webkit-user-select: none; }
 /* Press marks (buttons) are fills of the ground at rest; lit (lm-on) they take the highlight effect in Color 1 (its glow
@@ -148,6 +150,7 @@
 .layout2-unveil-ring { fill: none; stroke: currentColor; stroke-width: calc(var(--lm-highlight-stroke) * 1.5); stroke-linejoin: round; filter: var(--lm-f-ring); opacity: 0; animation: layout2-unveil-fade 3s ease-out forwards; /* duration: UNVEIL_RING_SECONDS, set inline */ }
 @keyframes layout2-unveil-fade { 0%, 15% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes motion-armed-blink { from { opacity: 1; } to { opacity: .35; } }
+@keyframes motion-driven-pulse { from { opacity: 1; } to { opacity: .4; } }
 .layout2-component.product-control { cursor: pointer; outline: none; }
 .layout2-cell-label.label-dimmed { opacity: .5; }
 /* A label a component carries dims by its tier instead (glyph2, render-svg.js labelTier). */
@@ -283,12 +286,21 @@
 .room-reverb-pad-hover:has([data-room-region="room"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="1"],
 .nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="room"].nav-available) .room-reverb-pad-seam[data-room-seam="1"],
 .room-reverb-pad-hover[data-room-held="room"] .room-reverb-pad-seam[data-room-seam="1"],
-.room-reverb-pad-hover:has([data-room-region="tone"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="0"],
-.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="tone"].nav-available) .room-reverb-pad-seam[data-room-seam="0"],
-.room-reverb-pad-hover[data-room-held="tone"] .room-reverb-pad-seam[data-room-seam="0"],
-.room-reverb-pad-hover:has([data-room-region="tone"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="1"],
-.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="tone"].nav-available) .room-reverb-pad-seam[data-room-seam="1"],
-.room-reverb-pad-hover[data-room-held="tone"] .room-reverb-pad-seam[data-room-seam="1"] { opacity: 1; }
+.room-reverb-pad-hover:has([data-room-region="room"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="2"],
+.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="room"].nav-available) .room-reverb-pad-seam[data-room-seam="2"],
+.room-reverb-pad-hover[data-room-held="room"] .room-reverb-pad-seam[data-room-seam="2"],
+.room-reverb-pad-hover:has([data-room-region="crossover"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="0"],
+.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="crossover"].nav-available) .room-reverb-pad-seam[data-room-seam="0"],
+.room-reverb-pad-hover[data-room-held="crossover"] .room-reverb-pad-seam[data-room-seam="0"],
+.room-reverb-pad-hover:has([data-room-region="crossover"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="1"],
+.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="crossover"].nav-available) .room-reverb-pad-seam[data-room-seam="1"],
+.room-reverb-pad-hover[data-room-held="crossover"] .room-reverb-pad-seam[data-room-seam="1"],
+.room-reverb-pad-hover:has([data-room-region="crossover"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="2"],
+.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="crossover"].nav-available) .room-reverb-pad-seam[data-room-seam="2"],
+.room-reverb-pad-hover[data-room-held="crossover"] .room-reverb-pad-seam[data-room-seam="2"],
+.room-reverb-pad-hover:has([data-room-region="type"]:hover:not(.nav-virtual-pointer *)) .room-reverb-pad-seam[data-room-seam="2"],
+.nav-virtual-pointer .room-reverb-pad-hover:has([data-room-region="type"].nav-available) .room-reverb-pad-seam[data-room-seam="2"],
+.room-reverb-pad-hover[data-room-held="type"] .room-reverb-pad-seam[data-room-seam="2"] { opacity: 1; }
 /* Warp chorus pad: the readouts and the warped lines, all still. Its one seam fades in when either region is hovered or held. */
 .warp-chorus-pad-hover:has([data-warp-region="mix"]:hover:not(.nav-virtual-pointer *)) .warp-chorus-pad-seam[data-warp-seam="0"],
 .nav-virtual-pointer .warp-chorus-pad-hover:has([data-warp-region="mix"].nav-available) .warp-chorus-pad-seam[data-warp-seam="0"],
@@ -418,6 +430,13 @@
   transform: scale(var(--nav-available-scale)); fill: var(--lm-handle-fill, var(--nav-glow-color)); stroke: var(--nav-glow-color);
   filter: var(--lm-f-dot);
 }
+.nav-host .component-live.nav-available.motion-driven-hover {
+  --nav-glow-color: var(--lm-recording-color);
+  fill: color-mix(in srgb, var(--lm-recording-color) 50%, transparent);
+  stroke: var(--lm-recording-color);
+  filter: var(--lm-f-record);
+  animation: motion-driven-pulse 1.6s ease-in-out infinite alternate;
+}
 .nav-host :is(.component-live, .mod-level-dot).nav-held {
   /* Under control a dot is solid: its fill matches its outline. */
   fill: var(--nav-glow-color); stroke: var(--nav-glow-color);
@@ -480,6 +499,7 @@
 /* Its window's outline (mod-surface.js renderModSurfaceUnderSvg): a ring in the highlight tier (Color 1) at the drawing stroke;
    the same window over a mod source's slot (SK026, mod-source-ring: drawn with the surface's marks, over the pads). */
 /* The hole in its backdrop is the same path in the backdrop's mask, scaled about its own centre as the ring is. */
+.mod-surface-under .mod-surface-backdrop { background-color: var(--lm-surface-color); }
 .mod-surface-under .mod-window-hole { transform-box: fill-box; transform-origin: center; }
 .mod-surface-ring .mod-window-ring, .mod-surface .mod-source-ring { fill: none; stroke: currentColor; stroke-width: var(--lm-drawing-stroke); pointer-events: none; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; }
 /* While Connect picks, each pickable slot is outlined in the divider tier; a picked one is covered whole in the surface

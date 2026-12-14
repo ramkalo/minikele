@@ -12,8 +12,7 @@
 #include "fx.distortion.hpp"
 #include "fx.eq-balance.hpp"
 #include "fx.limiter.hpp"
-#include "fx.reverb-space.hpp"
-#include "fx.room-reverb.hpp"
+#include "fx.multi-reverb.hpp"
 #include "fx.rotary-speaker.hpp"
 #include "fx.soft-saturator.hpp"
 #include "fx.warp-chorus.hpp"
@@ -48,7 +47,7 @@ template <class... M>
 struct ModuleList {};
 
 using Modules = ModuleList<AmpMixer, AmpPanPair, AmpPanTrio, AmpVca, EnvEnvelope, FilterMorph, FxChorusEnsemble, FxCrossoverSplit, FxDistortion, FxEqBalance, FxLimiter,
-                           FxReverbSpace, FxRoomReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscSync, OscWavetable, UtilPhaseMeter, UtilScope, UtilSpectrumStrip, UtilSpectrumTrace, UtilTuner, UtilVoiceScope, UtilWaterfall>;
+                           FxMultiReverb, FxRotarySpeaker, FxSoftSaturator, FxWarpChorus, FxWindowDelay, ModAftertouch, ModDuck, ModKeytrack, ModLfo, ModPabfo, ModRandom, ModVelocity, ModVibrato, ModVoiceValues, ModWheel, NoiseColouredNoise, OscCrossMod, OscFmOperators, OscSync, OscWavetable, UtilPhaseMeter, UtilScope, UtilSpectrumStrip, UtilSpectrumTrace, UtilTuner, UtilVoiceScope, UtilWaterfall>;
 
 }  // namespace adapter
 }  // namespace dsp

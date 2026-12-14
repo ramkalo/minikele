@@ -1,12 +1,12 @@
 {
   "schema": "lemnos-pack-lock/2",
   "kind": "synth",
-  "name": "minikele-synth-261212b",
-  "exportedAt": "2026-12-12T18:33:35.056Z",
+  "name": "minikele-synth-261214a",
+  "exportedAt": "2026-12-14T18:22:54.810Z",
   "project": {
     "id": "project_mxi1y0tj_1rg85",
     "name": "minikele",
-    "schemaVersion": 113
+    "schemaVersion": 114
   },
   "parts": [
     {
@@ -30,19 +30,14 @@
       "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
     },
     {
-      "id": "motion.kfo",
-      "version": "3.0.7",
-      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
-    },
-    {
       "id": "noise.coloured-noise",
       "version": "2.0.1",
       "bundleHash": "c2d55b89aa32fa1fefb4afbcc45d8f3960cebcb08546e04c0d599c6f0c73c1e0"
     },
     {
       "id": "fx.distortion",
-      "version": "6.0.1",
-      "bundleHash": "1e3195d4d0deeb3bb23809ee57561474841c6f11fa48aab7dfd4d537fca9d093"
+      "version": "6.0.2",
+      "bundleHash": "1be048b93815e2db8e5a61a4cb4b21dabb0a57de2104b5ca19a201fd10825980"
     },
     {
       "id": "fx.limiter",
@@ -60,14 +55,9 @@
       "bundleHash": "334b3181d4d69245e3a158d1199cbc88a9cd6fd26cb9cd37b24101b082ea8b21"
     },
     {
-      "id": "fx.room-reverb",
-      "version": "1.0.4",
-      "bundleHash": "01f1f2e1f886612a526fab9ad1bba054aac7af3d0da222fedc4368132266b546"
-    },
-    {
-      "id": "note.portamento",
-      "version": "2.1.1",
-      "bundleHash": "9472e3d47d2ed0ffdddfedefe761e201250c15908e830d3410a8b7781a0517a2"
+      "id": "fx.multi-reverb",
+      "version": "2.0.3",
+      "bundleHash": "e7ac30026c858f0dbb0423d2bdcd67cf5f267ae909276b1f71023204e98c4c97"
     },
     {
       "id": "util.waterfall",
@@ -120,19 +110,14 @@
       "bundleHash": "a8951e9dbafb57464171f55898bd02372f15cf2d40de3e44b20c1da17bf150cf"
     },
     {
-      "id": "motion.ktt",
-      "version": "1.0.1",
-      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
-    },
-    {
       "id": "osc.sync",
       "version": "1.0.0",
       "bundleHash": "4dd1188ee762f0a2177b9a1ddb8c0b3475cd6b39c27441f3dd53c02ce70864eb"
     },
     {
       "id": "fx.rotary-speaker",
-      "version": "1.0.4",
-      "bundleHash": "d4e02b1052500f9df833dc42fb8275145963b4133a90c807c71e5640551b558a"
+      "version": "1.0.5",
+      "bundleHash": "573361e4bfb066fb36f769b5eb99ef46d749c33f0847647403f287e76450fdf5"
     },
     {
       "id": "fx.warp-chorus",
@@ -198,6 +183,26 @@
       "id": "amp.mixer",
       "version": "2.0.1",
       "bundleHash": "4ee5ab17ab3c744856d8618ed05b93e6550852b2e8c11044712c16d80b34506c"
+    },
+    {
+      "id": "note.portamento",
+      "version": "2.1.1",
+      "bundleHash": "9472e3d47d2ed0ffdddfedefe761e201250c15908e830d3410a8b7781a0517a2"
+    },
+    {
+      "id": "mod.random",
+      "version": "1.0.1",
+      "bundleHash": "33af64d812e21f99953591c0065beb601454b52c3737b37e090e8201450e1f6f"
+    },
+    {
+      "id": "motion.kfo",
+      "version": "3.0.7",
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
+    },
+    {
+      "id": "motion.ktt",
+      "version": "1.0.1",
+      "bundleHash": "b37ea9f486c53b1e225f7808073fc00de02dadcc77dc18fb684f9608cacadd8d"
     }
   ]
 }

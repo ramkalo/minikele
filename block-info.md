@@ -63,13 +63,9 @@ Frequency Modulation (FM) - This technique creates complex waveforms by using a 
 
 Delay (FX) - For the envelope stage, see Delay (Envelope). Delays are sound effects take in an audio signal and then repeat it one or more times. Most Delays will have options for increasing the number of times the audio is repeated and where in the stereo field the repetitions come from. (See also: Chorus, Distortion, Flanger, Reverb)
 
-## fx.room-reverb
+## fx.multi-reverb
 
-Reverb - This is an effect that takes in an audio signal and processes it so that it sounds as if you are listening to it in a physical space rather than delivered directly to your ears. The types of reverb you will likely come across are Room, Hall, Plate and Spring. Room and hall reverbs are pretty self explanatory, they make the audio signal sound like you are listening to it while inside of a room or hall. Plate and Spring reverbs get their name from a physical device that is mimic the reverb effect created by physical spaces by playing audio through a very large metal plate or metal spring. (See also: Chorus, Delay (FX), Distortion)
-
-## fx.reverb-space
-
-Reverb - This is an effect that takes in an audio signal and processes it so that it sounds as if you are listening to it in a physical space rather than delivered directly to your ears. The types of reverb you will likely come across are Room, Hall, Plate and Spring. Room and hall reverbs are pretty self explanatory, they make the audio signal sound like you are listening to it while inside of a room or hall. Plate and Spring reverbs get their name from a physical device that is mimic the reverb effect created by physical spaces by playing audio through a very large metal plate or metal spring. (See also: Chorus, Delay (FX), Distortion)
+Multi-Reverb - This is an effect that takes in an audio signal and processes it so that it sounds as if you are listening to it in a physical space rather than delivered directly to your ears. The four types here are Spring, Plate, Room, and Oort. Room makes the signal sound like it is inside a rectangular room; Plate and Spring mimic vintage physical devices that run audio through a suspended metal plate or metal springs; Oort creates a massive, lush, continuously sustaining cosmic cloud. (See also: Chorus, Delay (FX), Distortion)
 
 ## clock.tempo
 

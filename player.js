@@ -1852,84 +1852,88 @@ function echoLinesGeometry(echo, values) {
 }
 
 // library/ui/room-reverb-pad.js
-var ROOM_REVERB_PAD_REGIONS = Object.freeze(["mix", "tone", "room"]);
-var ROOM_REVERB_PAD_REGION_NAMES = Object.freeze({ mix: "Mix", tone: "Crossover · Color", room: "Length · Size" });
+var ROOM_REVERB_PAD_REGIONS = Object.freeze(["mix", "crossover", "room", "type"]);
+var ROOM_REVERB_PAD_REGION_NAMES = Object.freeze({ mix: "Mix", crossover: "Crossover", room: "Length · Size", type: "Type" });
+var ROOM_REVERB_TYPE_WORDS = Object.freeze(["Spring", "Plate", "Room", "Oort"]);
+var ROOM_REVERB_DEFAULT_TYPE = 2;
 var ROOM_REVERB_PAD_PATHS = Object.freeze([
   ["reverb_mix", "Mix", "mix", "mix"],
-  ["reverb_crossover", "Crossover", "tone", "crossover"],
-  ["reverb_color", "Color", "tone", "color"],
+  ["reverb_crossover", "Crossover", "crossover", "crossover"],
   ["reverb_length", "Length", "room", "length"],
-  ["reverb_size", "Size", "room", "size"]
+  ["reverb_size", "Size", "room", "size"],
+  ["reverb_type", "Type", "type", "type"]
 ]);
 var ROOM_SIZE_M = Object.freeze({ min: 1, max: 69, default: 8 });
 var ROOM_LENGTH_S = Object.freeze({ min: 0.1, max: 10, default: 1.5 });
 var ROOM_CROSSOVER_HZ = Object.freeze({ min: 80, max: 2000, default: 120 });
-var ROOM_SPLIT_TOP_HZ = 20000;
-var ROOM_COLOR_RATIO = 4;
 var expValue = (range, t) => range.min * Math.pow(range.max / range.min, clamp(num(t), 0, 1));
 var expPosition = (range, value) => clamp(Math.log(num(value, range.default) / range.min) / Math.log(range.max / range.min), 0, 1);
-var ROOM_REVERB_PAD_DIVIDERS = Object.freeze({ mix: 0.1, split: 0.48 });
+var ROOM_REVERB_PAD_DIVIDERS = Object.freeze({ mix: 0.1, split: 0.87 });
 var ROOM_REVERB_PAD_MIN_BAND = 0.05;
-var TONE_STRIP = 0.144;
 var DEFAULT_POINTS4 = {
   mix: { x: 0.25 },
-  tone: { x: expPosition(ROOM_CROSSOVER_HZ, ROOM_CROSSOVER_HZ.default), y: 0.5 },
-  room: { x: expPosition(ROOM_LENGTH_S, ROOM_LENGTH_S.default), y: 1 - expPosition(ROOM_SIZE_M, ROOM_SIZE_M.default) }
+  crossover: { x: expPosition(ROOM_CROSSOVER_HZ, ROOM_CROSSOVER_HZ.default) },
+  room: { x: expPosition(ROOM_LENGTH_S, ROOM_LENGTH_S.default), y: 1 - expPosition(ROOM_SIZE_M, ROOM_SIZE_M.default) },
+  type: { x: 0.5, y: (ROOM_REVERB_DEFAULT_TYPE + 0.5) / ROOM_REVERB_TYPE_WORDS.length }
 };
 function normalizeRoomDividers(dividers = {}) {
   const gap = ROOM_REVERB_PAD_MIN_BAND;
   return {
-    mix: clamp(num(dividers?.mix, ROOM_REVERB_PAD_DIVIDERS.mix), gap, 1 - gap),
+    mix: clamp(num(dividers?.mix, ROOM_REVERB_PAD_DIVIDERS.mix), gap, (1 - gap) / 2),
     split: clamp(num(dividers?.split, ROOM_REVERB_PAD_DIVIDERS.split), gap, 1 - gap)
   };
 }
 function normalizeRoomReverbPad(record = {}) {
-  const points = record?.points || {}, mix = points.mix || {}, tone = points.tone || {}, room = points.room || {};
+  const points = record?.points || {}, mix = points.mix || {}, crossover = points.crossover || points.tone || {}, room = points.room || {}, type = points.type || {};
   const point = (value, fallback) => clamp(num(value, fallback), 0, 1);
   return {
     dividers: normalizeRoomDividers(record?.dividers),
     points: {
       mix: { x: point(mix.x, DEFAULT_POINTS4.mix.x) },
-      tone: { x: point(tone.x, DEFAULT_POINTS4.tone.x), y: point(tone.y, DEFAULT_POINTS4.tone.y) },
-      room: { x: point(room.x, DEFAULT_POINTS4.room.x), y: point(room.y, DEFAULT_POINTS4.room.y) }
+      crossover: { x: point(crossover.x, DEFAULT_POINTS4.crossover.x) },
+      room: { x: point(room.x, DEFAULT_POINTS4.room.x), y: point(room.y, DEFAULT_POINTS4.room.y) },
+      type: { x: point(type.x, DEFAULT_POINTS4.type.x), y: point(type.y, DEFAULT_POINTS4.type.y) }
     },
     active: ROOM_REVERB_PAD_REGIONS.includes(record?.active) ? record.active : null
   };
 }
 function roomBoxOf(pad, region) {
-  const { dividers } = normalizeRoomReverbPad(pad);
+  const { dividers } = normalizeRoomReverbPad(pad), right = 1 - dividers.mix;
   if (region === "mix")
     return { left: 0, right: dividers.mix, top: 0, bottom: 1 };
+  if (region === "type")
+    return { left: right, right: 1, top: 0, bottom: 1 };
   if (region === "room")
-    return { left: dividers.mix, right: 1, top: 0, bottom: dividers.split };
-  return { left: dividers.mix, right: 1, top: dividers.split, bottom: 1 };
+    return { left: dividers.mix, right, top: 0, bottom: dividers.split };
+  return { left: dividers.mix, right, top: dividers.split, bottom: 1 };
 }
 function roomRegionAtLocal(pad, u, v) {
   const { dividers } = normalizeRoomReverbPad(pad);
-  return num(u) < dividers.mix ? "mix" : num(v) < dividers.split ? "room" : "tone";
+  return num(u) < dividers.mix ? "mix" : num(u) >= 1 - dividers.mix ? "type" : num(v) < dividers.split ? "room" : "crossover";
 }
 var across2 = (box, x) => box.left + (box.right - box.left) * x;
 var down = (box, y) => box.top + (box.bottom - box.top) * y;
-var handleBox = (pad, region) => {
-  const box = roomBoxOf(pad, region);
-  return region === "tone" ? { ...box, bottom: down(box, 1 - TONE_STRIP) } : box;
-};
 function roomRegionToLocal(pad, region, x, y = 0.5) {
-  const box = handleBox(pad, region), t = clamp(num(x), 0, 1);
+  const box = roomBoxOf(pad, region), t = clamp(num(x), 0, 1);
   if (region === "mix")
     return { x: (box.left + box.right) / 2, y: box.bottom - (box.bottom - box.top) * t };
+  if (region === "crossover")
+    return { x: across2(box, t), y: (box.top + box.bottom) / 2 };
   return { x: across2(box, t), y: down(box, clamp(num(y), 0, 1)) };
 }
 function roomLocalToRegion(pad, u, v, region = null) {
-  const chosen = ROOM_REVERB_PAD_REGIONS.includes(region) ? region : roomRegionAtLocal(pad, u, v), box = handleBox(pad, chosen);
+  const chosen = ROOM_REVERB_PAD_REGIONS.includes(region) ? region : roomRegionAtLocal(pad, u, v), box = roomBoxOf(pad, chosen);
   const w = clamp((num(v) - box.top) / (box.bottom - box.top), 0, 1);
   if (chosen === "mix")
     return { region: chosen, x: 1 - w };
-  return { region: chosen, x: clamp((num(u) - box.left) / (box.right - box.left), 0, 1), y: w };
+  const x = clamp((num(u) - box.left) / (box.right - box.left), 0, 1);
+  if (chosen === "crossover")
+    return { region: chosen, x };
+  return { region: chosen, x, y: w };
 }
 function setRoomReverbPadPoint(component, u, v, region = null) {
   const pads = normalizeRoomReverbPad(component.roomReverbPad), point = roomLocalToRegion(pads, u, v, region);
-  pads.points[point.region] = point.region === "mix" ? { x: point.x } : { x: point.x, y: point.y };
+  pads.points[point.region] = point.region === "mix" || point.region === "crossover" ? { x: point.x } : { x: point.x, y: point.y };
   pads.active = point.region;
   component.roomReverbPad = pads;
   return point.region;
@@ -1938,19 +1942,20 @@ function roomReverbPadIndicator(pad, region) {
   const pads = normalizeRoomReverbPad(pad), point = pads.points[region];
   return roomRegionToLocal(pads, region, point.x, point.y);
 }
+var reverbTypeAt = (y) => clamp(Math.floor(clamp(num(y), 0, 1) * ROOM_REVERB_TYPE_WORDS.length), 0, ROOM_REVERB_TYPE_WORDS.length - 1);
 function roomReverbPadValue(component, output) {
   const { points } = normalizeRoomReverbPad(component?.roomReverbPad);
   switch (output?.axis) {
     case "mix":
       return points.mix.x;
     case "crossover":
-      return points.tone.x;
-    case "color":
-      return 1 - points.tone.y;
+      return points.crossover.x;
     case "length":
       return points.room.x;
     case "size":
       return 1 - points.room.y;
+    case "type":
+      return reverbTypeAt(points.type.y) / (ROOM_REVERB_TYPE_WORDS.length - 1);
     default:
       return 0;
   }
@@ -1958,33 +1963,27 @@ function roomReverbPadValue(component, output) {
 function roomReverbPadValues(component) {
   return Object.fromEntries(ROOM_REVERB_PAD_PATHS.map(([, , region, axis]) => [axis, roomReverbPadValue(component, { region, axis })]));
 }
-function roomDecayShares(color) {
-  const c = 2 * clamp(num(color), 0, 1) - 1;
-  return { lows: Math.pow(ROOM_COLOR_RATIO, -Math.max(c, 0)), highs: Math.pow(ROOM_COLOR_RATIO, Math.min(c, 0)) };
-}
-var roomSplitHz = (crossoverHz) => Math.sqrt(num(crossoverHz) * ROOM_SPLIT_TOP_HZ);
-var colorText = (value) => `${Math.abs(Math.round(100 * (2 * clamp(num(value), 0, 1) - 1)))}`;
 var roomPercentText = (value) => `${Math.round(100 * clamp(num(value), 0, 1))}%`;
 var hzText = (hz) => num(hz) < 1000 ? `${Math.round(num(hz))} Hz` : `${(num(hz) / 1000).toFixed(1)} kHz`;
 var metersText = (m) => num(m) < 10 ? `${num(m).toFixed(1)} m` : `${Math.round(num(m))} m`;
 var msText = (seconds) => `${Math.round(num(seconds) * 1000)} ms`;
 var ROOM_READOUT_INSET = 0.035;
-var ROOM_READOUT_EDGE = 0.08;
+var ROOM_READOUT_EDGE = 0.06;
 var MIX_READOUT_HEIGHT = 0.39;
 function roomReadouts(component) {
   const pads = normalizeRoomReverbPad(component?.roomReverbPad), values = roomReverbPadValues(component), room = roomBoxOf(pads, "room");
+  const typeIndex = reverbTypeAt(pads.points.type.y);
   const y = down(room, ROOM_READOUT_EDGE);
+  const sizeLabel = typeIndex === 2 ? `Size ${metersText(expValue(ROOM_SIZE_M, values.size))}` : `Size ${roomPercentText(values.size)}`;
+  const timeLabel = typeIndex === 3 && values.length >= 0.95 ? "Time ∞" : `Time ${msText(expValue(ROOM_LENGTH_S, values.length))}`;
   return [
-    { end: "size", text: `Size ${metersText(expValue(ROOM_SIZE_M, values.size))}`, x: across2(room, ROOM_READOUT_INSET), y, anchor: "start" },
-    { end: "length", text: `Time ${msText(expValue(ROOM_LENGTH_S, values.length))}`, x: across2(room, 1 - ROOM_READOUT_INSET), y, anchor: "end" }
+    { end: "size", text: sizeLabel, x: across2(room, ROOM_READOUT_INSET), y, anchor: "start" },
+    { end: "length", text: timeLabel, x: across2(room, 1 - ROOM_READOUT_INSET), y, anchor: "end" }
   ];
 }
 var CURVE_OCTAVES = Math.log2(ROOM_CROSSOVER_HZ.max / ROOM_CROSSOVER_HZ.min);
-var DECAY_LINE_HEIGHT = 0.56;
-var SPLIT_LINE_X = 0.5;
-var COLOR_READOUT_RISE = 0.14;
-var CUBE_MIN = Object.freeze({ width: 0.06, height: 0.14 });
-var CUBE_MAX = Object.freeze({ width: 0.2, height: 0.46 });
+var CUBE_MIN = Object.freeze({ width: 0.06, height: 0.11 });
+var CUBE_MAX = Object.freeze({ width: 0.22, height: 0.38 });
 var CUBE_DEPTH = Object.freeze({ x: 0.5, y: 0.3 });
 var TICKS_PER_SIDE = 5;
 var TICK_FALLOFF = 0.66;
@@ -1993,45 +1992,36 @@ var TICK_FIRST = 0.9;
 var TICK_SPREAD_MIN = 0.25;
 var CURVE_STEPS = 48;
 var LINE_STEPS3 = 16;
+var GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+var OORT_DOTS_MIN = 10;
+var OORT_DOTS_MAX = 48;
 var CURVE_JOIN = 0.97;
 var highPassAt = (ratio) => {
   const r4 = Math.pow(Math.max(num(ratio), 0), 4);
   return r4 / (1 + r4);
 };
-function toneGeometry(box, values) {
-  const stripTop = down(box, 1 - TONE_STRIP), above = stripTop - box.top, strip = box.bottom - stripTop;
-  const knee = clamp(num(values.crossover), 0, 1), crossoverHz = expValue(ROOM_CROSSOVER_HZ, values.crossover);
-  const shares = roomDecayShares(values.color), level = (share) => stripTop - above * DECAY_LINE_HEIGHT * share;
-  const segments = [
-    { side: "lows", share: shares.lows, x1: box.left, x2: across2(box, SPLIT_LINE_X), y: level(shares.lows) },
-    { side: "highs", share: shares.highs, x1: across2(box, SPLIT_LINE_X), x2: box.right, y: level(shares.highs) }
-  ];
+function crossoverGeometry(box, values) {
+  const height = box.bottom - box.top, knee = clamp(num(values.crossover), 0, 1);
+  const crossoverHz = expValue(ROOM_CROSSOVER_HZ, values.crossover);
   const curve = Array.from({ length: CURVE_STEPS + 1 }, (_, step) => {
     const x = step / CURVE_STEPS;
-    return { x: across2(box, x), y: box.bottom - strip * highPassAt(Math.pow(2, (x - knee) * CURVE_OCTAVES)) };
+    return { x: across2(box, x), y: box.bottom - height * highPassAt(Math.pow(2, (x - knee) * CURVE_OCTAVES)) };
   });
-  const fill = [{ x: box.left, y: stripTop }, { x: box.right, y: stripTop }, ...curve.slice().reverse()];
-  const joined = curve.findIndex((point) => box.bottom - point.y >= strip * CURVE_JOIN), curveLine = joined < 0 ? curve : curve.slice(0, joined + 1);
-  const run = (from, to) => Array.from({ length: LINE_STEPS3 + 1 }, (_, step) => ({ x: from.x + (to.x - from.x) * step / LINE_STEPS3, y: from.y + (to.y - from.y) * step / LINE_STEPS3 }));
-  const top = box.top + (box.bottom - box.top) * ROOM_READOUT_EDGE;
-  const longer = num(values.color) < 0.5 ? segments[0] : segments[1];
-  const readouts = [
-    { end: "crossover", text: hzText(crossoverHz), x: across2(box, ROOM_READOUT_INSET), y: top, anchor: "start" },
-    { end: "split", text: hzText(roomSplitHz(crossoverHz)), x: across2(box, SPLIT_LINE_X + ROOM_READOUT_INSET / 2), y: top, anchor: "start" },
-    { end: "color", side: longer.side, text: `Color ${colorText(values.color)}`, x: (longer.x1 + longer.x2) / 2, y: longer.y - above * COLOR_READOUT_RISE, anchor: "middle" },
-    { end: "high-pass", text: `High Pass ${hzText(crossoverHz)}`, x: across2(box, 0.5), y: (stripTop + box.bottom) / 2, anchor: "middle" }
-  ];
-  const topWord = { text: `${ROOM_SPLIT_TOP_HZ / 1000} kHz`, x: across2(box, 1 - ROOM_READOUT_INSET), y: top, anchor: "end" };
-  return {
-    splitLine: run({ x: across2(box, SPLIT_LINE_X), y: box.top }, { x: across2(box, SPLIT_LINE_X), y: stripTop }),
-    segments,
-    stripLine: run({ x: box.left, y: stripTop }, { x: box.right, y: stripTop }),
-    curve,
-    curveLine,
-    fill,
-    readouts,
-    topWord
+  const fill = [{ x: box.left, y: box.top }, { x: box.right, y: box.top }, ...curve.slice().reverse()];
+  const joined = curve.findIndex((point) => box.bottom - point.y >= height * CURVE_JOIN);
+  const curveLine = joined < 0 ? curve : curve.slice(0, joined + 1);
+  const readout = { end: "crossover", text: hzText(crossoverHz), x: across2(box, ROOM_READOUT_INSET), y: (box.top + box.bottom) / 2, anchor: "start" };
+  return { curve, curveLine, fill, readout };
+}
+function sideTicks(box, leftEdge, rightEdge, centers, h, l) {
+  const space = Math.min(leftEdge, 1 - rightEdge) - TICK_WALL;
+  const gap = Math.max(space, 0) * (TICK_SPREAD_MIN + (1 - TICK_SPREAD_MIN) * l) / TICKS_PER_SIDE;
+  const tick = (side, k) => {
+    const half = h * (k === 1 ? TICK_FIRST : Math.pow(TICK_FALLOFF, k - 1)) / 2;
+    const x = side === "left" ? leftEdge - k * gap : rightEdge + k * gap;
+    return { side, k, x: across2(box, x), top: centers[side] - half, bottom: centers[side] + half };
   };
+  return ["left", "right"].flatMap((side) => Array.from({ length: TICKS_PER_SIDE }, (_, index) => tick(side, index + 1)));
 }
 function roomGeometry(box, values) {
   const height = box.bottom - box.top, middle = (box.top + box.bottom) / 2, s = clamp(num(values.size), 0, 1), l = clamp(num(values.length), 0, 1);
@@ -2042,26 +2032,81 @@ function roomGeometry(box, values) {
   const back = front.map(([x, y]) => [x + dx, y - dy]);
   const corners = (face) => face.map(([x, y]) => ({ x: across2(box, x), y }));
   const cube = { front: corners(front), back: corners(back) };
-  const leftEdge = left, rightEdge = left + w + dx, centers = { left: top + h / 2, right: top - dy + h / 2 };
-  const space = Math.min(leftEdge, 1 - rightEdge) - TICK_WALL, gap = Math.max(space, 0) * (TICK_SPREAD_MIN + (1 - TICK_SPREAD_MIN) * l) / TICKS_PER_SIDE;
-  const tick = (side, k) => {
-    const half = h * (k === 1 ? TICK_FIRST : Math.pow(TICK_FALLOFF, k - 1)) / 2, x = side === "left" ? leftEdge - k * gap : rightEdge + k * gap;
-    return { side, k, x: across2(box, x), top: centers[side] - half, bottom: centers[side] + half };
-  };
-  const ticks = ["left", "right"].flatMap((side) => Array.from({ length: TICKS_PER_SIDE }, (_, index) => tick(side, index + 1)));
-  return { cube, ticks };
+  const ticks = sideTicks(box, left, left + w + dx, { left: top + h / 2, right: top - dy + h / 2 }, h, l);
+  return { kind: "room", cube, ticks };
+}
+function springGeometry(box, values) {
+  const height = box.bottom - box.top, middle = (box.top + box.bottom) / 2, s = clamp(num(values.size), 0, 1), l = clamp(num(values.length), 0, 1);
+  const rx = 0.045 + 0.08 * s, spanY = height * (0.24 + 0.38 * s), turns = 6, steps = 96;
+  const loopY = spanY / turns * 0.4;
+  const coil = Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps, angle = t * turns * Math.PI * 2;
+    const x = 0.5 + Math.sin(angle) * rx;
+    const y = middle - spanY / 2 + spanY * t - Math.cos(angle) * loopY;
+    return { x: across2(box, x), y };
+  });
+  const ticks = sideTicks(box, 0.5 - rx, 0.5 + rx, { left: middle, right: middle }, spanY * 0.52, l);
+  return { kind: "spring", coil, ticks };
+}
+function plateGeometry(box, values) {
+  const height = box.bottom - box.top, middle = (box.top + box.bottom) / 2, s = clamp(num(values.size), 0, 1), l = clamp(num(values.length), 0, 1);
+  const w = 0.1 + 0.24 * s, h = height * (0.14 + 0.3 * s);
+  const left = 0.5 - w / 2, right = 0.5 + w / 2, top = middle - h / 2, bottom = middle + h / 2;
+  const plate = [
+    { x: across2(box, left), y: top },
+    { x: across2(box, right), y: top },
+    { x: across2(box, right), y: bottom },
+    { x: across2(box, left), y: bottom }
+  ];
+  const ticks = sideTicks(box, left, right, { left: middle, right: middle }, h, l);
+  return { kind: "plate", plate, ticks };
+}
+var oortHash = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+};
+function oortGeometry(box, values) {
+  const height = box.bottom - box.top, centerY = box.top + height * 0.54, s = clamp(num(values.size), 0, 1), l = clamp(num(values.length), 0, 1);
+  const rx = 0.12 + 0.28 * s, ry = height * (0.12 + 0.26 * s);
+  const count = OORT_DOTS_MIN + Math.round((OORT_DOTS_MAX - OORT_DOTS_MIN) * l);
+  const dots = Array.from({ length: count }, (_, i) => {
+    const angle = i * GOLDEN_ANGLE + (oortHash(i * 2 + 1) - 0.5) * 0.45;
+    const r = Math.pow((i % 5 + 0.15 + 0.85 * oortHash(i * 2 + 2)) / 5, 1.15);
+    return { x: across2(box, 0.5 + Math.cos(angle) * rx * r), y: centerY + Math.sin(angle) * ry * r };
+  });
+  return { kind: "oort", dots };
 }
 function roomReverbPadGeometry(component) {
   const pads = normalizeRoomReverbPad(component?.roomReverbPad), values = roomReverbPadValues(component), { dividers } = pads;
-  const mix = roomBoxOf(pads, "mix"), tone = roomBoxOf(pads, "tone"), room = roomBoxOf(pads, "room");
+  const mix = roomBoxOf(pads, "mix"), cross = roomBoxOf(pads, "crossover"), room = roomBoxOf(pads, "room"), type = roomBoxOf(pads, "type");
+  const typeIndex = reverbTypeAt(pads.points.type.y);
   const mixReadout = { text: `Mix ${roomPercentText(values.mix)}`, x: (mix.left + mix.right) / 2, y: down(mix, MIX_READOUT_HEIGHT), anchor: "middle", turn: "up" };
   const run = (from, to) => Array.from({ length: LINE_STEPS3 + 1 }, (_, step) => ({ x: from.x + (to.x - from.x) * step / LINE_STEPS3, y: from.y + (to.y - from.y) * step / LINE_STEPS3 }));
-  const seams = [run({ x: dividers.mix, y: 0 }, { x: dividers.mix, y: 1 }), run({ x: dividers.mix, y: dividers.split }, { x: 1, y: dividers.split })];
+  const count = ROOM_REVERB_TYPE_WORDS.length, typeMiddle = (type.left + type.right) / 2;
+  const typeWords = ROOM_REVERB_TYPE_WORDS.map((text, index) => ({ text, x: typeMiddle, y: (index + 0.5) / count, anchor: "middle", turn: "down", level: index === typeIndex ? 1 : 0 }));
+  const typeLines = Array.from({ length: count - 1 }, (_, index) => run({ x: type.left, y: (index + 1) / count }, { x: type.right, y: (index + 1) / count }));
+  const space = typeIndex === 0 ? springGeometry(room, values) : typeIndex === 1 ? plateGeometry(room, values) : typeIndex === 3 ? oortGeometry(room, values) : roomGeometry(room, values);
+  const seams = [
+    run({ x: dividers.mix, y: 0 }, { x: dividers.mix, y: 1 }),
+    run({ x: dividers.mix, y: dividers.split }, { x: type.left, y: dividers.split }),
+    run({ x: type.left, y: 0 }, { x: type.left, y: 1 })
+  ];
   const outlines = Object.fromEntries(ROOM_REVERB_PAD_REGIONS.map((region) => {
     const { left, right, top, bottom } = roomBoxOf(pads, region);
     return [region, [...run({ x: left, y: top }, { x: right, y: top }), ...run({ x: right, y: top }, { x: right, y: bottom }), ...run({ x: right, y: bottom }, { x: left, y: bottom }), ...run({ x: left, y: bottom }, { x: left, y: top })]];
   }));
-  return { mixReadout, tone: toneGeometry(tone, values), room: roomGeometry(room, values), readouts: roomReadouts(component), seams, outlines };
+  return {
+    mixReadout,
+    crossover: crossoverGeometry(cross, values),
+    room: roomGeometry(room, values),
+    space,
+    typeIndex,
+    typeWords,
+    typeLines,
+    readouts: roomReadouts(component),
+    seams,
+    outlines
+  };
 }
 
 // library/ui/warp-chorus-pad.js
@@ -5778,7 +5823,7 @@ var COMPONENT_TYPES = Object.freeze({
   adsr_pad: { kind: "adsrPad", parts: ["env.envelope"], shape: "quad", gestureSpace: "regions", regions: ["attack", "decaySustain", "release", "intensity"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   filter_pads: { kind: "filterPads", parts: ["filter.morph"], shape: "quad", gestureSpace: "regions", regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   delay_quad_pad: { kind: "delayQuadPad", parts: ["fx.window-delay"], shape: "quad", gestureSpace: "regions", regions: ["mix", "window", "echo", "direction"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
-  room_reverb_pad: { kind: "roomReverbPad", parts: ["fx.room-reverb"], shape: "quad", gestureSpace: "regions", regions: ["mix", "tone", "room"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
+  room_reverb_pad: { kind: "roomReverbPad", parts: ["fx.multi-reverb"], shape: "quad", gestureSpace: "regions", regions: ["mix", "crossover", "room", "type"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   warp_chorus_pad: { kind: "warpChorusPad", parts: ["fx.warp-chorus"], shape: "quad", gestureSpace: "regions", regions: ["mix", "clocks"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rotary_pad: { kind: "rotaryPad", parts: ["fx.rotary-speaker"], shape: "quad", gestureSpace: "regions", regions: ["mix", "high", "low", "crossover"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   lfo_pad: { kind: "lfoPad", parts: ["mod.lfo"], shape: "quad", gestureSpace: "regions", regions: ["attack", "shapeRate", "window", "intensity"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
@@ -5832,8 +5877,8 @@ var COMPONENT_TYPES = Object.freeze({
   rava_cutoff_shape_slider: { kind: "ravaCutoffShapeSlider", parts: ["filter.morph"], shape: "quad", gestureSpace: "regions", regions: ["cutoff", "shape"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rava_cutoff_shape_resonance_slider: { kind: "ravaCutoffShapeResonanceSlider", parts: ["filter.morph"], shape: "quad", gestureSpace: "regions", regions: ["cutoff", "shape", "resonance"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rava_cutoff_resonance_pad: { kind: "ravaCutoffResonancePad", parts: ["filter.morph"], shape: "quad", gestureSpace: "regions", regions: ["pad"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
-  rava_mix_room_length_slider: { kind: "ravaMixRoomLengthSlider", parts: ["fx.room-reverb"], shape: "quad", gestureSpace: "regions", regions: ["mix", "size", "length"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
-  rava_mix_room_length_pad: { kind: "ravaMixRoomLengthPad", parts: ["fx.room-reverb"], shape: "quad", gestureSpace: "regions", regions: ["pad", "mix"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
+  rava_mix_room_length_slider: { kind: "ravaMixRoomLengthSlider", parts: ["fx.multi-reverb"], shape: "quad", gestureSpace: "regions", regions: ["mix", "size", "length"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
+  rava_mix_room_length_pad: { kind: "ravaMixRoomLengthPad", parts: ["fx.multi-reverb"], shape: "quad", gestureSpace: "regions", regions: ["pad", "mix"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rava_lfo_pad: { kind: "ravaLfoPad", parts: ["mod.lfo"], shape: "quad", gestureSpace: "regions", regions: ["pad"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rava_gain_slider: { kind: "ravaGainSlider", parts: ["amp.vca"], shape: "quad", gestureSpace: "regions", regions: ["gain"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rava_flower_keyboard: { kind: "ravaFlowerKeyboard", shape: "quad", gestureSpace: "none", motionFamily: null },
@@ -5848,6 +5893,7 @@ var COMPONENT_TYPES = Object.freeze({
   phase_meter_quad: { kind: "phaseMeter", parts: ["util.phase-meter"], shape: "quad", gestureSpace: "none", motionFamily: null },
   multi_display_quad: { kind: "multiDisplay", shape: "quad", gestureSpace: "none", motionFamily: null },
   multi_display_tri: { kind: "multiDisplay", shape: "triangle", gestureSpace: "none", motionFamily: null },
+  fx_box_quad: { kind: "fxBox", shape: "quad", gestureSpace: "none", motionFamily: null },
   spectrum_strip_quad: { kind: "spectrumStrip", parts: ["util.spectrum-strip"], shape: "quad", gestureSpace: "none", motionFamily: null },
   spectrum_strip_tri: { kind: "spectrumStrip", parts: ["util.spectrum-strip"], shape: "triangle", gestureSpace: "none", motionFamily: null },
   spectrum_trace_quad: { kind: "spectrumTrace", parts: ["util.spectrum-trace"], shape: "quad", gestureSpace: "none", motionFamily: null },
@@ -5871,6 +5917,7 @@ var COMPONENT_TYPES = Object.freeze({
   pitch_shift_pad: { kind: "pitchShiftPad", parts: ["note.pitch-shift"], shape: "triangle", gestureSpace: "triangle", fixedPaths: true, motionFamily: "triangle" },
   glide_shift_pad: { kind: "glideShiftPad", parts: ["note.portamento", "note.pitch-shift"], shape: "quad", gestureSpace: "regions", regions: ["glide", "shift"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   noise_pad: { kind: "noisePad", parts: ["noise.coloured-noise"], shape: "triangle", gestureSpace: "triangle", fixedPaths: true, motionFamily: "triangle" },
+  noise_quad_pad: { kind: "noisePad", parts: ["noise.coloured-noise"], shape: "quad", gestureSpace: "quad", fixedPaths: true, motionFamily: "quad" },
   motion_triangle_pad: { kind: "recorder", parts: ["motion.kfo", "motion.ktt"], shape: "triangle", gestureSpace: "triangle", motionFamily: null, recorderFamily: "triangle" },
   motion_quad_pad: { kind: "recorder", parts: ["motion.kfo", "motion.ktt"], shape: "quad", gestureSpace: "quad", motionFamily: null, recorderFamily: "quad" },
   flight_kfo: { kind: "flightKfo", parts: [], shape: "quad", gestureSpace: "quad", motionFamily: null, recorderFamily: "quad" },
@@ -5976,6 +6023,7 @@ var GESTURE_STATE = Object.freeze({
   spectrumTrace: [],
   phaseMeter: [],
   multiDisplay: ["multiDisplay.shown"],
+  fxBox: [],
   voiceScope: [],
   tuner: [],
   modStack: [],
@@ -6320,7 +6368,7 @@ var VOICE_TUNING = controlLayout({ kind: "voiceTuning", pathKind: "voice-tuning"
 // library/ui/rava.js
 var OSC = "osc.wavetable";
 var FILTER = "filter.morph";
-var REVERB = "fx.room-reverb";
+var REVERB = "fx.multi-reverb";
 var LFO = "mod.lfo";
 var VCA = "amp.vca";
 var FREQUENCY = Object.freeze({ part: OSC, param: "semitones", name: "Frequency", kind: "int", min: 0, max: 12, default: 0, unit: "st" });
@@ -6451,6 +6499,105 @@ function ravaLfoGlow(component, phase = 0) {
 var COMPONENT_CONTROLS = Object.freeze(Object.fromEntries([VELOCITY, KEY_TRACKING, VOICE_MOD, MIDI_SETTINGS, TEMPO, TAP_TEMPO, CROSS_MOD_PAD, EQ_BALANCE, SIMPLE_TEMPO, SIMPLE_TEMPO_TRI, SYNC_BUTTON, SYNC_BUTTON_TRI, MPE, AFTERTOUCH, MOD_WHEEL, VOICE_SETTINGS, VOICE_ALLOCATION, VOICE_TUNING, ...RAVA_LAYOUTS].map((layout) => [layout.kind, layout])));
 var componentControls = (component) => COMPONENT_CONTROLS[componentKind(component)] || null;
 
+// library/ui/fx-box.js
+var FX_BOX_CONTROL_ID = "fx_box_quad";
+var DEFAULT_SLOT_CONTROL = Object.freeze({
+  "fx.chorus-ensemble": "chorus_pad",
+  "fx.eq-balance": "eq_balance",
+  "fx.multi-reverb": "room_reverb_pad",
+  "fx.rotary-speaker": "rotary_pad",
+  "fx.warp-chorus": "warp_chorus_pad",
+  "fx.window-delay": "delay_quad_pad",
+  "filter.morph": "filter_pads"
+});
+var FX_BOX_SLOT_TYPES = Object.freeze([
+  "chorus_pad",
+  "delay_quad_pad",
+  "room_reverb_pad",
+  "warp_chorus_pad",
+  "rotary_pad",
+  "eq_balance",
+  "filter_pads",
+  "blank_quad_pad"
+]);
+var isFxBox = (component) => component?.controlId === FX_BOX_CONTROL_ID;
+var FX_BOX_SEPARATOR = "~";
+var fxBoxComponentId = (id) => String(id ?? "").split(/[~#]/)[0];
+function normalizeFxBox(component, value = component?.fxBox) {
+  const raw = value && typeof value === "object" ? value : {};
+  const boxId = typeof raw.boxId === "string" ? raw.boxId : "";
+  const slots = {};
+  if (raw.slots && typeof raw.slots === "object") {
+    for (const [instanceId, child] of Object.entries(raw.slots)) {
+      if (!instanceId || !child || typeof child !== "object")
+        continue;
+      slots[instanceId] = child;
+    }
+  }
+  const ids = Object.keys(slots);
+  const activeInstanceId = typeof raw.activeInstanceId === "string" && slots[raw.activeInstanceId] ? raw.activeInstanceId : ids[0] || "";
+  return { boxId, activeInstanceId, slots };
+}
+function syncChildGeometry(outer, instanceId, child) {
+  child.id = `${outer.id}${FX_BOX_SEPARATOR}${instanceId}`;
+  child.address = outer.address;
+  if (outer.corners)
+    child.corners = outer.corners;
+  if (outer.shape)
+    child.shape = outer.shape;
+  if (outer.inset !== undefined)
+    child.inset = outer.inset;
+  if (outer.bounds)
+    child.bounds = outer.bounds;
+  return child;
+}
+function activeSlotComponent(component) {
+  if (!isFxBox(component))
+    return component || null;
+  const fx = normalizeFxBox(component);
+  const child = fx.activeInstanceId ? fx.slots[fx.activeInstanceId] : null;
+  return child ? syncChildGeometry(component, fx.activeInstanceId, child) : null;
+}
+function fxBoxSlotComponents(component) {
+  if (!isFxBox(component))
+    return component ? [component] : [];
+  const fx = normalizeFxBox(component);
+  return Object.entries(fx.slots).map(([instanceId, child]) => syncChildGeometry(component, instanceId, child));
+}
+function syncFxBoxes(project) {
+  const nodes = list(project?.architecture?.nodes).filter((node) => node?.type === "box");
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const page of list(project?.pages)) {
+    for (const cell of list(page?.layout?.cells)) {
+      for (const component of list(cell?.components)) {
+        if (!isFxBox(component))
+          continue;
+        const fx = normalizeFxBox(component), box = byId.get(fx.boxId);
+        if (!box)
+          continue;
+        const slots = list(box.slots), valid = new Set(slots);
+        if (!component.fxBox)
+          component.fxBox = fx;
+        for (const id of Object.keys(component.fxBox.slots || {}))
+          if (!valid.has(id))
+            delete component.fxBox.slots[id];
+        const activeId = slots[box.active] || slots[0] || "";
+        component.fxBox.activeInstanceId = activeId;
+      }
+    }
+  }
+}
+function setBoxActive(project, boxId, slotIndex) {
+  const box = list(project?.architecture?.nodes).find((node) => node?.type === "box" && (node.id === boxId || node.address === boxId));
+  if (!box || !list(box.slots).length)
+    return false;
+  const next = Math.min(box.slots.length - 1, Math.max(0, Math.round(Number(slotIndex) || 0)));
+  const changed = box.active !== next;
+  box.active = next;
+  syncFxBoxes(project);
+  return changed;
+}
+
 // library/ui/midi.js
 var MIDI_INPUT = /^MIDI:(?:(note|cc):(\d{1,3})|(bend|pressure))(?:@(\d{1,2}))?$/;
 var MIDI_CONTROLLERS = Object.freeze([
@@ -6480,7 +6627,7 @@ function componentHandles(component) {
     return controls.regions(model).flatMap((id) => controls.isPad(id) ? [{ id: `${id}.x`, name: `${controls.regionName(id)} X`, kind: "continuous", region: id, axis: "x" }, { id: `${id}.y`, name: `${controls.regionName(id)} Y`, kind: "continuous", region: id, axis: "y" }] : [{ id: `${id}.value`, name: `${controls.regionName(id)} value`, kind: "continuous", region: id, axis: "value" }]);
   }
   if (type.gestureSpace === "regions") {
-    const regions = list(kind === "filterPads" ? FILTER_PADS_REGIONS : type.regions).map((id) => ({ id, name: id, oneD: kind === "filterPads" && id !== "pad" || kind === "delayQuadPad" && id === "mix" || kind === "roomReverbPad" && id === "mix" || kind === "rotaryPad" && (id === "mix" || id === "crossover") || kind === "lfoPad" && (id === "attack" || id === "intensity") || kind === "distortionPad" && id === "strip" || kind === "chorusPad" && id === "mix" || kind === "duckPad" && (id === "channel" || id === "note") || kind === "stepSequencer" || kind === "scope" }));
+    const regions = list(kind === "filterPads" ? FILTER_PADS_REGIONS : type.regions).map((id) => ({ id, name: id, oneD: kind === "filterPads" && id !== "pad" || kind === "delayQuadPad" && id === "mix" || kind === "roomReverbPad" && (id === "mix" || id === "crossover") || kind === "rotaryPad" && (id === "mix" || id === "crossover") || kind === "lfoPad" && (id === "attack" || id === "intensity") || kind === "distortionPad" && id === "strip" || kind === "chorusPad" && id === "mix" || kind === "duckPad" && (id === "channel" || id === "note") || kind === "stepSequencer" || kind === "scope" }));
     return regions.flatMap((region) => region.oneD ? [{ id: `${region.id}.value`, name: `${region.name} value`, kind: "continuous", region: region.id, axis: "value" }] : [{ id: `${region.id}.x`, name: `${region.name} X`, kind: "continuous", region: region.id, axis: "x" }, { id: `${region.id}.y`, name: `${region.name} Y`, kind: "continuous", region: region.id, axis: "y" }]);
   }
   return [];
@@ -6781,6 +6928,7 @@ function modParameters(cell, blocks = [], { mainView = false, undriven = [] } = 
   return { params: all.slice(0, MAX_MOD_PARAMS), overflow: Math.max(0, all.length - MAX_MOD_PARAMS) };
 }
 function drivenBlockIds(component) {
+  component = activeSlotComponent(component);
   const ids = [];
   for (const path of list(component?.paths))
     if (path && !path.parked) {
@@ -6971,7 +7119,8 @@ function setRoute(store, routeId, patch) {
   return route;
 }
 function componentParameters(component, blocks = [], options = {}) {
-  return modParameters({ components: component ? [component] : [] }, blocks, options);
+  const active = activeSlotComponent(component);
+  return modParameters({ components: active ? [active] : [] }, blocks, options);
 }
 function settingValue(row, position) {
   const t = clamp(num(position), 0, 1);
@@ -7315,10 +7464,14 @@ function modStackGeometry(component, source = MOD_STACK_SOURCE) {
 var modStackBoxCorners = (box) => [{ x: box.left, y: box.top }, { x: box.right, y: box.top }, { x: box.right, y: box.bottom }, { x: box.left, y: box.bottom }];
 
 // library/ui/noise-pad.js
+var NOISE_QUAD_PAD_ID = "noise_quad_pad";
 var NOISE_PAD_CORNERS = Object.freeze([{ x: 0.5, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }]);
 var NOISE_COLOURS = Object.freeze(["Red", "Pink", "White", "Blue", "Violet"]);
 var NOISE_PAD_PATHS = Object.freeze([["noise_level", "Level", "level"], ["noise_colour", "Colour", "colour"]]);
 var NOISE_PAD_PICTURE = Object.freeze({ left: 0.18, right: 0.82, top: 0.42, bottom: 0.9 });
+var NOISE_QUAD_PICTURE = Object.freeze({ left: 0.18, right: 0.82, top: 0.18, bottom: 0.82 });
+var isNoiseQuad = (component) => component?.controlId === NOISE_QUAD_PAD_ID;
+var noisePadPicture = (component = null) => isNoiseQuad(component) ? NOISE_QUAD_PICTURE : NOISE_PAD_PICTURE;
 var project = (point, a, b) => {
   const dx = b.x - a.x, dy = b.y - a.y;
   return clamp(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
@@ -7328,6 +7481,10 @@ function indicatorPoint(component) {
   return componentNormalizedPoint({ corners: NOISE_PAD_CORNERS }, clamp(num(gesture.x, 0.5), 0, 1), clamp(num(gesture.y, 0.5), 0, 1));
 }
 function noisePadValue(component, output) {
+  if (isNoiseQuad(component)) {
+    const gesture = component?.gesturePosition || {};
+    return output?.axis === "colour" ? clamp(num(gesture.x, 0.5), 0, 1) : 1 - clamp(num(gesture.y, 0.5), 0, 1);
+  }
   const [apex, right, left] = NOISE_PAD_CORNERS, point = indicatorPoint(component);
   if (output?.axis === "colour")
     return project(point, left, right);
@@ -7356,43 +7513,74 @@ function noisePadGeometry(component) {
   return { strokes: [{ piece: "shape", points }] };
 }
 function noisePadColourWord(component) {
-  const colour = clamp(pictureValue(component, "colour", noisePadValue(component, { axis: "colour" })), 0, 1);
-  return { text: NOISE_COLOURS[Math.round(colour * (NOISE_COLOURS.length - 1))], x: (NOISE_PAD_PICTURE.left + NOISE_PAD_PICTURE.right) / 2, y: (NOISE_PAD_PICTURE.top + NOISE_PAD_PICTURE.bottom) / 2, anchor: "middle" };
+  const colour = clamp(pictureValue(component, "colour", noisePadValue(component, { axis: "colour" })), 0, 1), box = noisePadPicture(component);
+  return { text: NOISE_COLOURS[Math.round(colour * (NOISE_COLOURS.length - 1))], x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2, anchor: "middle" };
 }
 var NOISE_PAD_LEVEL_WORD = Object.freeze({ down: 0.25 });
+var NOISE_QUAD_LEVEL_WORD = Object.freeze({ down: 0.9 });
 function noisePadLevelWord(component) {
   const level = clamp(pictureValue(component, "level", noisePadValue(component, { axis: "level" })), 0, 1);
-  return { text: `${Math.round(100 * level)}%`, x: 0.5, y: NOISE_PAD_LEVEL_WORD.down, anchor: "middle" };
+  return { text: `${Math.round(100 * level)}%`, x: 0.5, y: isNoiseQuad(component) ? NOISE_QUAD_LEVEL_WORD.down : NOISE_PAD_LEVEL_WORD.down, anchor: "middle" };
 }
 var NOISE_PAD_CORNER_WORDS = Object.freeze({ inset: 0.1, down: 0.9 });
+var NOISE_QUAD_CORNER_WORDS = Object.freeze({ inset: 0.1, down: 0.1 });
 function noisePadCornerWords(component) {
-  const { inset, down: down2 } = NOISE_PAD_CORNER_WORDS;
+  const { inset, down: down2 } = isNoiseQuad(component) ? NOISE_QUAD_CORNER_WORDS : NOISE_PAD_CORNER_WORDS;
   const letter = (end) => NOISE_COLOURS[Math.round(clamp(pictureValue(component, "colour", end), 0, 1) * (NOISE_COLOURS.length - 1))][0];
   return [{ corner: "left", text: letter(0), x: inset, y: down2, anchor: "middle" }, { corner: "right", text: letter(1), x: 1 - inset, y: down2, anchor: "middle" }];
 }
 
 // library/ui/portamento-pad.js
+var PORTAMENTO_PAD_ID = "portamento_pad";
 var PORTAMENTO_QUAD_PAD_ID = "portamento_quad_pad";
 var PORTAMENTO_PAD_PATHS = Object.freeze([["portamento_time", "Time", "time"], ["portamento_time_mode", "Time mode", "timeMode"]]);
+var isPortamentoPad = (component) => component?.controlId === PORTAMENTO_PAD_ID || component?.controlId === PORTAMENTO_QUAD_PAD_ID;
 var isPortamentoQuad = (component) => component?.controlId === PORTAMENTO_QUAD_PAD_ID;
+var NOTE_PAD_LAYOUT = Object.freeze({ lineEnd: 0.88, wordAlong: 0.6, wordBeside: 0.07, edgeInset: 0.03 });
+var PORTAMENTO_TRIANGLE_STRIP = NOTE_PAD_LAYOUT.lineEnd;
+var PORTAMENTO_TRIANGLE_LAYOUT = Object.freeze({ strip: PORTAMENTO_TRIANGLE_STRIP, wordAlong: 0.6, edgeInset: NOTE_PAD_LAYOUT.wordBeside });
+function portamentoPadPoint(component, point = component?.gesturePosition) {
+  const maxY = isPortamentoQuad(component) ? 1 : PORTAMENTO_TRIANGLE_STRIP;
+  return { x: clamp(num(point?.x, 0.5), 0, 1), y: clamp(num(point?.y, 0.5), 0, maxY) };
+}
 function portamentoPadValue(component, output) {
   if (output?.axis === "timeMode")
     return clamp(num(component?.gesturePosition?.x, 0.5), 0, 1) >= 0.5 ? 1 : 0;
-  return clamp(num(component?.gesturePosition?.y, 0.5), 0, 1);
+  const maxY = isPortamentoQuad(component) ? 1 : PORTAMENTO_TRIANGLE_STRIP;
+  return clamp(num(component?.gesturePosition?.y, 0.5) / maxY, 0, 1);
 }
-var NOTE_PAD_LAYOUT = Object.freeze({ lineEnd: 0.88, wordAlong: 0.6, wordBeside: 0.07, edgeInset: 0.03 });
 var portamentoPadDivider = () => [{ x: 0.5, y: 0 }, { x: 0.5, y: NOTE_PAD_LAYOUT.lineEnd }];
+var portamentoPadStripDivider = (component) => isPortamentoQuad(component) ? null : [{ x: 0, y: PORTAMENTO_TRIANGLE_STRIP }, { x: 1, y: PORTAMENTO_TRIANGLE_STRIP }];
 function triangleLineWords(texts, selected) {
   const { wordAlong, wordBeside } = NOTE_PAD_LAYOUT, across3 = wordBeside / wordAlong;
   return texts.map((text, half) => ({ text, x: 0.5 + (half === 0 ? -across3 : across3), y: wordAlong, anchor: "middle", along: { x: 0, y: 1 }, level: selected === half ? 1 : 0 }));
 }
 var triangleEdgeDisplay = (text, half) => ({ text, x: half === 1 ? 0.75 : 0.25, y: 1 - NOTE_PAD_LAYOUT.edgeInset, anchor: "middle", along: { x: 1, y: 0 } });
 var PORTAMENTO_PAD_LAYOUT = Object.freeze({ wordEnd: 0.5, gap: 0.04 });
-var portamentoAcross = (component) => isPortamentoQuad(component) ? NOTE_PAD_LAYOUT.wordBeside : NOTE_PAD_LAYOUT.wordBeside / PORTAMENTO_PAD_LAYOUT.wordEnd;
-var portamentoHalfX = (component, half) => 0.5 + (half === 1 ? 1 : -1) * portamentoAcross(component);
+var portamentoQuadHalfX = (half) => 0.5 + (half === 1 ? 1 : -1) * NOTE_PAD_LAYOUT.wordBeside;
+function triangleSideBaseline(half, wordV, inset, strip) {
+  const start = Math.max(inset / 0.45, 0.15), uAt = (v) => half === 0 ? inset / v : 1 - inset / v, steps = 6;
+  const run2 = (from, to, skipFirst) => Array.from({ length: steps + 1 - (skipFirst ? 1 : 0) }, (_, index) => {
+    const v = from + (to - from) * (index + (skipFirst ? 1 : 0)) / steps;
+    return { x: uAt(v), y: v };
+  });
+  return [...run2(start, wordV, false), ...run2(wordV, strip, true)];
+}
 function portamentoPadWords(component) {
   const selected = portamentoPadValue(component, { axis: "timeMode" });
-  return ["Time", "Time/Oct"].map((text, half) => ({ text, x: portamentoHalfX(component, half), y: PORTAMENTO_PAD_LAYOUT.wordEnd, anchor: "end", along: { x: 0, y: 1 }, level: selected === half ? 1 : 0 }));
+  if (isPortamentoQuad(component)) {
+    return ["Time", "Time/Oct"].map((text, half) => ({ text, x: portamentoQuadHalfX(half), y: PORTAMENTO_PAD_LAYOUT.wordEnd, anchor: "end", along: { x: 0, y: 1 }, level: selected === half ? 1 : 0 }));
+  }
+  const { strip, wordAlong, edgeInset } = PORTAMENTO_TRIANGLE_LAYOUT, wordV = wordAlong * strip, slope = edgeInset / (wordV * wordV);
+  return ["Time", "Time/Oct"].map((text, half) => ({
+    text,
+    x: half === 0 ? edgeInset / wordV : 1 - edgeInset / wordV,
+    y: wordV,
+    anchor: "middle",
+    along: { x: half === 0 ? -slope : slope, y: 1 },
+    baseline: triangleSideBaseline(half, wordV, edgeInset, strip),
+    level: selected === half ? 1 : 0
+  }));
 }
 var PORTAMENTO_TIME_MAX = 1;
 var portamentoTimeSeconds = (t) => PORTAMENTO_TIME_MAX * clamp(num(t), 0, 1) ** 3;
@@ -7402,8 +7590,12 @@ var portamentoTimeText = (seconds) => {
 };
 var portamentoTimeReadout = (t, mode = 0) => `${portamentoTimeText(portamentoTimeSeconds(t))}${mode === 1 ? "/oct" : ""}`;
 function portamentoPadDisplay(component) {
-  const mode = portamentoPadValue(component, { axis: "timeMode" }), { wordEnd, gap } = PORTAMENTO_PAD_LAYOUT;
-  return { text: portamentoTimeReadout(portamentoPadValue(component, { axis: "time" }), mode), x: portamentoHalfX(component, mode), y: wordEnd + gap, anchor: "start", along: { x: 0, y: 1 } };
+  const mode = portamentoPadValue(component, { axis: "timeMode" }), text = portamentoTimeReadout(portamentoPadValue(component, { axis: "time" }), mode);
+  if (isPortamentoQuad(component)) {
+    const { wordEnd, gap } = PORTAMENTO_PAD_LAYOUT;
+    return { text, x: portamentoQuadHalfX(mode), y: wordEnd + gap, anchor: "start", along: { x: 0, y: 1 } };
+  }
+  return { text, x: 0.5, y: (PORTAMENTO_TRIANGLE_STRIP + 1) / 2, anchor: "middle", along: { x: 1, y: 0 } };
 }
 
 // library/ui/pitch-shift-pad.js
@@ -9372,8 +9564,9 @@ function setComponentGesture(cell, component, next = {}) {
     return { outputValues: derivedOutputValues(component) };
   }
   if (component.gesture === "point" || component.gesture === "motion") {
-    component.gesturePosition = { x: state.x, y: state.y };
-    component.valueNormalized = state.x;
+    const point = isPortamentoPad(component) ? portamentoPadPoint(component, state) : { x: state.x, y: state.y };
+    component.gesturePosition = { x: point.x, y: point.y };
+    component.valueNormalized = point.x;
   } else {
     component.valueNormalized = state.value;
     component.gesturePosition = { ...component.gesturePosition, x: state.value };
@@ -9496,33 +9689,35 @@ function pathValue(component, pathId) {
 var isParameterSource = (ref) => Boolean(ref?.instanceId && ref?.paramId);
 function parameterDriver(ref, cells = []) {
   for (const cell of cells || [])
-    for (const component of cell?.components || [])
-      for (const output of component?.paths || []) {
-        if (output.parked)
-          continue;
-        const slot = (output.parameters || []).findIndex((target) => target && target.enabled !== false && target.instanceId === ref.instanceId && target.paramId === ref.paramId);
-        if (slot >= 0)
-          return { cell, source: { componentId: component.id, pathId: output.id, slot } };
-      }
+    for (const placed2 of cell?.components || [])
+      for (const component of fxBoxSlotComponents(placed2))
+        for (const output of component?.paths || []) {
+          if (output.parked)
+            continue;
+          const slot = (output.parameters || []).findIndex((target) => target && target.enabled !== false && target.instanceId === ref.instanceId && target.paramId === ref.paramId);
+          if (slot >= 0)
+            return { cell, source: { componentId: component.id, pathId: output.id, slot } };
+        }
   return null;
 }
 function drivenParameters(cells = []) {
   const seen = new Set, out = [];
   for (const cell of cells || [])
-    for (const component of cell?.components || [])
-      for (const output of component?.paths || []) {
-        if (output.parked)
-          continue;
-        (output.parameters || []).forEach((target, slot) => {
-          if (!target || target.enabled === false || !target.instanceId || !target.paramId)
-            return;
-          const key = `${target.instanceId}|${target.paramId}`;
-          if (seen.has(key))
-            return;
-          seen.add(key);
-          out.push({ instanceId: target.instanceId, paramId: target.paramId, address: target.address || "", cellId: cell.id, componentId: component.id, pathId: output.id, slot });
-        });
-      }
+    for (const placed2 of cell?.components || [])
+      for (const component of fxBoxSlotComponents(placed2))
+        for (const output of component?.paths || []) {
+          if (output.parked)
+            continue;
+          (output.parameters || []).forEach((target, slot) => {
+            if (!target || target.enabled === false || !target.instanceId || !target.paramId)
+              return;
+            const key = `${target.instanceId}|${target.paramId}`;
+            if (seen.has(key))
+              return;
+            seen.add(key);
+            out.push({ instanceId: target.instanceId, paramId: target.paramId, address: target.address || "", cellId: cell.id, componentId: component.id, pathId: output.id, slot });
+          });
+        }
   return out;
 }
 function sourceValue(ref, cell, cells = null) {
@@ -9535,7 +9730,7 @@ function sourceValue(ref, cell, cells = null) {
   }
   if (!ref?.componentId || !ref?.pathId)
     return { ok: false };
-  const component = (cell?.components || []).find((item) => item.id === ref.componentId);
+  const component = (cell?.components || []).flatMap((item) => fxBoxSlotComponents(item)).find((item) => item.id === ref.componentId);
   const output = (component?.paths || []).find((item) => item.id === ref.pathId);
   if (!output)
     return { ok: false };
@@ -11696,6 +11891,7 @@ var handleFamily = (subject) => {
   return isMotionRecorder(handle.component) ? null : motionFamily(handle);
 };
 function motionHandles(component) {
+  component = activeSlotComponent(component);
   if (!component || isMotionRecorder(component))
     return [];
   if (regionTable2(component))
@@ -12501,7 +12697,7 @@ var PATCH_PRESETS_FILE_SCHEMA = "lemnos-patch-presets/1";
 var copy2 = (value) => value === undefined ? null : JSON.parse(JSON.stringify(value));
 var isRecord2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 var projectCells = (project3) => (Array.isArray(project3?.pages) ? project3.pages : []).flatMap((page) => page?.layout?.cells || []);
-var projectComponents = (project3) => projectCells(project3).flatMap((cell) => Array.isArray(cell?.components) ? cell.components : []);
+var projectComponents = (project3) => projectCells(project3).flatMap((cell) => Array.isArray(cell?.components) ? cell.components : []).flatMap((component) => fxBoxSlotComponents(component));
 function normalizeGestures(gestures) {
   const entries = Object.entries(isRecord2(gestures) ? gestures : {}).filter(([id, saved]) => id && isRecord2(saved) && Object.keys(saved).length);
   return Object.fromEntries(entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([id, saved]) => [id, copy2(saved)]));
@@ -12519,6 +12715,14 @@ var kfoOf = (kinds) => {
   const set = normalizeKfoKinds(kinds);
   return Object.keys(set).length ? { kfo: set } : {};
 };
+function normalizeBoxes(boxes) {
+  const entries = Object.entries(isRecord2(boxes) ? boxes : {}).filter(([id, active]) => id && Number.isFinite(Number(active))).map(([id, active]) => [id, Math.max(0, Math.round(Number(active)))]);
+  return Object.fromEntries(entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+}
+var boxesOf = (boxes) => {
+  const set = normalizeBoxes(boxes);
+  return Object.keys(set).length ? { boxes: set } : {};
+};
 function normalizePatch(patch) {
   return {
     gestures: normalizeGestures(patch?.gestures),
@@ -12527,7 +12731,8 @@ function normalizePatch(patch) {
     midi: normalizeMidi(patch?.midi),
     motion: normalizeMotionPatch(patch?.motion),
     ...valuesOf(patch?.values),
-    ...kfoOf(patch?.kfo)
+    ...kfoOf(patch?.kfo),
+    ...boxesOf(patch?.boxes)
   };
 }
 var valuesOf = (values) => {
@@ -12547,15 +12752,17 @@ function currentPatch(project3) {
   const gestures = Object.fromEntries(projectComponents(project3).filter((component) => component?.id).map((component) => [component.id, savedGesture(component)]));
   const values = Object.fromEntries((Array.isArray(project3.blocks) ? project3.blocks : []).filter((instance) => instance?.id && isRecord2(instance.values)).map((instance) => [instance.id, instance.values]));
   const kfo = Object.fromEntries(projectComponents(project3).filter((component) => component?.id && hasKfoToggle(component)).map((component) => [component.id, { ktt: isKtt(component), trigger: kttTrigger(component) }]));
-  return normalizePatch({ gestures, modRoutes: project3.modRoutes, palette: savedPaletteState(project3), midi: project3.midi, motion: PATCH_MOTION_SOURCE.snapshot(), values, kfo });
+  const boxes = Object.fromEntries((Array.isArray(project3.architecture?.nodes) ? project3.architecture.nodes : []).filter((node) => node?.type === "box" && node.id).map((node) => [node.id, Math.max(0, Math.round(Number(node.active) || 0))]));
+  return normalizePatch({ gestures, modRoutes: project3.modRoutes, palette: savedPaletteState(project3), midi: project3.midi, motion: PATCH_MOTION_SOURCE.snapshot(), values, kfo, boxes });
 }
-var PATCH_NAMED = Object.freeze(["gestures", "values", "kfo"]);
+var PATCH_NAMED = Object.freeze(["gestures", "values", "kfo", "boxes"]);
 function withPatchBase(project3, saved) {
   const patches = (Array.isArray(project3.patchPresets) ? project3.patchPresets : []).map((preset) => preset?.patch), base = {}, out = { ...saved };
   const now = {
     gestures: Object.fromEntries(projectComponents(project3).filter((component) => component?.id).map((component) => [component.id, savedGesture(component)])),
     values: Object.fromEntries((Array.isArray(project3.blocks) ? project3.blocks : []).filter((instance) => instance?.id).map((instance) => [instance.id, isRecord2(instance.values) ? copy2(instance.values) : {}])),
-    kfo: Object.fromEntries(projectComponents(project3).filter((component) => component?.id && hasKfoToggle(component)).map((component) => [component.id, { ktt: isKtt(component), trigger: kttTrigger(component) }]))
+    kfo: Object.fromEntries(projectComponents(project3).filter((component) => component?.id && hasKfoToggle(component)).map((component) => [component.id, { ktt: isKtt(component), trigger: kttTrigger(component) }])),
+    boxes: Object.fromEntries((Array.isArray(project3.architecture?.nodes) ? project3.architecture.nodes : []).filter((node) => node?.type === "box" && node.id).map((node) => [node.id, Math.max(0, Math.round(Number(node.active) || 0))]))
   };
   for (const key of PATCH_NAMED) {
     const named = saved[key] || {}, held = isRecord2(project3.patchBase?.[key]) ? project3.patchBase[key] : {}, keep = {}, put = { ...named };
@@ -12602,6 +12809,15 @@ function applyPatch(project3, patch) {
       instance.values = copy2(saved.values[instance.id]);
     else
       delete instance.values;
+  }
+  if (saved.boxes) {
+    for (const node of Array.isArray(project3.architecture?.nodes) ? project3.architecture.nodes : []) {
+      if (node?.type === "box" && Object.hasOwn(saved.boxes, node.id)) {
+        const maxSlot = Math.max(0, (node.slots?.length || 1) - 1);
+        node.active = Math.min(maxSlot, Math.max(0, saved.boxes[node.id]));
+      }
+    }
+    syncFxBoxes(project3);
   }
   return project3;
 }
@@ -13314,6 +13530,7 @@ var PAD_CONTROL_IDS = controlIdsOfKind("pad");
 var regionPad = (component) => REGION_PADS[componentKind(component)] || null;
 var NO_DOT_GESTURES = new Set(["display", "button", "popup", "tri", "envelope", "lfo", "shapes"]);
 function componentIndicators(component, geometry) {
+  component = activeSlotComponent(component);
   if (!component || !geometry || component.gesture === "display")
     return [];
   const map = (u, v) => componentMapPoint(component, geometry, u, v);
@@ -13321,6 +13538,10 @@ function componentIndicators(component, geometry) {
 }
 var padDot = (component, geometry, map) => {
   const point = component.gesturePosition || { x: 0.55, y: 0.45 };
+  return [{ part: null, point: map(point.x, point.y) }];
+};
+var portamentoPadDot = (component, geometry, map) => {
+  const point = portamentoPadPoint(component, component.gesturePosition || { x: 0.55, y: 0.45 });
   return [{ part: null, point: map(point.x, point.y) }];
 };
 var regionDots = (component, geometry, map) => {
@@ -13340,7 +13561,7 @@ var gestureDots = (component, geometry, map) => {
 var INDICATOR_DOTS = Object.freeze({
   pad: padDot,
   noisePad: padDot,
-  portamentoPad: padDot,
+  portamentoPad: portamentoPadDot,
   pitchShiftPad: padDot,
   adsrPad: regionDots,
   filterPads: regionDots,
@@ -13384,6 +13605,7 @@ var INDICATOR_DOTS = Object.freeze({
   spectrumTrace: () => [],
   phaseMeter: () => [],
   multiDisplay: () => [],
+  fxBox: () => [],
   voiceScope: () => [],
   tuner: () => [],
   navSettings: regionDots,
@@ -13398,6 +13620,9 @@ var INDICATOR_DOTS = Object.freeze({
   other: gestureDots
 });
 function indicatorPartAt(component, u, v) {
+  component = activeSlotComponent(component);
+  if (!component)
+    return null;
   const region = regionPad(component);
   return region ? region.partAt(region.model(component), u, v) : null;
 }
@@ -13486,6 +13711,10 @@ function boxPressTargets(component, geometry, targets) {
   }));
 }
 function componentTargets(component, geometry) {
+  if (isFxBox(component)) {
+    const outerId = component.id, active = activeSlotComponent(component);
+    return active ? componentTargets(active, geometry).map((target) => ({ ...target, componentId: outerId })) : [];
+  }
   if (!component || !geometry || component.gesture === "display")
     return [];
   const bounds3 = outlineBounds(component, geometry), kind = componentKind(component);
@@ -13608,6 +13837,11 @@ function pageTargetsOf(component, geometry) {
   return stop ? [stop] : [];
 }
 function componentTarget(component, geometry, part = null) {
+  if (isFxBox(component)) {
+    const outerId = component.id, active = activeSlotComponent(component);
+    const found = active ? componentTarget(active, geometry, part) : null;
+    return found ? { ...found, componentId: outerId } : null;
+  }
   return pageTargetsOf(component, geometry).find((target) => target.part === part) || null;
 }
 function controlTargets(sheet) {
@@ -14129,6 +14363,8 @@ function pathTravel(component, output, geometry) {
     return { a: points2[0], b: points2[points2.length - 1], points: points2 };
   }
   if (kind === "noise-pad") {
+    if (isNoiseQuad(component))
+      return output?.axis === "level" ? run2(map(0.5, 1), map(0.5, 0)) : run2(map(0, 0.5), map(1, 0.5));
     if (output?.axis === "level") {
       const [b, a] = measurementSegment(corners, "median-projection", 0);
       return run2(a, b);
@@ -14442,7 +14678,7 @@ function uprightPictureBox(map, box) {
   return { centre: map(u, v), width: length(map(box.left, v), map(box.right, v)), height: length(map(u, box.top), map(u, box.bottom)) };
 }
 function noisePadDrawing({ component, options, cell, corners, geometry, map, polygon, gesturePoint, dot: dot2 }) {
-  const { centre: centre4, width, height } = uprightPictureBox(map, NOISE_PAD_PICTURE), place = (point) => ({ x: centre4.x + (point.x - 0.5) * width, y: centre4.y + (point.y - 0.5) * height });
+  const { centre: centre4, width, height } = uprightPictureBox(map, noisePadPicture(component)), place = (point) => ({ x: centre4.x + (point.x - 0.5) * width, y: centre4.y + (point.y - 0.5) * height });
   const marks = tierMarks()("glyph1", noisePadGeometry(component).strokes.map((item) => `<polygon class="display-stroke lm-role-glyph1 noise-pad-curve display-piece-${esc(item.piece)}" points="${polygon(item.points.map(place))}"></polygon>`).join(""));
   const flat = (word, name, tier = "value") => posedWordMark({ point: map(word.x, word.y), angle: 0 }, `${wordAttributes(`lm-role-${tier}`, "component")} data-noise-word="${name}"`, ` text-anchor="${word.anchor}" dominant-baseline="central"`, esc(word.text));
   marks("label", noisePadCornerWords(component).map((word) => flat(word, word.corner, "label")).join(""));
@@ -14451,8 +14687,9 @@ function noisePadDrawing({ component, options, cell, corners, geometry, map, pol
     marks("label", editorAnnotations(component, cell, corners, geometry));
   return { marks, live: indicatorMark(component, map(gesturePoint.x, gesturePoint.y), dot2, "component-live lm-role-indicator") };
 }
-function notePadDrawing(words, display, className, { options, cell, corners, geometry, map, polygon, steps, gesturePoint, component, dot: dot2 }) {
-  const marks = tierMarks()("divider", `<polyline class="lm-role-divider lm-dashed" points="${polygon(sampledRun(portamentoPadDivider(), map, steps))}"></polyline>`);
+function notePadDrawing(words, display, className, { options, cell, corners, geometry, map, polygon, steps, gesturePoint, component, dot: dot2 }, { strip = null, point = gesturePoint } = {}) {
+  const divider = `<polyline class="lm-role-divider lm-dashed" points="${polygon(sampledRun(portamentoPadDivider(), map, steps))}"></polyline>` + (strip ? `<polyline class="lm-role-divider" points="${polygon(sampledRun(strip, map, steps))}"></polyline>` : "");
+  const marks = tierMarks()("divider", divider);
   const fixed3 = (value) => Number(value).toFixed(2);
   marks("label", words.map((word) => {
     const pose = readableWordPose(word, map, steps);
@@ -14461,9 +14698,9 @@ function notePadDrawing(words, display, className, { options, cell, corners, geo
   marks("value", padWordMarks([display], map, steps, "component", "value"));
   if (options.editor)
     marks("label", editorAnnotations(component, cell, corners, geometry));
-  return { marks, live: indicatorMark(component, map(gesturePoint.x, gesturePoint.y), dot2, "component-live lm-role-indicator") };
+  return { marks, live: indicatorMark(component, map(point.x, point.y), dot2, "component-live lm-role-indicator") };
 }
-var portamentoPadDrawing = (context) => notePadDrawing(portamentoPadWords(context.component), portamentoPadDisplay(context.component), "portamento-pad-word", context);
+var portamentoPadDrawing = (context) => notePadDrawing(portamentoPadWords(context.component), portamentoPadDisplay(context.component), "portamento-pad-word", context, { strip: portamentoPadStripDivider(context.component), point: portamentoPadPoint(context.component, context.gesturePoint) });
 var pitchShiftPadDrawing = (context) => notePadDrawing(pitchShiftPadWords(context.component), pitchShiftPadDisplay(context.component), "pitch-shift-pad-word", context);
 function glideShiftPadDrawing({ component, geometry, map, polygon, steps, options, dot: dot2 }) {
   const pad2 = normalizeGlideShiftPad(component.glideShiftPad), fixed3 = (value) => Number(value).toFixed(2);
@@ -14684,7 +14921,7 @@ var COMPONENT_DRAWINGS = Object.freeze({
   adsrPad: ({ component, map, polygon, options, sizes, dot: dot2 }) => adsrPadParts(component, map, polygon, options, sizes, dot2),
   filterPads: ({ component, geometry, map, polygon, steps, options, dot: dot2 }) => filterPadsParts(component, geometry, map, polygon, steps, options, dot2),
   delayQuadPad: ({ component, geometry, map, polygon, options, sizes, dot: dot2 }) => delayQuadPadParts(component, geometry, map, polygon, options, sizes, dot2),
-  roomReverbPad: ({ component, map, polygon, options, dot: dot2, steps }) => roomReverbPadParts(component, map, polygon, options, dot2, steps),
+  roomReverbPad: ({ component, geometry, map, polygon, options, dot: dot2, steps }) => roomReverbPadParts(component, geometry, map, polygon, options, dot2, steps),
   warpChorusPad: ({ component, map, polygon, options, dot: dot2 }) => warpChorusPadParts(component, map, polygon, options, dot2),
   rotaryPad: ({ component, map, polygon, options, dot: dot2 }) => rotaryPadParts(component, map, polygon, options, dot2),
   lfoPad: ({ component, map, polygon, options, sizes, dot: dot2 }) => lfoPadParts(component, map, polygon, options, sizes, dot2),
@@ -14740,6 +14977,22 @@ var COMPONENT_DRAWINGS = Object.freeze({
       if (markup)
         marks(tier, `<g data-morph-key="${esc(component.id)}">${markup}</g>`);
     return { marks };
+  },
+  fxBox: (drawing2) => {
+    const component = activeSlotComponent(drawing2.component), marks = tierMarks();
+    if (!component)
+      return { marks };
+    const drawn = COMPONENT_DRAWINGS[componentKind(component)]({
+      ...drawing2,
+      component,
+      gesturePoint: component.gesturePosition || { x: 0.55, y: 0.45 },
+      kind: component.gesture || "point"
+    });
+    for (const [tier, markup] of Object.entries(drawn.marks?.by || {}))
+      if (markup)
+        marks(tier, `<g data-morph-key="${esc(component.id)}">${markup}</g>`);
+    const live = drawn.live ? `<g data-morph-key="${esc(component.id)}">${drawn.live}</g>` : "";
+    return { marks, live };
   },
   voiceScope: voiceScopeDrawing,
   tuner: ({ component, map, options }) => {
@@ -14947,7 +15200,7 @@ function delayQuadPadParts(component, geometry, map, polygon, options, sizes, do
   const held = options.delayHeld?.componentId === component.id && DELAY_QUAD_PAD_REGIONS.includes(options.delayHeld.region) ? ` data-delay-held="${options.delayHeld.region}"` : "";
   return { marks, live: `<g class="delay-quad-pad-hover"${held}>${hover}${dots}</g>` };
 }
-function roomReverbPadParts(component, map, polygon, options, dot2, steps = 1) {
+function roomReverbPadParts(component, geometry, map, polygon, options, dot2, steps = 1) {
   const pads = normalizeRoomReverbPad(component.roomReverbPad), at2 = (x, y) => map(x, y);
   const shape = roomReverbPadGeometry(component), line = (points) => polygon(points.map((point) => at2(point.x, point.y)));
   const fixed3 = (value) => Number(value).toFixed(2);
@@ -14959,24 +15212,38 @@ function roomReverbPadParts(component, map, polygon, options, dot2, steps = 1) {
     const attributes = ` data-room-readout="${item.end || "mix"}"`;
     return item.turn ? turnedText(map, item, "room-reverb-pad-readout lm-role-value", "component", attributes) : flatText(map, item, item.anchor, "room-reverb-pad-readout lm-role-value", "component", attributes);
   };
-  const { tone, room } = shape;
+  const { crossover, space } = shape;
   const marks = tierMarks()("value", readout(shape.mixReadout));
   marks("value", shape.readouts.map((item) => {
     const pose = readableWordPose(item, map, steps);
     return posedWordMark(pose, `${wordAttributes("room-reverb-pad-readout lm-role-value", "component")} data-room-readout="${item.end}"`, ` text-anchor="${pose.anchor}" dominant-baseline="central"`, esc(item.text));
   }).join(""));
-  marks("value", tone.readouts.map(readout).join(""));
-  marks("label", flatText(map, tone.topWord, tone.topWord.anchor, "room-reverb-pad-word lm-role-label", "component"));
-  marks("glyph2", `<polyline class="room-reverb-pad-split lm-role-glyph2 lm-fine" points="${line(tone.splitLine)}"></polyline>`);
-  marks("glyph3", tone.segments.map((item) => segment({ x1: item.x1, y1: item.y, x2: item.x2, y2: item.y }, `class="room-reverb-pad-color-line lm-role-glyph3 lm-bold" data-color-side="${item.side}"`)).join(""));
-  marks("glyph1", `<polygon class="room-reverb-pad-fill lm-role-glyph1 lm-solid" points="${line(tone.fill)}"></polygon>` + `<polyline class="room-reverb-pad-strip lm-role-glyph1 lm-fine" points="${line(tone.stripLine)}"></polyline>` + `<polyline class="room-reverb-pad-curve lm-role-glyph1 lm-fine" points="${line(tone.curveLine)}"></polyline>`);
-  const corner = (point) => {
-    const p = at2(point.x, point.y);
-    return `${fixed3(p.x)} ${fixed3(p.y)}`;
-  };
-  const { front, back } = room.cube, face = (corners) => `M${corners.map(corner).join("L")}Z`;
-  marks("glyph1", `<path class="room-reverb-pad-cube lm-role-glyph1" d="${face(front)}${face(back)}${front.map((point, i) => `M${corner(point)}L${corner(back[i])}`).join("")}"></path>`);
-  marks("glyph3", room.ticks.map((item) => segment({ x1: item.x, y1: item.top, x2: item.x, y2: item.bottom }, `class="room-reverb-pad-tick lm-role-glyph3" data-tick="${item.side}-${item.k}"`)).join(""));
+  marks("value", readout(crossover.readout));
+  marks("glyph1", `<polygon class="room-reverb-pad-fill lm-role-glyph1 lm-solid" points="${line(crossover.fill)}"></polygon>` + `<polyline class="room-reverb-pad-curve lm-role-glyph1 lm-fine" points="${line(crossover.curveLine)}"></polyline>`);
+  const ticksMarkup = (ticks) => ticks.map((item) => segment({ x1: item.x, y1: item.top, x2: item.x, y2: item.bottom }, `class="room-reverb-pad-tick lm-role-glyph3" data-tick="${item.side}-${item.k}"`)).join("");
+  if (space.kind === "room") {
+    const corner = (point) => {
+      const p = at2(point.x, point.y);
+      return `${fixed3(p.x)} ${fixed3(p.y)}`;
+    };
+    const { front, back } = space.cube, face = (corners) => `M${corners.map(corner).join("L")}Z`;
+    marks("glyph1", `<path class="room-reverb-pad-cube lm-role-glyph1" d="${face(front)}${face(back)}${front.map((point, i) => `M${corner(point)}L${corner(back[i])}`).join("")}"></path>`);
+    marks("glyph3", ticksMarkup(space.ticks));
+  } else if (space.kind === "spring") {
+    marks("glyph1", `<polyline class="room-reverb-pad-spring lm-role-glyph1" points="${line(space.coil)}"></polyline>`);
+    marks("glyph3", ticksMarkup(space.ticks));
+  } else if (space.kind === "plate") {
+    marks("glyph1", `<polygon class="room-reverb-pad-plate lm-role-glyph1" points="${line(space.plate)}"></polygon>`);
+    marks("glyph3", ticksMarkup(space.ticks));
+  } else {
+    const r = fixed3(roleSizes(componentUnit(component, geometry)).markRadius * 0.55);
+    marks("glyph1", space.dots.map((pt, index) => {
+      const p = at2(pt.x, pt.y);
+      return `<circle class="room-reverb-pad-oort-dot lm-role-glyph1 lm-solid" data-oort-dot="${index}" cx="${fixed3(p.x)}" cy="${fixed3(p.y)}" r="${r}"></circle>`;
+    }).join(""));
+  }
+  marks("divider", shape.typeLines.map((points) => `<polyline class="room-reverb-pad-type-line lm-role-divider lm-dashed" points="${line(points)}"></polyline>`).join(""));
+  marks("label", shape.typeWords.map((word) => glowWord(word, null, fixed3, "room-reverb-pad-type-word", { component, geometry, options }, turnedPose(map, word))).join(""));
   if (options.editor)
     marks("divider", shape.seams.map((seam, index) => `<polyline class="component-guide lm-role-divider room-reverb-pad-divider layout2-editor-only" data-room-seam="${index}" points="${line(seam)}"></polyline>`).join(""));
   const dots = ROOM_REVERB_PAD_REGIONS.map((name) => {
@@ -15999,12 +16266,15 @@ function highlightMarkup(owner, cellId, outline, options) {
   const points = outline.map((point) => `${+point.x.toFixed(2)},${+point.y.toFixed(2)}`).join(" "), clip = `${options.idPrefix}highlight-${String(owner).replace(/[^A-Za-z0-9_-]/g, "_")}`;
   return `<g class="layout2-highlight lm-role-highlight${ownerLights(owner, options.targeted) ? " layout2-targeted layout2-drawn-targeted" : ""}" data-target-owner="${esc(owner)}" data-target-in="${esc(cellId || "")}" aria-hidden="true"><clipPath id="${clip}"><polygon points="${points}"></polygon></clipPath><polygon class="layout2-highlight-glow" clip-path="url(#${clip})" points="${points}"></polygon></g>`;
 }
+function renderComponentLiveGroup(component, geometry, options, cell = null) {
+  options = renderOptions(options);
+  return `${componentHighlight(component, geometry, options, cell)}${renderComponentLive(component, geometry, options, cell)}`;
+}
 function renderCellLiveLayer(cell, geometry, options) {
   options = renderOptions(options);
   return `<g class="layout2-live-layer">${cell.components.map((component) => {
-    const live = renderComponentLive(component, geometry, options, cell);
-    const highlight = componentHighlight(component, geometry, options, cell);
-    return live || highlight ? `<g class="layout2-component-live" data-live-component-id="${esc(component.id)}" data-live-cell-id="${esc(cell.id)}" data-owner-component-id="${esc(component.id)}" opacity="${component.opacity}" style="${componentStyle(component, options, geometry, cell)}">${highlight}${live}</g>` : "";
+    const content = renderComponentLiveGroup(component, geometry, options, cell);
+    return content ? `<g class="layout2-component-live" data-live-component-id="${esc(component.id)}" data-live-cell-id="${esc(cell.id)}" data-owner-component-id="${esc(component.id)}" opacity="${component.opacity}" style="${componentStyle(component, options, geometry, cell)}">${content}</g>` : "";
   }).join("")}</g>`;
 }
 function renderComponent(cell, component, geometry, options) {
@@ -16171,20 +16441,39 @@ function parse(like, markup) {
   return nodes;
 }
 var sameKind = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || a.localName === b.localName && a.namespaceURI === b.namespaceURI && a.getAttribute("data-morph-key") === b.getAttribute("data-morph-key"));
+var PRESERVED_CLASSES = new Set(["nav-available", "nav-held", "nav-press", "motion-driven-hover", "motion-driver-pulse"]);
+var PRESERVED_ATTRIBUTES = new Set(["data-player"]);
 function morphAttributes(from, to) {
   let changed = false;
+  const kept = (from.getAttribute("class") || "").split(/\s+/).filter((name) => PRESERVED_CLASSES.has(name));
   for (const name of to.getAttributeNames()) {
-    const value = to.getAttribute(name);
+    let value = to.getAttribute(name);
+    if (name === "class" && kept.length) {
+      const tokens = value ? value.split(/\s+/).filter(Boolean) : [];
+      for (const token of kept)
+        if (!tokens.includes(token))
+          tokens.push(token);
+      value = tokens.join(" ");
+    }
     if (from.getAttribute(name) === value)
       continue;
     from.setAttribute(name, value);
     changed = true;
   }
-  for (const name of from.getAttributeNames())
-    if (!to.hasAttribute(name)) {
-      from.removeAttribute(name);
-      changed = true;
+  for (const name of from.getAttributeNames()) {
+    if (to.hasAttribute(name) || PRESERVED_ATTRIBUTES.has(name))
+      continue;
+    if (name === "class" && kept.length) {
+      const value = kept.join(" ");
+      if (from.getAttribute("class") !== value) {
+        from.setAttribute("class", value);
+        changed = true;
+      }
+      continue;
     }
+    from.removeAttribute(name);
+    changed = true;
+  }
   return changed;
 }
 function morphNode(from, to, result) {
@@ -16283,9 +16572,17 @@ var ENDPOINT_PORTS = Object.freeze({
   interface: [{ id: "controls", name: "Controls", kind: "control", direction: "out", rate: "block" }],
   output: [{ id: "audio", name: "Audio in", kind: "audio", direction: "in", rate: "sample", channels: 2 }]
 });
+var MAX_BOX_SLOTS = 6;
+var BOX_SLOT_HEIGHT = 24;
+var BOX_PORTS = Object.freeze([
+  { id: "audio-in", name: "Audio in", kind: "audio", direction: "in", rate: "sample", channels: 2 },
+  { id: "audio-out", name: "Audio out", kind: "audio", direction: "out", rate: "sample", channels: 2 }
+]);
 function nodePorts(node, project3, library) {
   if (node?.type === "endpoint")
     return ENDPOINT_PORTS[node.endpoint] || [];
+  if (node?.type === "box")
+    return BOX_PORTS;
   if (node?.type === "block")
     return list(findPart(library, findInstance(project3, node.instanceId)?.partId)?.ports);
   return [];
@@ -16431,6 +16728,8 @@ function guessEngine(partId) {
 function laneOf(node, project3, library) {
   if (node?.type === "endpoint")
     return ENDPOINT_LANE[node.endpoint] || "audio";
+  if (node?.type === "box")
+    return "audio";
   if (node?.type === "block") {
     const partId = findInstance(project3, node.instanceId)?.partId, engine = findPart(library, partId)?.engine;
     return LANE_IDS.includes(engine) ? engine : LANE_IDS.includes(node.lane) ? node.lane : guessEngine(partId);
@@ -16457,9 +16756,20 @@ function partStages(part, partId = part?.id) {
     return ["shared"];
   return ["voice"];
 }
+var boxNodes = (project3) => list(project3?.architecture?.nodes).filter((node) => node?.type === "box");
+var findBox = (project3, boxId) => boxNodes(project3).find((node) => node.id === boxId || node.address === boxId) || null;
+var boxOfBlock = (project3, instanceId) => instanceId ? boxNodes(project3).find((node) => list(node.slots).includes(instanceId)) || null : null;
+var nodeHeight = (node) => node?.type === "box" && list(node.slots).length ? NODE_HEIGHT + list(node.slots).length * BOX_SLOT_HEIGHT + 8 : NODE_HEIGHT;
 function stageOf(node, project3, library) {
   if (node?.type === "endpoint")
     return ENDPOINT_STAGE[node.endpoint] || "global";
+  if (node?.type === "box")
+    return STAGE_IDS.includes(node.stage) ? node.stage : "global";
+  if (node?.type === "block") {
+    const parent = boxOfBlock(project3, node.instanceId);
+    if (parent)
+      return stageOf(parent, project3, library);
+  }
   if (STAGE_IDS.includes(node?.stage))
     return node.stage;
   if (node?.type === "block") {
@@ -16474,24 +16784,37 @@ function edgeAgainstStages(edge2, project3, library) {
 }
 function chartLayout(architecture, project3, library) {
   const nodes = list(architecture?.nodes), lanes = [], stages = [];
+  const boxed = new Set(nodes.filter((node) => node?.type === "box").flatMap((node) => list(node.slots)));
+  const topNodes = nodes.filter((node) => !(node?.type === "block" && boxed.has(node.instanceId)));
+  const scratch = { ...project3, architecture };
   let top = STAGE_HEAD, left = 0;
   for (const lane of LANES) {
-    const inLane = nodes.filter((node) => laneOf(node, project3, library) === lane.id);
-    const height = LANE_HEAD + Math.max(NODE_HEIGHT, ...inLane.map((node) => num2(node.y) + NODE_HEIGHT)) + LANE_FOOT;
+    const inLane = topNodes.filter((node) => laneOf(node, scratch, library) === lane.id);
+    const height = LANE_HEAD + Math.max(NODE_HEIGHT, ...inLane.map((node) => num2(node.y) + nodeHeight(node))) + LANE_FOOT;
     lanes.push({ ...lane, top, height });
     top += height;
   }
   for (const stage of STAGES) {
-    const inStage = nodes.filter((node) => stageOf(node, project3, library) === stage.id);
+    const inStage = topNodes.filter((node) => stageOf(node, scratch, library) === stage.id);
     const width = Math.max(STAGE_MIN_WIDTH, ...inStage.map((node) => num2(node.x) + NODE_WIDTH + MARGIN2));
     stages.push({ ...stage, left, width });
     left += width;
   }
   const laneById = new Map(lanes.map((lane) => [lane.id, lane])), stageById = new Map(stages.map((stage) => [stage.id, stage]));
+  const at2 = (node) => {
+    if (node?.type === "block" && boxed.has(node.instanceId)) {
+      const parent = nodes.find((item) => item?.type === "box" && list(item.slots).includes(node.instanceId));
+      if (parent) {
+        const origin = at2(parent), index = list(parent.slots).indexOf(node.instanceId);
+        return { x: origin.x, y: origin.y + NODE_HEIGHT + index * BOX_SLOT_HEIGHT };
+      }
+    }
+    return { x: stageById.get(stageOf(node, scratch, library)).left + num2(node.x), y: laneById.get(laneOf(node, scratch, library)).top + LANE_HEAD + num2(node.y) };
+  };
   return {
     lanes,
     stages,
-    at: (node) => ({ x: stageById.get(stageOf(node, project3, library)).left + num2(node.x), y: laneById.get(laneOf(node, project3, library)).top + LANE_HEAD + num2(node.y) }),
+    at: at2,
     stageAt: (x) => (stages.find((stage) => x < stage.left + stage.width) || stages.at(-1)).id
   };
 }
@@ -16513,6 +16836,10 @@ function nextCustomAddress(nodes) {
   const next = Math.max(0, ...nodes.filter((node) => node.type === "custom").map((node) => num2(String(node.address || "").replace(/\D/g, ""), 0))) + 1;
   return `CUS${String(next).padStart(3, "0")}`;
 }
+function nextBoxAddress(nodes) {
+  const next = Math.max(0, ...nodes.filter((node) => node.type === "box").map((node) => num2(String(node.address || "").replace(/\D/g, ""), 0))) + 1;
+  return `BOX${String(next).padStart(3, "0")}`;
+}
 function reshape(target, fields) {
   for (const key of Object.keys(target))
     if (!(key in fields))
@@ -16522,7 +16849,7 @@ function reshape(target, fields) {
 function normalizeArchitecture(project3) {
   const value = project3?.architecture && typeof project3.architecture === "object" ? project3.architecture : {};
   const blocks = list(project3?.blocks), instanceIds = new Set(blocks.map((instance) => instance.id));
-  const nodes = [], seen = new Set, scratch = { blocks };
+  const nodes = [], seen = new Set, claimedBlocks = new Set, scratch = { blocks };
   for (const raw of list(value.nodes)) {
     if (!raw || typeof raw !== "object" || seen.has(raw.id))
       continue;
@@ -16533,7 +16860,17 @@ function normalizeArchitecture(project3) {
       nodes.push(reshape(raw, { ...base, id: blockNodeId(raw.instanceId), instanceId: raw.instanceId }));
     else if (raw.type === "custom" && base.id)
       nodes.push(reshape(raw, { ...base, title: typeof raw.title === "string" ? raw.title : "", address: String(raw.address || "") }));
-    else
+    else if (raw.type === "box" && base.id) {
+      const slots = [];
+      for (const id of list(raw.slots)) {
+        if (typeof id === "string" && instanceIds.has(id) && !claimedBlocks.has(id) && slots.length < MAX_BOX_SLOTS) {
+          slots.push(id);
+          claimedBlocks.add(id);
+        }
+      }
+      const active = slots.length ? Math.min(slots.length - 1, Math.max(0, Math.round(num2(raw.active, 0)))) : 0;
+      nodes.push(reshape(raw, { ...base, lane: "audio", stage: STAGE_IDS.includes(raw.stage) ? raw.stage : "global", title: typeof raw.title === "string" ? raw.title : "", address: String(raw.address || ""), slots, active }));
+    } else
       continue;
     seen.add(nodes.at(-1).id);
   }
@@ -16549,9 +16886,21 @@ function normalizeArchitecture(project3) {
     const category = String(instance.partId || "").split(".")[0];
     nodes.push({ id: blockNodeId(instance.id), type: "block", instanceId: instance.id, text: "", ...freeSpot(nodes, CATEGORY_COLUMN[category] ?? 0, 0, guessEngine(instance.partId), partStages(null, instance.partId)[0]) });
   }
-  for (const node of nodes)
+  for (const node of nodes) {
     if (node.type === "custom" && !/^CUS\d+$/.test(node.address))
       node.address = nextCustomAddress(nodes);
+    if (node.type === "box" && !/^BOX\d+$/.test(node.address))
+      node.address = nextBoxAddress(nodes);
+  }
+  for (const box of nodes.filter((node) => node.type === "box")) {
+    for (const instanceId of box.slots) {
+      const child = nodes.find((node) => node.type === "block" && node.instanceId === instanceId);
+      if (child) {
+        child.stage = box.stage;
+        child.lane = "audio";
+      }
+    }
+  }
   const ids = new Set(nodes.map((node) => node.id)), edges = [], edgeIds = new Set;
   for (const raw of list(value.edges)) {
     if (!raw || !ids.has(raw.from) || !ids.has(raw.to) || raw.from === raw.to || edgeIds.has(raw.id))
@@ -16590,6 +16939,8 @@ function nodeInfo(node, project3, library) {
   }
   if (node.type === "custom")
     return { title: node.title || "Untitled box", subtitle: `${node.address} · not in library`, address: node.address, summary: node.text };
+  if (node.type === "box")
+    return { title: node.title || "FX Box", subtitle: `${node.address} · ${list(node.slots).length}/${MAX_BOX_SLOTS} effects`, address: node.address, summary: node.text };
   const instance = findInstance(project3, node.instanceId), block = findPart(library, instance?.partId);
   return { title: instance?.alias || "?", subtitle: `${instance?.address || "?"} · ${instance?.partId || "?"}`, address: instance?.address || node.id, summary: block?.summary || "", instance, block };
 }
@@ -16613,10 +16964,10 @@ function resolveParam({ instanceId, paramId, address } = {}, project3, library) 
   return parameter ? { ok: true, name: parameter.name, range: [parameter.min, parameter.max], parameter } : { ok: false, name: address || "" };
 }
 function componentTargets2(project3) {
-  return list(project3?.pages).flatMap((page) => list(page?.layout?.cells).flatMap((cell) => list(cell?.components).flatMap((component) => list(component?.paths).filter((output) => !output.parked).flatMap((output) => list(output?.parameters).map((raw, index) => {
+  return list(project3?.pages).flatMap((page) => list(page?.layout?.cells).flatMap((cell) => list(cell?.components).flatMap((placed2) => fxBoxSlotComponents(placed2).flatMap((component) => list(component?.paths).filter((output) => !output.parked).flatMap((output) => list(output?.parameters).map((raw, index) => {
     const slot = normalizeTarget(raw);
-    return { page, cell, component, output, index, slot, raw, where: `${page.address}.${cell.address}.${component.address}.${output.id}` };
-  })))));
+    return { page, cell, component, output, index, slot, raw, where: `${page.address}.${cell.address}.${placed2.address}.${output.id}` };
+  }))))));
 }
 
 // src/shared/bias.js
@@ -16774,7 +17125,7 @@ var REGION_READINGS = Object.freeze({
     const { narrowest } = normalizeDelayQuadPad(component.delayQuadPad);
     return affine(narrowest, 0, 1 - narrowest);
   }] },
-  roomReverbPad: { mix: ["mix", X], crossover: ["tone", X], color: ["tone", ONE_MINUS_Y], length: ["room", X], size: ["room", ONE_MINUS_Y] },
+  roomReverbPad: { mix: ["mix", X], crossover: ["crossover", X], length: ["room", X], size: ["room", ONE_MINUS_Y] },
   warpChorusPad: { mix: ["mix", ONE_MINUS_Y], spread: ["mix", X], wander: ["clocks", ONE_MINUS_Y], depth: ["clocks", X] },
   rotaryPad: { mix: ["mix", X], highRate: ["high", X], highWidth: ["high", ONE_MINUS_Y], lowRate: ["low", X], lowWidth: ["low", ONE_MINUS_Y], crossover: ["crossover", X] },
   lfoPad: { attack: ["attack", X], shape: ["shapeRate", X], rate: ["shapeRate", Y], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
@@ -16812,12 +17163,16 @@ var cornerList = (corners) => {
 };
 var measure = (corners, projection, segment = null, index = 0) => ({ kind: 2, c: [...cornerList(corners), projection, ...segment ? [segment[0].x, segment[0].y, segment[1].x, segment[1].y] : [0, 0, 0, 0], Math.round(num(index))] });
 function motionHandleList(project3) {
-  const out = [];
+  const out = [], blockAddress = new Map(list(project3?.blocks).map((b) => [b.id, b.address]));
   for (const page of list(project3?.pages))
     for (const cell of list(page?.layout?.cells))
-      for (const component of list(cell?.components)) {
-        for (const handle of motionHandles(component))
-          out.push({ address: handleAddress2(page, cell, component, handle.part), key: handle.key, handle, page, cell, component, part: handle.part, family: motionFamily(handle) });
+      for (const placed2 of list(cell?.components)) {
+        for (const component of fxBoxSlotComponents(placed2)) {
+          const slotSuffix = component !== placed2 ? blockAddress.get(String(component.id || "").split(/[~#]/)[1]) || String(component.id || "").split(/[~#]/)[1] || "" : "";
+          const named = slotSuffix ? { ...component, address: `${placed2.address}.${slotSuffix}` } : component;
+          for (const handle of motionHandles(component))
+            out.push({ address: handleAddress2(page, cell, named, handle.part), key: handle.key, handle, page, cell, component, part: handle.part, family: motionFamily(handle) });
+        }
       }
   return out;
 }
@@ -16997,7 +17352,7 @@ var BLANK_COMPONENTS = [
   { id: "adsr_pad", name: "ADSR pad", type: "blank", width: 240, height: 240, shape: "quad", gesture: "point", behavior: "Three bands that read as one, for an ADSR envelope (sketch SK036). Top: an XY pad, Attack growing to the right and its curve toward the top, over a ramp from the bottom-left corner to the handle, bent by the curve. Middle: an XY pad, Decay growing to the right and Sustain toward the top, over a flat start, a decay slope down to the handle and the sustain line from it. Bottom: an XY pad, Release growing to the left and its curve toward the top, over a ramp from the handle down to the bottom-right corner, bent by the curve. Each letter carries its value. Six paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "filter_pads", name: "Filter pads", type: "blank", width: 300, height: 200, shape: "quad", gesture: "point", behavior: "A switch over a pad over a slider strip that read as one, over one live filter response and the live spectrum of the filter's output. Switch: a slider across the top with two halves, Clean SVF and Colorful LP; the filter in use is the half its handle is in, its word lit. Pad: X is the cutoff, higher to the right, marked by a dashed line with its frequency above and the shape's name at its foot; Y is the resonance, more to the top. Slider: the filter's shape, with glyphs at five of its stops, LP 8p at the left through LP 4p, LP 2p, LP Shelf, BP in the middle, HP Shelf, HP 2p, HP 4p and HP 8p at the right — one control for the type and the slope; with Colorful LP in use, its Drive instead, the saturation drive. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "delay_quad_pad", name: "Delay quad pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Three bands that read as one, for fx.window-delay. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Bottom: an XY pad, Time growing to the right and Feedback toward the top, over a row of echo lines, more with Feedback and further apart with Time, with Feedback in % and Time in ms in its corners. Middle: the pan window, its Center the handle's x (the first echo lands on the side it leans toward) and its Width the handle's height, narrowest at the band's top and the whole field at its bottom; two lines show it, each with a paddle at the handle's height, and Ping and Pong sit on the walls. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
-  { id: "room_reverb_pad", name: "Room reverb pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Three regions that read as one, for fx.room-reverb. Left strip: Mix, dry at the bottom, wet at the top, with Mix in % read up the strip. Top right: an XY pad, Length growing to the right and Size toward the top, over a wireframe cube that grows with Size and a row of ticks either side of it that spread wider with Length, with Size in m and Time (the Length) in ms along its top. Bottom right: Tone, an XY pad, the Crossover growing to the right and Color toward the top (brighter: the highs last longer), over a frequency span from the Crossover to 20 kHz whose split line stands still in the middle, two lines for how long the lows and the highs last, Color as a number, and along the bottom a small high-pass curve with the part it cuts filled and the High Pass in Hz. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
+  { id: "room_reverb_pad", name: "Reverb pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four regions that read as one, for fx.multi-reverb (SK063, SK064). Left strip: Mix, dry at the bottom, wet at the top, with Mix in % read up the strip. Right strip: Type, four stacked choices (Spring, Plate, Room, Oort) read top to bottom. Center top: an XY pad, Length growing to the right and Size toward the top, over a per-type glyph (Spring vertical coil + ticks, Plate upright rectangle + ticks, Room cube + ticks, Oort dot cloud), with Size and Time along its top. Center bottom: Crossover, a horizontal high-pass slider (80–2000 Hz) with the cut part filled and a fixed Hz readout on the left. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "warp_chorus_pad", name: "Warp chorus pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Three bands that read as one, for fx.warp-chorus. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Then the Clocks, an XY pad: Wander growing to the right and Depth toward the top, with Depth in % and Wander in Hz in its top corners. Bottom: Spread, same at the left, apart at the right, the words Same and Apart glowing as the slider leans their way. Over the Clocks, a dashed line down the middle and four warped lines, one per clock: Depth is their wiggle, Wander how many cycles, Spread moves them apart from the middle and breaks each differently. Four paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "rotary_pad", name: "Rotary pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four bands that read as one, for fx.rotary-speaker. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Then the High rotor (the horn) and the Low rotor (the drum), each an XY pad: Rate growing to the right and Width (the diameter of the rotor's path) toward the top, with Width in % and Rate in Hz in its top corners, over a spiral whose turns grow with Rate and whose width grows with Width. Bottom: Flip Low and Flip High as buttons at the ends, each reversing its rotor and lit while it does (a Flip mirrors its spiral), and the Crossover slider between them, 200 Hz at the left to 2 kHz at the right. Eight paths, each driving up to eight block parameters, start unconnected; the two Flip paths read the buttons.", paths: [] },
   { id: "lfo_pad", name: "LFO pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four regions that read as one, for mod.lfo (sketch SK053), one handle each. Down the left wall the Attack strip, longer toward the bottom. In the middle Shape and Rate: Shape across (Sine at the left through Triangle and Saw up to Square at the right) and Rate faster toward the bottom, with a row of the four shapes' glyphs along its bottom, the one the handle is over lit. Under it the Polarity Window, read as Key Tracking's: one handle (across the centre, down the width), its two lines Window low and Window high, each with the value it sends. Down the right wall the Intensity strip, up is more. The LFO sends Intensity × the window: −25..+50 at 100% sends −25..+50, at 50% −12.5..+25, at 0 nothing. Down the middle the LFO's wave stands still (more cycles with Rate, growing from the top over the Attack) and glows with the running LFO. Attack, Rate and Intensity are named with their values along the walls. Six paths, each driving up to eight block parameters, start unconnected.", paths: [] },
@@ -17050,8 +17405,8 @@ var BLANK_COMPONENTS = [
   { id: "rava_cutoff_shape_slider", name: "RavaCutoff&ShapeSlider", type: "blank", width: 320, height: 160, shape: "quad", gesture: "point", behavior: "Two sliders for one filter.morph: Cutoff (20 Hz to 20 kHz on its exp taper, equal travel an equal ratio) and Shape (LP 8p through LP 2p, the shelves and the bandpass between them, and HP 2p through HP 8p), each with its own path. Placed, it adds its own filter.morph block.", paths: [] },
   { id: "rava_cutoff_shape_resonance_slider", name: "RavaCutoff&Shape&ResonanceSlider", type: "blank", width: 320, height: 220, shape: "quad", gesture: "point", behavior: "Three sliders for one filter.morph: Cutoff (20 Hz to 20 kHz on its exp taper, equal travel an equal ratio), Shape (LP 8p through LP 2p, the shelves and the bandpass between them, and HP 2p through HP 8p) and Resonance, each with its own path. Placed, it adds its own filter.morph block.", paths: [] },
   { id: "rava_cutoff_resonance_pad", name: "RavaCutoff&ResonancePad", type: "blank", width: 240, height: 240, shape: "quad", gesture: "point", behavior: "One pad for one filter.morph, one handle: Cutoff (20 Hz to 20 kHz on its exp taper, equal travel an equal ratio) across, higher to the right, and Resonance up, each with its own path. Placed, it adds its own filter.morph block.", paths: [] },
-  { id: "rava_mix_room_length_slider", name: "RavaMix&Room&LengthSlider", type: "blank", width: 320, height: 220, shape: "quad", gesture: "point", behavior: "Three sliders for one fx.room-reverb: Mix, Room (its Room size, 1 m to 69 m on its exp taper, equal travel an equal ratio) and Length (the tail's T60, 0.1 s to 10 s on its exp taper), each with its own path. Placed, it adds its own fx.room-reverb block.", paths: [] },
-  { id: "rava_mix_room_length_pad", name: "RavaMix&Room&LengthPad", type: "blank", width: 240, height: 290, shape: "quad", gesture: "point", behavior: "A pad over a slider for one fx.room-reverb. The pad's one handle: Room (its Room size, 1 m to 69 m on its exp taper, equal travel an equal ratio) across, bigger to the right, and Length (the tail's T60, 0.1 s to 10 s on its exp taper) up. The slider: Mix. Each has its own path. Placed, it adds its own fx.room-reverb block.", paths: [] },
+  { id: "rava_mix_room_length_slider", name: "RavaMix&Room&LengthSlider", type: "blank", width: 320, height: 220, shape: "quad", gesture: "point", behavior: "Three sliders for one fx.multi-reverb: Mix, Room (its Room size, 1 m to 69 m on its exp taper, equal travel an equal ratio) and Length (the tail's T60, 0.1 s to 10 s on its exp taper), each with its own path. Placed, it adds its own fx.multi-reverb block.", paths: [] },
+  { id: "rava_mix_room_length_pad", name: "RavaMix&Room&LengthPad", type: "blank", width: 240, height: 290, shape: "quad", gesture: "point", behavior: "A pad over a slider for one fx.multi-reverb. The pad's one handle: Room (its Room size, 1 m to 69 m on its exp taper, equal travel an equal ratio) across, bigger to the right, and Length (the tail's T60, 0.1 s to 10 s on its exp taper) up. The slider: Mix. Each has its own path. Placed, it adds its own fx.multi-reverb block.", paths: [] },
   { id: "rava_lfo_pad", name: "RavaLFOPad", type: "blank", width: 240, height: 240, shape: "quad", gesture: "point", behavior: "One pad for one mod.lfo, one handle: Rate (1 Hz to 20 Hz on its exp taper, equal travel an equal ratio) across, faster to the right, and Level (0 to +50) up, each with its own path. The LFO's wave is drawn in its frame, more cycles with Rate and taller with Level, glowing with the running LFO. Placed, it adds its own mod.lfo block with its Shape set to Triangle and its Polarity Window to 0..+100.", paths: [] },
   { id: "rava_gain_slider", name: "RavaGainSlider", type: "blank", width: 320, height: 90, shape: "quad", gesture: "point", behavior: "One slider for one amp.vca: Gain (0 to 100 %), with its own path. Placed, it adds its own amp.vca block.", paths: [] },
   { id: "rava_flower_keyboard", name: "RavaFlowerKeyboard", type: "blank", width: 300, height: 200, shape: "quad", gesture: "point", behavior: "The Rava version of the hex keyboard: five hexagons to play by mouse or touch, set as a flower, C, D, E in a row along the bottom and G, A above them, each nested between two of the row, each named with its note. The notes are fixed, C major pentatonic in the Middle C octave (MIDI 60, 62, 64, 67, 69), sounding while held; a held press slides from key to key. It has no Oct, Rec or Rest, follows no sequencer, has no paths and adds no block.", paths: [] },
@@ -17068,6 +17423,7 @@ var BLANK_COMPONENTS = [
   { id: "phase_meter_quad", name: "Phase meter", type: "blank", width: 240, height: 240, shape: "quad", gesture: "display", behavior: "A phase meter: the stereo image now of the audio wired into its Phase meter block (util.phase-meter), as a cloud of square pixels, and nothing else. A mono sound is an upright line, the left side alone leans to the upper left, the right side alone to the upper right, and two sides out of phase are a level line. The more of the sound lands on a pixel, the stronger its Color 3 over the component background, and a pixel the sound leaves fades out in a third of a second. The cloud is fitted to the display, at once to a louder sound and slowly to a quieter one, so its size says nothing about loudness; only a very faint sound stays small. It has no scale and no words, and it is bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Phase meter block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "multi_display_quad", name: "Multi-display", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A multi-display: one display at a time from a list (an oscilloscope's trace, a waterfall graph, a linear waterfall graph, a spectrum strip, a stereo spectrum trace, a phase meter, a voice scope, a tuner), each showing a block of its own, drawn exactly as that display. The list is set in the Cell Builder; mod mode's MORE page has a button per display, and which one shows is kept by patches. It has no handle and no paths, and placing it adds no block.", paths: [] },
   { id: "multi_display_tri", name: "Multi-display · triangle", type: "blank", width: 220, height: 190, shape: "triangle", gesture: "display", behavior: "A multi-display: one display at a time from a list (a triangle oscilloscope's trace, a triangle tuner, a triangle spectrum strip), each showing a block of its own, drawn exactly as that display. The list is set in the Cell Builder; mod mode's MORE page has a button per display, and which one shows is kept by patches. It has no handle and no paths, and placing it adds no block.", paths: [] },
+  { id: "fx_box_quad", name: "Stereo FX Box", type: "blank", width: 320, height: 220, shape: "quad", gesture: "point", behavior: "A swappable quad effect cell linked to a Stereo FX Box in Architecture (up to 6 stereo processing DSP blocks). Displays and plays the component for whichever effect slot is active; the end user switches the active effect on mod mode's MORE page, and patches keep both the active slot and every slot's handle positions.", paths: [] },
   { id: "spectrum_strip_quad", name: "Spectrum strip", type: "blank", width: 300, height: 90, shape: "quad", gesture: "display", behavior: "A spectrum strip: the spectrum now of the audio wired into its Spectrum strip block (util.spectrum-strip), and nothing else. It is one row of the waterfall graph with no time axis: frequency bands side by side, 20 Hz at the left side and 20 kHz at the right (logarithmic), each running from the top side to the bottom side, and each band is filled with Color 3 as strongly as its level at this moment: a quiet band is the plain component background, a loud one all Color 3. It has no scale and no words: the bands fill the component, bent and squished with its polygon. It has no slider and no paths. Placing one adds a Spectrum strip block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "spectrum_strip_tri", name: "Spectrum strip · triangle", type: "blank", width: 220, height: 190, shape: "triangle", gesture: "display", behavior: "A spectrum strip: the spectrum now of the audio wired into its Spectrum strip block (util.spectrum-strip), and nothing else. It is one row of the waterfall graph with no time axis: frequency bands as slices across the triangle, each from its left side to its right side and each as tall as the others, stacked from the base (20 Hz) to the apex (20 kHz) on a logarithmic axis, so a low band is wide and a high one narrow, and each band is filled with Color 3 as strongly as its level at this moment: a quiet band is the plain component background, a loud one all Color 3. It has no scale and no words: the bands fill the component, bent and squished with its polygon. It has no slider and no paths. Placing one adds a Spectrum strip block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "spectrum_trace_quad", name: "Spectrum trace", type: "blank", width: 300, height: 150, shape: "quad", gesture: "display", behavior: "A spectrum trace: the spectrum now of the audio wired into its Spectrum trace block (util.spectrum-trace), as one line, and nothing else. It is the Filter pads' live spectrum as a display of its own: 20 Hz at the left side to 20 kHz at the right (logarithmic), the level from +24 dB at the top to -48 dB at the bottom, a full-scale sine reading 0 dB. Silence draws nothing. It has no scale and no words, and the line bends and squishes with the component's polygon. It has no slider and no paths. Placing one adds a Spectrum trace block; draw an audio arrow into that block in Architecture.", paths: [] },
@@ -17088,11 +17444,12 @@ var BLANK_COMPONENTS = [
   { id: "pax_pan", name: "PAX Pan", type: "blank", width: 260, height: 200, shape: "quad", gesture: "point", behavior: "One handle on one quad that places three mono sources on the stereo field, the Pan pad for three, read as PanPong's window: across is Center, up and down the spread, none at the top widening to the whole field at the bottom. Two lines stand at Center − spread and Center + spread, A1 and A2, and a third, P, always midway between them; each is a path (Pan A1, Pan P, Pan A2) driving the Pan Trio (amp.pan-trio) the pad brings. Wire each pathway into its own input: A1 in, P in, A2 in; take them out separately, or together from Mix out." },
   { id: "duck_pad", name: "Duck pad", type: "blank", width: 300, height: 200, shape: "quad", gesture: "point", behavior: "Five handles on one quad for mod.duck, the dip trigger notes fire (sidechain-style ducking). On top, left to right, three bands: Attack (across how long the dip takes to go down, up and down its bend), Hold (across how long it stays down, down the Depth: its handle sits on the dip's floor) and Release (across how long it takes to come back, up and down its bend). The dip is drawn across them, and a ball runs along it while it plays. Under them two sliders set what fires it: Channel (Omni or 1 to 16) and Note (Omni or 0 to 127). Placed on a mod page, its eight paths are wired to a fresh mod.duck block, a mod mode source routed − by default.", paths: [] },
   { id: "random_pad", name: "Random pad", type: "blank", width: 300, height: 240, shape: "quad", gesture: "point", behavior: "Two handles on one quad for mod.random, the stepped random source (sample and hold). Down the right wall the output of the last 15 seconds scrolls by, newest at the top. Left of it, on top, Slew · Speed: across is Slew, from hard steps at the left to a glide over the whole step at the right, and up is Speed; one step is drawn as a ramp up to the handle and a hold to the strip. At the bottom Window: across is Window Placement and up is Window Width, from 50 units to 100; the window's two edges are drawn on −100..+100 with their values. Placed on a mod page, its four paths are wired to a fresh mod.random block, mod mode's RND source.", paths: [] },
-  { id: "portamento_pad", name: "Portamento pad", type: "blank", width: 200, height: 180, shape: "triangle", gesture: "point", behavior: "One point inside a triangle sets note.portamento's glide, the triangle split by a divider from the apex down to the bottom edge's midpoint. Time grows from no glide at the apex (0) to the longest anywhere on the bottom edge (1). The half the point is in is the Time mode: the left (Time) is Constant time, every glide taking Time; the right (Time/Oct) is Constant rate, Time per octave; the selected word is lit, and the Time shows on the bottom edge in that half, in ms or ms/oct. Placed, its two paths are wired to a fresh note.portamento block.", paths: [] },
+  { id: "portamento_pad", name: "Portamento pad", type: "blank", width: 200, height: 180, shape: "triangle", gesture: "point", behavior: "One point inside a triangle sets note.portamento's glide, above a bottom readout strip and split by a dashed divider from the apex down to the strip's midpoint. Time grows from no glide at the apex (0) to the longest anywhere on the strip line (1), with the handle kept above the strip. The half the point is in is the Time mode: the left (Time, along the left edge) is Constant time, every glide taking Time; the right (Time/Oct, along the right edge) is Constant rate, Time per octave; the selected word is lit, and the Time shows centred in the bottom strip, in ms or ms/oct. Placed, its two paths are wired to a fresh note.portamento block.", paths: [] },
   { id: "portamento_quad_pad", name: "Portamento quad pad", type: "blank", width: 220, height: 180, shape: "quad", gesture: "point", behavior: "The portamento pad on a quad: one point inside a quad sets note.portamento's glide, the quad split by a divider from the top edge's midpoint down to the bottom edge's. Time grows from no glide at the top edge (0) to the longest anywhere on the bottom edge (1). The half the point is in is the Time mode: the left (Time) is Constant time, every glide taking Time; the right (Time/Oct) is Constant rate, Time per octave; the selected word is lit, and the Time shows on the bottom edge in that half, in ms or ms/oct. Placed, its two paths are wired to a fresh note.portamento block.", paths: [] },
   { id: "pitch_shift_pad", name: "Pitch shift pad", type: "blank", width: 200, height: 180, shape: "triangle", gesture: "point", behavior: "One point inside a triangle sets note.pitch-shift, the triangle split by a divider from the apex down to the bottom edge's midpoint. Semitones grow from no shift at the apex (0) to 12 semitones anywhere on the bottom edge (1). The half the point is in is the Direction: the left (Pitch Down) moves every note down, the right (Pitch Up) moves it up; the selected word is lit, and the shift, ±12 semitones at most, shows on the bottom edge in that half. Placed, its two paths are wired to a fresh note.pitch-shift block.", paths: [] },
   { id: "glide_shift_pad", name: "Glide · Shift pad", type: "blank", width: 300, height: 200, shape: "quad", gesture: "point", behavior: "The portamento pad and the pitch shift pad in one quad, split by one divider from the top-left corner to the bottom-right into two triangles, one handle each, both with their tip at the top-left corner. Bottom-left, the glide: Time grows from the tip (no glide) toward the bottom edge (the longest, anywhere on it), and the side of the line from the tip to the edge's middle the handle is on is the Time mode, Time (Constant time) toward the bottom-left, Time/Oct (Constant rate) toward the bottom-right. Top-right, the shift: Semitones grow from the tip (no shift) toward the right edge (12, anywhere on it), and the side is the Direction, Pitch Up toward the top-right, Pitch Down toward the bottom-right; the selected word is lit, as the Time mode's is. Placed, its four paths are wired to a fresh note.portamento and a fresh note.pitch-shift block.", paths: [] },
   { id: "noise_pad", name: "Noise pad", type: "blank", hidden: true, width: 190, height: 180, shape: "triangle", gesture: "point", behavior: "One point inside a triangle sets a noise generator's level and colour, over one live noise picture. Level runs down the middle, from the apex (0) to the bottom edge (1); colour runs along the bottom edge, Red at the left through Pink, White, Blue to Violet at the right. The picture tilts with the colour and its noise grows with the level. Two paths, each driving up to eight block parameters, start unconnected.", paths: [] },
+  { id: "noise_quad_pad", name: "Noise quad pad", type: "blank", width: 220, height: 200, shape: "quad", gesture: "point", behavior: "The noise pad on a quad: one point inside a quad sets a noise generator's level and colour, over one live kiki/bouba shape. Level runs up from the bottom edge (0) to the top edge (1); colour runs across from the left edge (0, Red) through Pink, White, Blue to the right edge (1, Violet) at every level. The shape morphs from round bumps at Red to sharp spikes at Violet and reaches out with the level, with the colour's name at its centre, the level as a percent at the bottom centre, and R and V in the top corners. Two paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "motion_triangle_pad", name: "Motion recorder · triangle", type: "blank", width: 200, height: 200, shape: "triangle", gesture: "motion", behavior: `A UI LFO for triangle pads: a triangle surface with Record, Play/Pause, and three motion slots. Each slot records up to ${MOTION_MAX_SECONDS} s; slot 3 starts prefilled with a circle. It moves the triangle pads it targets as a finger would and drives no parameters itself.`, paths: [] },
   { id: "motion_quad_pad", name: "Motion recorder · quad", type: "blank", width: 190, height: 200, shape: "quad", gesture: "motion", behavior: `A UI LFO for quad pads: a quad surface with Record, Play/Pause, and three motion slots. Each slot records up to ${MOTION_MAX_SECONDS} s; slot 3 starts prefilled with a circle. It moves the quad pads it targets as a finger would and drives no parameters itself.`, paths: [] },
   { id: "flight_kfo", name: "Flight KFO", type: "blank", width: 190, height: 150, shape: "quad", gesture: "motion", behavior: "A KFO whose motion is a Gap Flight's ball. It is bound to a Gap Flight's block (seq.gap-flight) and has no motion of its own: no takes, no slots, no Play. Across, the ball's way from one barrier to the next is one pass across the target, left to right, then it is back at the left; up and down is the whole of the game's tall field, its ceiling the target's top. It moves the quad pads and regions it targets as a finger would, while a game is flown and while the flight plays, and lets them go otherwise. Its targets are picked in mod mode, like any KFO's, each with its own rotation. Its dot shows where the ball is.", bestFor: "Moving pads with the flight of a Gap Flight's ball." }
@@ -17585,7 +17942,7 @@ function normalizeControlsModel(component, layout) {
 }
 function normalizeNoisePadModel(component) {
   component.gesture = "point";
-  component.shape = "triangle";
+  component.shape = isNoiseQuad(component) ? "quad" : "triangle";
   delete component.measures;
   component.paths = NOISE_PAD_PATHS.map(([semanticId, name, axis], index) => {
     const output = component.paths.find((item) => item.semanticId === semanticId) || { id: uid("output"), semanticId, name, parameters: [], scale: normalizeScale() };
@@ -18761,6 +19118,48 @@ function renderInfoCardSvg(model, layout, options = {}) {
   const cardTitle = layout.title ? `${under(layout.title)}<g class="info-card-title">${say(INFO_CARD_TITLE, layout.title, "paramLabel", { anchor: "middle", kind: "paragraph" })}</g>` : "";
   return `<svg class="mod-card info-card" id="layout2-info-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${cardTitle}${under(layout.heading)}<g class="info-card-heading">${heading}</g><g class="info-card-text">${lines}</g>${footer}</g></svg>`;
 }
+function boxSwitcherCardModel({ componentId = null, boxId = null, title = "FX Box", slots = [], active = 0 } = {}) {
+  const items = list(slots).slice(0, 6).map((slot, index) => ({
+    index,
+    instanceId: slot?.instanceId || "",
+    name: String(slot?.name || `Effect ${index + 1}`)
+  }));
+  const chosen = items.length ? clamp(Math.round(num(active, 0)), 0, items.length - 1) : 0;
+  return { componentId, boxId, title: String(title || "FX Box"), slots: items, active: chosen };
+}
+var boxSwitcherCardSize = (model, sheet, sizing = {}) => cardSizeOf(1 + Math.max(1, list(model?.slots).length), sheet, sizing);
+function boxSwitcherCardLayout(model, rect2, size) {
+  const row = size.row, pad2 = row * 0.22, inner = { x: rect2.x + pad2, width: rect2.width - 2 * pad2 };
+  const slots = list(model.slots).map((_, index) => box(inner.x, rect2.y + row * (1 + index), inner.width, row));
+  return { rect: rect2, row, heading: box(inner.x, rect2.y, inner.width, row), slots };
+}
+function boxSwitcherCardControls(model, layout) {
+  return list(model.slots).map((slot, index) => {
+    const b = layout.slots[index];
+    return b ? { id: `box-slot:${model.boxId}:${index}`, control: "box-slot", action: "press", box: b, point: centre4(b), componentId: model.componentId, boxId: model.boxId, slotIndex: index } : null;
+  }).filter(Boolean);
+}
+function renderBoxSwitcherCardSvg(model, layout, options = {}) {
+  const design = normalizeModDesign(options.design), styles = options.labelStyles || [], unit = num(options.unit, REFERENCE_UNIT);
+  const look = modLook(design), controls = new Map(boxSwitcherCardControls(model, layout).map((control) => [control.id, control])), r = layout.rect, row = layout.row;
+  const radius = (b) => cornerRx(options.radius, b);
+  const say = (words, b, id, { kind, ...extra } = {}) => {
+    const w = look.words(id, kind);
+    return text(words, b, styles, w.kind, { tier: w.tier, ...extra });
+  };
+  const heading = say(model.title, layout.heading, "paramLabel", { anchor: "middle", kind: "paragraph" });
+  const rows = list(model.slots).map((slot, index) => {
+    const b = layout.slots[index], control = controls.get(`box-slot:${model.boxId}:${index}`), chosen = model.active === index;
+    if (!b || !control)
+      return "";
+    const inner = box(b.x + b.width * 0.04, b.y + b.height * 0.15, b.width * 0.92, b.height * 0.7);
+    const frame = chosen ? rect(inner, "lm-role-press lm-selected", radius(inner)) : rect(inner, "lm-role-divider lm-dashed", `${radius(inner)}${look.paint("frames")}`);
+    return `<g class="mod-control box-switcher-slot${chosen ? " open" : ""}" ${controlAttributes(control)} role="radio" aria-checked="${chosen}" aria-label="${escOrBlank(slot.name)}">${hit(b)}${frame}${say(slot.name, box(b.x + b.width * 0.08, b.y, b.width * 0.84, b.height), "buttonText", { anchor: "middle" })}</g>`;
+  }).join("");
+  const body = rect(r, "mod-card-body lm-role-surface", `${radius(r)}${look.paint("outline")}`);
+  const divider = `<line class="lm-role-divider" x1="${round4(r.x)}" y1="${round4(r.y + row)}" x2="${round4(r.x + r.width)}" y2="${round4(r.y + row)}"${look.paint("outline")}/>`;
+  return `<svg class="mod-card box-switcher-card" id="layout2-box-switcher-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body}${divider}<g class="box-switcher-heading">${heading}</g><g class="box-switcher-slots" role="radiogroup" aria-label="${escOrBlank(model.title)}">${rows}</g></svg>`;
+}
 var HELP_ACTION = "help.toggle";
 var HELP_CARD_WORDS = Object.freeze({
   title: "Help",
@@ -18959,6 +19358,7 @@ var ACTION_KINDS = Object.freeze({
   spectrumTrace: NONE,
   phaseMeter: NONE,
   multiDisplay: NONE,
+  fxBox: NONE,
   voiceScope: NONE,
   tuner: NONE,
   levelText: NONE,
@@ -19001,7 +19401,8 @@ var rectToClient = (host, rect2) => {
 };
 var boxRect = (box2) => ({ left: box2.x, top: box2.y, right: box2.x + box2.width, bottom: box2.y + box2.height });
 function targetEntry(sheet, target) {
-  const cell = [...sheet.cells, ...sheet.frameCells || []].find((entry) => entry.id === target?.cellId), component = cell?.components.find((entry) => entry.id === target.componentId);
+  const cell = [...sheet.cells, ...sheet.frameCells || []].find((entry) => entry.id === target?.cellId), placed2 = cell?.components.find((entry) => entry.id === target.componentId);
+  const component = placed2 ? activeSlotComponent(placed2) : null;
   const geometry = component && cellGeometryOf(sheet, cell, layout2CellGeometry);
   return geometry ? { cell, component, geometry } : null;
 }
@@ -20321,25 +20722,39 @@ var modBackdropColors = (colors, groups) => {
   const page = groups?.[colorRole("page")];
   return page ? { ...colors, ground: page } : colors;
 };
+var shiftWindow = (window2, dx, dy) => !window2 ? null : {
+  ...window2,
+  x: num(window2.x) + dx,
+  y: num(window2.y) + dy,
+  ...list(window2.outline).length ? { outline: window2.outline.map((p) => ({ x: round7(p.x + dx), y: round7(p.y + dy) })) } : {}
+};
 function renderModSurfaceUnderSvg(layout, options = {}) {
   const look = modLook(normalizeModDesign(options.design)), unit = num(layout.unit, REFERENCE_UNIT), { width, height } = layout.sheet;
   const f = layout.frame || { x: 0, y: 0, width, height }, w = layout.window, own = windowPath(w);
   const wx = num(w?.x, f.x + f.width / 2) - f.x, wy = num(w?.y, f.y + f.height / 2) - f.y, far = Math.hypot(Math.max(wx, f.width - wx), Math.max(wy, f.height - wy));
   const to = windowInner(w), start = `--mod-ring-from:${round7(to > 0 ? Math.max(1, far / to) : 1)}`;
-  const box0 = `x="${round7(f.x)}" y="${round7(f.y)}" width="${round7(f.width)}" height="${round7(f.height)}"`;
-  const frame = `viewBox="${round7(f.x)} ${round7(f.y)} ${round7(f.width)} ${round7(f.height)}" width="${round7(f.width)}" height="${round7(f.height)}"`, at2 = `left:${round7(f.x)}px;top:${round7(f.y)}px`;
+  const fw = round7(f.width), fh = round7(f.height);
+  const frame = `viewBox="${round7(f.x)} ${round7(f.y)} ${fw} ${fh}" width="${fw}" height="${fh}"`, at2 = `left:${round7(f.x)}px;top:${round7(f.y)}px`;
+  const roleCss = options.roleStyle ? escOrBlank(options.roleStyle(unit)) : "";
   const roles = `${roleRoot(options, unit)}`;
+  const localFrame = { x: 0, y: 0, width: f.width, height: f.height }, localW = shiftWindow(w, -f.x, -f.y), localOwn = windowPath(localW);
+  const localCutout = modCutoutPath(layout.sheet, localW, localFrame);
   const before = options.shift?.from, outlined = (window2) => list(window2?.outline).length > 2;
   const old = before && windowPath(before) && own && outlined(before) !== outlined(w) ? before : null;
-  const centre6 = old ? outlined(w) ? w : old : null, about = centre6 ? ` style="transform-box:view-box;transform-origin:${round7(centre6.x)}px ${round7(centre6.y)}px"` : "";
+  const localOld = old ? shiftWindow(old, -f.x, -f.y) : null;
+  const centre6 = old ? outlined(w) ? w : old : null;
+  const about = centre6 ? ` style="transform-box:view-box;transform-origin:${round7(centre6.x)}px ${round7(centre6.y)}px"` : "";
+  const localAbout = centre6 ? ` style="transform-box:view-box;transform-origin:${round7(centre6.x - f.x)}px ${round7(centre6.y - f.y)}px"` : "";
   const moving = old ? outlined(w) ? " mod-shift-closing" : " mod-shift-opening" : "";
-  const holes = !old ? own ? `<path class="mod-window-hole" d="${own}" fill="black"/>` : "" : outlined(w) ? `<path class="mod-window-hole mod-shift-in" d="${own}" fill="black"/><path class="mod-window-hole mod-shift-old${moving}" d="${windowPath(old)}" fill="black"${about}/>` : `<path class="mod-window-hole mod-shift-old mod-shift-out" d="${windowPath(old)}" fill="black"/><path class="mod-window-hole${moving}" d="${own}" fill="black"${about}/>`;
-  const mask = `<defs><mask id="mod-surface-hole" maskUnits="userSpaceOnUse" ${box0}><rect ${box0} fill="white"/>${holes}</mask></defs>`;
-  const tone = options.gradient && sheetGradientOn(options.gradient) ? `<g class="mod-surface-gradient">${renderSheetGradient(f, options.gradient, "mod-surface-", { pin: options.gradientPin || null })}</g>` : "";
-  const backdrop = `<g mask="url(#mod-surface-hole)"><rect class="mod-surface-backdrop lm-role-surface" ${box0}/>${tone}</g><path class="mod-surface-block" d="${layout.cutout}" fill="none" fill-rule="evenodd"/>`;
+  const holes = !localOld ? localOwn ? `<path class="mod-window-hole" d="${localOwn}" fill="black"/>` : "" : outlined(w) ? `<path class="mod-window-hole mod-shift-in" d="${localOwn}" fill="black"/><path class="mod-window-hole mod-shift-old${moving}" d="${windowPath(localOld)}" fill="black"${localAbout}/>` : `<path class="mod-window-hole mod-shift-old mod-shift-out" d="${windowPath(localOld)}" fill="black"/><path class="mod-window-hole${moving}" d="${localOwn}" fill="black"${localAbout}/>`;
+  const maskBox = `x="0" y="0" width="${fw}" height="${fh}"`;
+  const mask = `<svg class="mod-surface-mask" viewBox="0 0 ${fw} ${fh}" width="0" height="0" aria-hidden="true"><defs><mask id="mod-surface-hole" maskUnits="userSpaceOnUse" ${maskBox}><rect ${maskBox} fill="white"/>${holes}</mask></defs></svg>`;
+  const tone = options.gradient && sheetGradientOn(options.gradient) ? `<div class="layout2-sheet-layer mod-surface-gradient">${renderSheetGradientLayer(f, options.gradient, "mod-surface-", { pin: options.gradientPin || null })}</div>` : "";
+  const paint = `<div class="mod-surface-paint" style="clip-path:path(evenodd,'${localCutout}')"><div class="layout2-sheet-layer mod-surface-backdrop"></div>${tone}</div>`;
+  const hit2 = `<svg class="mod-surface-hit" ${frame} aria-hidden="true"><path class="mod-surface-block" d="${layout.cutout}" fill="none" fill-rule="evenodd"/></svg>`;
   const ringOf = (path, classes = "", style = "") => `<path class="mod-window-ring lm-role-highlight${classes}" d="${path}"${look.paint("window")}${style}/>`;
   const rings = !own ? "" : !old ? ringOf(own) : outlined(w) ? ringOf(own) + ringOf(windowPath(old), ` mod-shift-old${moving}`, about) : ringOf(own, moving, about);
-  return `<svg class="mod-card mod-surface-under" ${frame} style="${at2};${start}" data-mod-frame>${mask}${roles}${backdrop}</g></svg>` + (rings ? `<svg class="mod-card mod-surface-ring" ${frame} style="${at2};${start}" aria-hidden="true">${roles}${rings}</g></svg>` : "");
+  return `<div class="mod-card mod-surface-under" style="${at2};width:${fw}px;height:${fh}px;${start}${roleCss ? `;${roleCss}` : ""}" data-mod-frame>${mask}${paint}${hit2}</div>` + (rings ? `<svg class="mod-card mod-surface-ring" ${frame} style="${at2};${start}" aria-hidden="true">${roles}${rings}</g></svg>` : "");
 }
 function renderModSurfaceSvg(model, layout, options = {}) {
   const design = normalizeModDesign(options.design), styles = options.labelStyles || [], look = modLook(design), unit = num(layout.unit, REFERENCE_UNIT);
@@ -20575,7 +20990,21 @@ var isPresetPicker = (component) => hasPaletteManager(component) || hasPatchMana
 var showsCard = (component) => isPresetPicker(component) || isBackgroundAnimation(component);
 var hasModParts = (component) => Boolean(component) && !showsCard(component) && !isMotionRecorder(component);
 var modPartOf = (component, part) => part === "more" || !isMultiDisplay(component);
-var modPartUsable = (component, part) => hasModParts(component) && modPartOf(component, part) && (isMultiDisplay(component) ? Boolean(shownEntry(component)) : part === "solo" ? soloControls(component).length > 0 : part === "more" ? drivenBlockIds(component).length > 0 : true);
+var modPartUsable = (component, part) => {
+  if (!hasModParts(component) || !modPartOf(component, part))
+    return false;
+  if (isMultiDisplay(component))
+    return Boolean(shownEntry(component));
+  if (isFxBox(component)) {
+    const active = activeSlotComponent(component);
+    if (part === "more")
+      return Boolean(component.fxBox?.boxId || active && drivenBlockIds(active).length > 0);
+    if (part === "solo")
+      return Boolean(active && soloControls(active).length > 0);
+    return true;
+  }
+  return part === "solo" ? soloControls(component).length > 0 : part === "more" ? drivenBlockIds(component).length > 0 : true;
+};
 var modPartShown = (component, part) => modPartOn(component, part) && modPartOf(component, part);
 var modPartOffered = (component, part) => modPartOn(component, part) && modPartUsable(component, part);
 var modModeOpens = (component) => modModeAt(component) && (!hasModParts(component) || MOD_PARTS.some((part) => modPartOffered(component, part.id)));
@@ -21163,12 +21592,59 @@ function createFrame({ raf = null } = {}) {
 var PLAY_WAIT_MS = 400;
 var EMPTY_SLOTS = Object.freeze([null, null, null]);
 var now = () => globalThis.performance?.now?.() ?? Date.now();
-var entriesOf = (sheet) => list(sheet?.cells).flatMap((cell) => list(cell.components).map((component) => ({ cell, component })));
+var entriesOf = (sheet) => list(sheet?.cells).flatMap((cell) => list(cell.components).map((placed2) => {
+  const component = isFxBox(placed2) ? activeSlotComponent(placed2) : placed2;
+  return component ? { cell, component } : null;
+}).filter(Boolean));
 function createMotion(options) {
   const opt = { sound: null, active: () => true, modMode: () => false, persist: () => {}, ...options };
   const { runtime } = opt, loop = opt.frame || createFrame();
   let cards = () => {}, frame = 0, moving = false;
   const sent = new Map;
+  let drivenHandles = new Map;
+  let hoveredTargets = [];
+  let pulsedHandles = new Set, pulsedDrivers = new Set;
+  function applyDrivenHover() {
+    const sheetElement = opt.sheetElement();
+    const nextHandles = new Set, nextDrivers = new Set;
+    if (sheetElement?.querySelector && drivenHandles.size) {
+      for (const target of hoveredTargets) {
+        const entry = entriesOf(opt.sheet()).find((item) => item.component.id === target.componentId || item.component.id.startsWith(`${target.componentId}~`));
+        const key = handleKey(entry ? entry.component.id : target.componentId, target.part);
+        if (!drivenHandles.has(key))
+          continue;
+        const layer = sheetElement.querySelector(`[data-live-component-id="${cssEscape(target.componentId)}"]`);
+        const handleEl = layer ? target.part ? layer.querySelector(`.component-live[data-region="${cssEscape(target.part)}"]`) : layer.querySelector(".component-live") : null;
+        if (!handleEl?.classList)
+          continue;
+        nextHandles.add(handleEl);
+        const driverId = drivenHandles.get(key);
+        if (driverId) {
+          const driverEl = sheetElement.querySelector(`.layout2-highlight[data-target-owner="${cssEscape(driverId)}"]`);
+          if (driverEl?.classList)
+            nextDrivers.add(driverEl);
+        }
+      }
+    }
+    for (const el of pulsedHandles)
+      if (!nextHandles.has(el))
+        el.classList.remove("motion-driven-hover");
+    for (const el of pulsedDrivers)
+      if (!nextDrivers.has(el))
+        el.classList.remove("motion-driver-pulse");
+    for (const el of nextHandles)
+      if (!pulsedHandles.has(el))
+        el.classList.add("motion-driven-hover");
+    for (const el of nextDrivers)
+      if (!pulsedDrivers.has(el))
+        el.classList.add("motion-driver-pulse");
+    pulsedHandles = nextHandles;
+    pulsedDrivers = nextDrivers;
+  }
+  function syncDrivenHover(targets = hoveredTargets) {
+    hoveredTargets = list(targets).filter((target) => target?.kind === "page" && target.action === "adjust" && target.componentId);
+    applyDrivenHover();
+  }
   const recorderState = (component) => runtime.motionStateFor(component);
   const soloRuntime2 = (key) => runtime.soloStore.runtimes[key] || null;
   const soloKttBlocked = (page, component) => soloTriggered(runtime.soloStore, component.id) && soloBlocked(runtime.kfoTargets, entriesOf(page?.layout).map((item) => item.component).filter(isMotionRecorder), component);
@@ -21304,7 +21780,8 @@ function createMotion(options) {
         if (onPage.has(player.component))
           patch(sheetElement, sheet, player.cell, player.component, { body: false });
       }
-      const moved = new Map;
+      const moved = new Map, nextDriven = new Map;
+      const recorders = entriesOf(sheet).map((item) => item.component).filter(isMotionRecorder);
       for (const handle of motionHandleList(entry)) {
         const solo = soloAddress(handle.address), state = soloRuntime2(handle.key);
         if (state && mirrorPlaying(state, watch(`${solo}.playing`), soloHeld(runtime.soloStore, handle.component) || soloKttBlocked(handle.page, handle.component)))
@@ -21314,10 +21791,18 @@ function createMotion(options) {
         driven = true;
         applyMotionSample(handle.handle, { x: watch(`${HANDLE_PREFIX}.${handle.address}.x`), y: watch(`${HANDLE_PREFIX}.${handle.address}.y`) });
         moved.set(handle.component, handle.cell);
+        if (onPage.has(handle.component)) {
+          const driver = kfoDriverOf(runtime.kfoTargets, recorders, handle.key);
+          nextDriven.set(handle.key, driver ? driver.recorder.id : null);
+        }
       }
       for (const [component, cell] of moved)
         if (onPage.has(component))
           patch(sheetElement, sheet, cell, component, { twins: true });
+      const drivenChanged = nextDriven.size !== drivenHandles.size || [...nextDriven].some(([k, v]) => drivenHandles.get(k) !== v);
+      drivenHandles = nextDriven;
+      if (drivenChanged)
+        applyDrivenHover();
     }
     if (changedCards)
       cards();
@@ -21348,6 +21833,8 @@ function createMotion(options) {
     }
     loop.cancel(tick);
     frame = 0;
+    drivenHandles = new Map;
+    applyDrivenHover();
     syncTakes();
   }
   function driveRecorder(sheetElement, sheet, cell, recorder, point) {
@@ -21367,6 +21854,7 @@ function createMotion(options) {
     const component = entriesOf(sheet).find((item) => item.component.id === componentId)?.component;
     const keys = new Set((component ? motionHandles(component) : []).filter((handle) => part === null || handle.part === null || handle.part === part).map((handle) => handle.key));
     keys.forEach((key) => {
+      drivenHandles.delete(key);
       const state = soloRuntime2(key);
       if (state?.playing && !soloHeld(runtime.soloStore, component))
         pauseForTouch(state);
@@ -21381,6 +21869,7 @@ function createMotion(options) {
       pauseForTouch(state);
       patch(sheetElement, sheet, cell, item);
     }
+    applyDrivenHover();
   }
   function hooks(host) {
     const pageHost = () => {
@@ -21487,6 +21976,7 @@ function createMotion(options) {
     ensureLoop,
     stop: stop2,
     hooks,
+    syncDrivenHover,
     setCards(redraw) {
       cards = typeof redraw === "function" ? redraw : () => {};
     }
@@ -21779,11 +22269,16 @@ function cellsWithSetValues(project3, library, midiValues = null, cells = projec
 function paramLookup(project3, library, { routes, midiValues = null, motion: motion2 = null, keyValues = null, values } = {}) {
   const cells = cellsWithSetValues(project3, library, midiValues, projectCells2(project3), values), set = cells.parameterValues;
   const blocks = new Map(list(project3?.blocks).map((instance) => [instance.address, instance]));
+  const boxes2 = new Map(boxNodes(project3).map((node) => [node.address, node]));
   return (address) => {
     if (address.startsWith("ROUTE.") || address.startsWith("SUM."))
       return routes ? routeParamValue(routes, project3, address) : undefined;
     if (MOTION_ADDRESS.test(address))
       return motion2 ? motion2(address) : undefined;
+    if (address.startsWith("BOX.")) {
+      const box5 = boxes2.get(address.split(".")[1]);
+      return box5 ? Number(box5.active) || 0 : undefined;
+    }
     const dot2 = address.indexOf("."), instance = blocks.get(address.slice(0, dot2));
     if (!instance)
       return;
@@ -22916,6 +23411,11 @@ var STANDALONE_STYLE = `
   .arch-bg { fill: #ffffff; }
   .arch-box { fill: #f6f7f9; stroke: #3b4452; stroke-width: 1.5; }
   .type-custom .arch-box { stroke-dasharray: 5 4; fill: #fffaf0; }
+  .type-box .arch-box { fill: #f0fdfa; stroke: #0f766e; stroke-width: 1.8; }
+  .arch-box-slot rect { fill: #ffffff; stroke: #99f6e4; stroke-width: 1; }
+  .arch-box-slot.active rect { fill: #ccfbf1; stroke: #0f766e; stroke-width: 1.3; }
+  .arch-box-slot.selected rect { stroke: #2563eb; stroke-width: 1.8; }
+  .arch-box-slot text { font: 500 10.5px system-ui, sans-serif; fill: #134e4a; }
   .type-endpoint .arch-box { fill: #eef3f8; }
   .arch-title { font: 600 13px system-ui, sans-serif; fill: #111827; }
   .arch-subtitle { font: 9.5px ui-monospace, monospace; fill: #5b6472; }
@@ -22940,7 +23440,8 @@ var STANDALONE_STYLE = `
   .arch-edge.against path.line { stroke: #dc2626; }
 `;
 function edgePath(from, to, dy = 0) {
-  const x1 = from.x + NODE_WIDTH, y1 = from.y + NODE_HEIGHT / 2 + dy, x2 = to.x, y2 = to.y + NODE_HEIGHT / 2 + dy;
+  const fromH = from.slotHeight || nodeHeight(from), toH = to.slotHeight || nodeHeight(to);
+  const x1 = from.x + NODE_WIDTH, y1 = from.y + fromH / 2 + dy, x2 = to.x, y2 = to.y + toH / 2 + dy;
   const dx = Math.max(48, Math.abs(x2 - x1) / 2);
   return { d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
 }
@@ -22964,25 +23465,36 @@ function renderEdge(edge2, from, to, { interactive, selected, project: project3,
     ${label ? `<g class="arch-label"><rect x="${mx - width / 2}" y="${my - 9}" width="${width}" height="18" rx="4"/><text x="${mx}" y="${my + 3.5}" text-anchor="middle">${esc(label)}</text></g>` : ""}
   </g>`;
 }
-function renderNode(node, info, { interactive, selected }) {
-  const radius = node.type === "endpoint" ? NODE_HEIGHT / 2 : 6;
+function renderNode(node, info, { interactive, selected, project: project3, selectedSet }) {
+  const radius = node.type === "endpoint" ? NODE_HEIGHT / 2 : 6, height = nodeHeight(node);
+  const slots = node.type === "box" ? (node.slots || []).map((instanceId, index) => {
+    const instance = findInstance(project3, instanceId), slotNodeId = blockNodeId(instanceId), y = NODE_HEIGHT + index * BOX_SLOT_HEIGHT;
+    const isSelected2 = selectedSet?.has(slotNodeId), isActive = index === node.active;
+    const label = instance ? `${index + 1}. ${instance.name || instance.alias || instance.address}` : `${index + 1}. ?`;
+    return `<g class="arch-box-slot${isActive ? " active" : ""}${isSelected2 ? " selected" : ""}" transform="translate(8 ${y})"${interactive ? ` data-arch-node="${esc(slotNodeId)}"` : ""}>
+      <rect width="${NODE_WIDTH - 16}" height="${BOX_SLOT_HEIGHT - 4}" rx="4"/>
+      <text x="8" y="13.5">${esc(clip(label, 22))}</text>
+    </g>`;
+  }).join("") : "";
   return `<g class="arch-node type-${node.type}${selected ? " selected" : ""}" transform="translate(${node.x} ${node.y})"${interactive ? ` data-arch-node="${esc(node.id)}"` : ""}>
     <title>${esc(info.summary || info.title)}</title>
-    <rect class="arch-box" width="${NODE_WIDTH}" height="${NODE_HEIGHT}" rx="${radius}"/>
+    <rect class="arch-box" width="${NODE_WIDTH}" height="${height}" rx="${radius}"/>
     <text class="arch-title" x="${NODE_WIDTH / 2}" y="24" text-anchor="middle">${esc(clip(info.title, 20))}</text>
     <text class="arch-subtitle" x="${NODE_WIDTH / 2}" y="40" text-anchor="middle">${esc(clip(info.subtitle, 26))}</text>
-    ${interactive ? `<circle class="arch-handle" data-arch-handle="${esc(node.id)}" cx="${NODE_WIDTH}" cy="${NODE_HEIGHT / 2}" r="7"><title>Drag to another box to draw an arrow</title></circle>` : ""}
+    ${slots}
+    ${interactive ? `<circle class="arch-handle" data-arch-handle="${esc(node.id)}" cx="${NODE_WIDTH}" cy="${height / 2}" r="7"><title>Drag to another box to draw an arrow</title></circle>` : ""}
   </g>`;
 }
 function diagramSvg(project3, library, { interactive = false, selectedId = null, selectedIds = null, showControls = true, minWidth = 0, minHeight = 0, styled = true } = {}) {
   const selected = new Set(selectedIds || (selectedId ? [selectedId] : []));
   const normalized = normalizeArchitecture(structuredClone({ architecture: project3?.architecture, blocks: project3?.blocks }));
   const layout = chartLayout(normalized, project3, library);
-  const architecture = { ...normalized, nodes: normalized.nodes.map((node) => ({ ...node, ...layout.at(node) })) };
+  const boxedIds = new Set(normalized.nodes.filter((node) => node.type === "box").flatMap((node) => node.slots || []));
+  const architecture = { ...normalized, nodes: normalized.nodes.map((node) => ({ ...node, ...layout.at(node), ...node.type === "block" && boxedIds.has(node.instanceId) ? { slotHeight: BOX_SLOT_HEIGHT - 4 } : {} })) };
   const normalizedProject = { ...project3, architecture: normalized }, scratch = { ...project3, architecture }, byId = new Map(architecture.nodes.map((node) => [node.id, node]));
   const lanesBottom = layout.lanes.at(-1).top + layout.lanes.at(-1).height;
   const stagesRight = layout.stages.at(-1).left + layout.stages.at(-1).width;
-  const right = Math.max(stagesRight, ...architecture.nodes.map((node) => node.x + NODE_WIDTH)), bottom = Math.max(lanesBottom, ...architecture.nodes.map((node) => node.y + NODE_HEIGHT));
+  const right = Math.max(stagesRight, ...architecture.nodes.map((node) => node.x + NODE_WIDTH)), bottom = Math.max(lanesBottom, ...architecture.nodes.map((node) => node.y + nodeHeight(node)));
   const legendY = bottom + 36;
   const [x0, y0, width, height] = interactive ? [0, 0, Math.max(minWidth, right + 240), Math.max(minHeight, bottom + 40)] : [0, 0, 0, 0];
   const w = interactive ? width : Math.max(right - x0, 990), h = interactive ? height : legendY + 24 - y0;
@@ -22992,7 +23504,7 @@ function diagramSvg(project3, library, { interactive = false, selectedId = null,
   const interfaceNode = byId.get("endpoint:interface");
   const controls = showControls && interfaceNode ? [...controlledInstances(project3).keys()].map((instanceId) => byId.get(`block:${instanceId}`)).filter(Boolean).map((node) => renderEdge({ kind: "control", label: "" }, interfaceNode, node, { interactive: false })).join("") : "";
   const edges = architecture.edges.map((edge2) => renderEdge(edge2, byId.get(edge2.from), byId.get(edge2.to), { interactive, selected: selected.has(edge2.id), project: scratch, library, against: (edge2.kind === "audio" || edge2.kind === "modulation") && edgeAgainstStages(edge2, normalizedProject, library) })).join("");
-  const nodes = architecture.nodes.map((node) => renderNode(node, nodeInfo(node, scratch, library), { interactive, selected: selected.has(node.id) })).join("");
+  const nodes = architecture.nodes.filter((node) => !(node.type === "block" && boxedIds.has(node.instanceId))).map((node) => renderNode(node, nodeInfo(node, scratch, library), { interactive, selected: selected.has(node.id), project: scratch, selectedSet: selected })).join("");
   const legend = interactive ? "" : `<g class="arch-legend" transform="translate(${x0 + PAD} ${legendY})">${[...EDGE_KINDS.map((kind) => [kind.id, kind.name]), ["control", "Interface controls (component target slots)"]].map(([kind, name], index) => `<g class="kind-${kind}" transform="translate(${index * 150} 0)"><path class="line" d="M 0 0 L 36 0" marker-end="url(#arrow-${kind})"/><text x="44" y="3.5">${esc(name)}</text></g>`).join("")}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="arch-svg" viewBox="${x0} ${y0} ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="Architecture flow chart">
   ${interactive || !styled ? "" : `<style>${STANDALONE_STYLE}</style><rect class="arch-bg" x="${x0}" y="${y0}" width="${w}" height="${h}"/>`}
@@ -24656,11 +25168,11 @@ function createPageRuntime(options) {
     };
   }
   function componentById(sheet, entry, id) {
-    const placed2 = displayComponentId(id);
+    const placed2 = fxBoxComponentId(displayComponentId(id));
     for (const cell of [...list(sheet?.cells), ...projectCells2(entry)]) {
       const found = list(cell.components).find((component) => component.id === placed2);
       if (found)
-        return shownDisplay(found);
+        return isFxBox(found) ? activeSlotComponent(found) : shownDisplay(found);
     }
     return null;
   }
@@ -24674,14 +25186,16 @@ function createPageRuntime(options) {
   let pendingSound = new Set;
   function patchLive(sheetElement, cell, component, geometry, { element = null, body = true, sound = true, options: options2 = null } = {}) {
     const renderOpts = options2 || liveOptions();
-    const host = element || sheetElement.querySelector(`.layout2-component[data-product-component-id="${cssEscape(component.id)}"]`);
+    const placedId = fxBoxComponentId(component.id);
+    const outer = placedId !== component.id ? list(cell?.components).find((item) => item.id === placedId) || component : component;
+    const host = element || sheetElement.querySelector(`.layout2-component[data-product-component-id="${cssEscape(placedId)}"]`);
     let replacedPresses = false;
-    if (body && host && morph(host, renderComponentContent(component, geometry, { ...renderOpts, liveLayer: true }, cell)).changed) {
+    if (body && host && morph(host, renderComponentContent(outer, geometry, { ...renderOpts, liveLayer: true }, cell)).changed) {
       replacedPresses = (ACTION_KINDS[componentKind(component)] || ACTION_KINDS.other).press !== "none";
     }
-    const live = sheetElement.querySelector(`[data-live-component-id="${cssEscape(component.id)}"]`);
+    const live = sheetElement.querySelector(`[data-live-component-id="${cssEscape(placedId)}"]`);
     if (live)
-      morph(live, renderComponentLive(component, geometry, renderOpts, cell));
+      morph(live, renderComponentLiveGroup(outer, geometry, renderOpts, cell));
     const follows = (label) => label.source || Object.values(label.glyph?.params || {}).some((binding) => binding.source);
     const replace = (label, labelOptions) => {
       const previous = sheetElement.querySelector(`[data-label-id="${cssEscape(label.id)}"]`);
@@ -24730,7 +25244,8 @@ function createPageRuntime(options) {
   }
   function followTwinsOnPage(component, sheetElement = opt.sheetElement(), { sound = true, step = null, offPage = false } = {}) {
     const sheet = opt.sheet(), cells = sheet?.cells || [];
-    if (!cells.some((cell) => cell.components.includes(component))) {
+    const onSheet = (item) => cells.some((cell) => cell.components.some((entry) => entry === item || activeSlotComponent(entry) === item));
+    if (!onSheet(component)) {
       if (!offPage)
         return [];
       pendingSound.add(component);
@@ -25003,7 +25518,8 @@ function createPageRuntime(options) {
     runtime: { patchLive, followTwinsOnPage, motionStateFor, sendSound, motion: motion2 }
   });
   function padHost(group, id) {
-    const placed2 = placedHost(group, displayComponentId(id)), component = placed2 && shownDisplay(placed2.component);
+    const placed2 = placedHost(group, fxBoxComponentId(displayComponentId(id)));
+    const component = placed2 && (isFxBox(placed2.component) ? activeSlotComponent(placed2.component) : shownDisplay(placed2.component));
     return component?.id === id ? { ...placed2, component } : null;
   }
   function placedHost(group, id) {
@@ -25017,7 +25533,7 @@ function createPageRuntime(options) {
   }
   function padsStill() {
     const lit = opt.modLit?.();
-    return lit ? (group, id) => !lit.has(id) && !group.closest?.("[data-mod-band-sheet]") && Boolean(group.closest?.("#layout2-sheet")) : null;
+    return lit ? (group, id) => !lit.has(id) && !lit.has(fxBoxComponentId(id)) && !group.closest?.("[data-mod-band-sheet]") && Boolean(group.closest?.("#layout2-sheet")) : null;
   }
   const pads = createPadMotion({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, still: padsStill });
   const spectra = createFilterSpectrum({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.filterStandIn || null });
@@ -25478,56 +25994,6 @@ function createPaletteDialogs(ctx, host) {
   return { hooks, pressCardControl };
 }
 
-// library/runtime/block-info.js
-var BLOCK_INFO_FILE = "block-info.md";
-function parseBlockInfo(markdown) {
-  const entries = {};
-  let id = null, paragraph = [];
-  const close = () => {
-    if (id && paragraph.length)
-      (entries[id] ||= []).push(paragraph.join(" "));
-    paragraph = [];
-  };
-  for (const raw of String(markdown ?? "").replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/)) {
-    const line = raw.trim(), heading = line.match(/^##\s+(\S.*)$/);
-    if (heading) {
-      close();
-      id = heading[1].trim();
-    } else if (!line)
-      close();
-    else if (id)
-      paragraph.push(line);
-  }
-  close();
-  return entries;
-}
-var readText2 = (path) => globalThis.fetch(path).then((response) => response.ok ? response.text() : Promise.reject(new Error(`${path}: ${response.status}`)));
-function createBlockInfo({ url = () => BLOCK_INFO_FILE, read = readText2, onLoad = () => {} } = {}) {
-  let entries = null, loading = null, failed = false;
-  function load() {
-    if (!loading) {
-      failed = false;
-      loading = Promise.resolve().then(() => read(url())).then((text3) => {
-        entries = parseBlockInfo(text3);
-        onLoad();
-      }, () => {
-        loading = null;
-        failed = true;
-      });
-    }
-    return loading;
-  }
-  function textOf(partId) {
-    if (!entries) {
-      if (!failed)
-        load();
-      return null;
-    }
-    return entries[partId] || null;
-  }
-  return { load, textOf };
-}
-
 // library/runtime/mod-host.js
 var MOD_AUX_BANDS = Object.freeze([Object.freeze({ id: "left", half: 0, name: "Left aux band" }), Object.freeze({ id: "right", half: 1, name: "Right aux band" })]);
 var pageEntries = (sheet) => sheet.cells.flatMap((cell) => cell.components.map((component) => ({ cell, component })));
@@ -25545,10 +26011,6 @@ function createModHost(ctx) {
   const modActive = () => Boolean(ctx.state.modMode && ctx.state.layout2TestMode && ctx.state.view === "layout" && !tutorialActive());
   const modTextStyles = (entry = ctx.project(), sheet = ctx.layout2ForProject(entry)) => pageTextStyles(entry.labelStyles, sheet);
   const modLabelSize = (entry, sheet) => modTextSize(modTextStyles(entry, sheet));
-  const blockInfo = createBlockInfo({ url: () => ctx.blockInfoUrl ? ctx.blockInfoUrl() : BLOCK_INFO_FILE, onLoad: () => {
-    if (modActive())
-      ctx.runtime.refresh();
-  } });
   const areaOfComponent = (sheet, componentId) => (sheetWithPageAreas(sheet, ctx.project()).frameCells || []).find((cell) => cell.components.some((component) => component.id === componentId)) || null;
   function modEntry(sheet, componentId) {
     const cell = componentId && (cellOfComponent(sheet, componentId) || areaOfComponent(sheet, componentId)), component = cell?.components.find((item) => item.id === componentId), geometry = cell && cellGeometryOf(sheet, cell, layout2CellGeometry);
@@ -25684,10 +26146,11 @@ function createModHost(ctx) {
       surface.controls.push(...surface.targets.controls);
       surface.zones.push(surface.targets.rect);
     }
-    surface.info = surface.more ? infoOnSurface(entry, layout, surface.more, surface.targets, labelSize, scale, sheet) : null;
-    if (surface.info) {
-      surface.controls.push(...surface.info.controls);
-      surface.zones.push(surface.info.rect);
+    surface.info = null;
+    surface.boxSwitcher = surface.more ? boxSwitcherOnSurface(entry, layout, surface.more, surface.targets, labelSize, scale) : null;
+    if (surface.boxSwitcher) {
+      surface.controls.push(...surface.boxSwitcher.controls);
+      surface.zones.push(surface.boxSwitcher.rect);
     }
     return surface;
   }
@@ -25725,17 +26188,22 @@ function createModHost(ctx) {
     const rect2 = { x: place.x, y: place.y, width: place.width, height: size.height }, layoutOf2 = modTargetsCardLayout(model, rect2, size);
     return { model, size, rect: rect2, layout: layoutOf2, controls: modTargetsCardControls(model, layoutOf2) };
   }
-  function infoOnSurface(entry, layout, more, targets, labelSize, scale, sheet) {
-    const shown2 = more.model.shown, paragraphs2 = shown2.partId ? blockInfo.textOf(shown2.partId) : null, rect2 = paragraphs2 && modInfoRect(layout, [more.rect, targets?.rect]);
-    if (!rect2)
+  function boxSwitcherOnSurface(entry, layout, more, targets, labelSize, scale) {
+    const project3 = ctx.project();
+    const box5 = isFxBox(entry.component) ? findBox(project3, entry.component.fxBox?.boxId) : boxOfBlock(project3, more.model.shown.instanceId);
+    if (!box5 || !list(box5.slots).length)
       return null;
-    const size = infoCardSize(rect2, { labelSize, scale, styles: modTextStyles(ctx.project(), sheet), titled: true });
-    if (size.room < 1)
+    const place = modInfoRect(layout, [more.rect, targets?.rect]);
+    if (!place)
       return null;
-    const kept = ctx.state.infoPage, page = kept?.componentId === entry.component.id && kept.instanceId === shown2.instanceId ? kept.page : 0;
-    const model = infoCardModel({ componentId: entry.component.id, instanceId: shown2.instanceId, name: shown2.name, paragraphs: paragraphs2, page }, size);
-    const layoutOf2 = infoCardLayout(model, rect2, size, { titled: true });
-    return { model, size, rect: rect2, layout: layoutOf2, controls: infoCardControls(model, layoutOf2) };
+    const slots = list(box5.slots).map((id) => {
+      const inst = findInstance(project3, id);
+      return { instanceId: id, name: inst?.name || inst?.alias || inst?.address || id };
+    });
+    const model = boxSwitcherCardModel({ componentId: entry.component.id, boxId: box5.id, title: box5.title || box5.address || "FX Box", slots, active: box5.active });
+    const size = boxSwitcherCardSize(model, { width: place.width / MOD_CARD_WIDTH.max, height: place.height }, { share: MOD_CARD_WIDTH.max, labelSize, scale, room: place.height });
+    const rect2 = { x: place.x, y: place.y, width: place.width, height: size.height }, layoutOf2 = boxSwitcherCardLayout(model, rect2, size);
+    return { model, size, rect: rect2, layout: layoutOf2, controls: boxSwitcherCardControls(model, layoutOf2) };
   }
   function moreSettingsBlocks(entry, sheet) {
     const project3 = ctx.project(), library = ctx.state.library;
@@ -25764,10 +26232,10 @@ function createModHost(ctx) {
     if (!parameter)
       return null;
     const ref = { instanceId: instance.id, paramId: parameter.id }, base = parameterBase(ref, project3, library), row = settingRow(ref, parameter, base.value), { labels, min } = row.format;
-    const driver = parameterDriver(ref, sheet.cells), found = driver && modEntry(sheet, driver.source.componentId), path = found?.component.paths.find((item) => item.id === driver.source.pathId);
+    const driver = parameterDriver(ref, sheet.cells), found = driver && modEntry(sheet, fxBoxComponentId(driver.source.componentId)), targetComp = found ? activeSlotComponent(found.component) : null, path = targetComp?.paths?.find((item) => item.id === driver.source.pathId);
     if (path) {
       const slot = path.parameters[driver.source.slot];
-      return { ...row, driven: { componentId: found.component.id, pathId: path.id }, position: num(pathValue(found.component, path.id), 0), format: { slot, min, unit: slot.unit || parameter.unit || "", labels } };
+      return { ...row, driven: { componentId: found.component.id, pathId: path.id }, position: num(pathValue(targetComp, path.id), 0), format: { slot, min, unit: slot.unit || parameter.unit || "", labels } };
     }
     return { ...row, locked: Boolean(base.driven) };
   }
@@ -25776,24 +26244,28 @@ function createModHost(ctx) {
     return { ...ref, name: parameter.name || parameter.id, kind, labels: buttons ? labels : [], driven: null, locked: false, position: settingPositionOf(format, value), choice: buttons ? clamp(Math.round(num(value) - min), 0, labels.length - 1) : null, format };
   }
   function soloKfoOnSurface(entry, layout, sheet, labelSize, scale) {
+    const target = activeSlotComponent(entry.component);
+    if (!target)
+      return null;
     const model = kfoCardModelFor(entry.component, sheet);
     if (!model)
       return null;
     const { size } = kfoCardUnder(model, sheet, layout.soloRect, { labelSize, scale }), rect2 = modSoloCardRect(layout, size);
     const layoutOf2 = kfoCardLayout(model, rect2, size);
-    const settingsModel = model.kind === "solo" && !soloHeld(ctx.runtime.soloStore, entry.component) ? soloSettingsModelFor(entry.component) : null, row = size.row;
+    const settingsModel = model.kind === "solo" && !soloHeld(ctx.runtime.soloStore, target) ? soloSettingsModelFor(entry.component) : null, row = size.row;
     const place = settingsModel && modSoloSettingsPlace(layout, rect2, (width) => kfoSettingsLines(settingsModel, width - row * 0.44, row) * KFO_SETTINGS_LINE_ROWS * row, kfoSettingsMinWidth(settingsModel, row));
     const settings = place ? settingsStrip(settingsModel, place.box, row) : null, inColumn = place?.at === "column";
     const patternRect = model.kind === "solo" ? modSoloPatternRect(layout, rect2, inColumn ? place.box : null) : null;
     const patternLayout = patternRect ? kfoPatternLayout(patternRect, size.row * MOD_KFO_ROTATE_ROWS) : null;
     const patterns = patternLayout ? { layout: patternLayout, controls: kfoPatternControls(model, patternLayout), shapes: soloPatterns(entry) } : null;
     const titleAt = modSoloTitleRect(layout, settings && !inColumn ? place.box : null);
-    return { model, size, rect: rect2, layout: layoutOf2, controls: kfoCardControls(model, layoutOf2), patterns, settings, triggers: triggerList(entry.component, settings, sheet, { labelSize, scale }), title: titleAt && { ...titleAt, words: soloTriggered(ctx.runtime.soloStore, entry.component.id) ? MOD_SOLO_KTT_TITLE : undefined } };
+    return { model, size, rect: rect2, layout: layoutOf2, controls: kfoCardControls(model, layoutOf2), patterns, settings, triggers: triggerList(entry.component, settings, sheet, { labelSize, scale }), title: titleAt && { ...titleAt, words: soloTriggered(ctx.runtime.soloStore, target.id) ? MOD_SOLO_KTT_TITLE : undefined } };
   }
   function soloPatterns(entry) {
-    const outline = componentOutline(entry.component, entry.geometry), handles = soloControls(entry.component), family = handles.length ? motionFamily(handles[0]) : null;
+    const target = activeSlotComponent(entry.component);
+    const outline = componentOutline(entry.component, entry.geometry), handles = soloControls(target), family = handles.length ? motionFamily(handles[0]) : null;
     return [1, 2, 3].map((slot) => {
-      const turn = soloSlotRotation(ctx.runtime.soloStore, entry.component.id, slot);
+      const turn = soloSlotRotation(ctx.runtime.soloStore, target.id, slot);
       return { outline, family, rotation: turn, paths: handles.map((handle) => (soloSlotMotion(ctx.runtime.soloStore, handle, slot)?.points || []).map((point) => motionSheetPoint(handle, entry.geometry, rotateMotionPoint(motionFamily(handle), point, turn)))) };
     });
   }
@@ -25859,10 +26331,11 @@ function createModHost(ctx) {
       const runtime = ctx.runtime.motionStateFor(component);
       return kfoCardModel({ componentId: component.id, kind: "kfo", slot: runtime.slot, filled: [1, 2, 3].map((slot) => slotFilled(runtime, slot)), recorded: [1, 2, 3].map((slot) => slotRecorded(runtime, slot)), playing: runtime.playing && !recordHeld(runtime), placing: runtime.placing, armed: runtime.armed, recording: runtime.recording });
     }
-    if (!soloControls(component).length)
+    const target = activeSlotComponent(component);
+    if (!target || !soloControls(target).length)
       return null;
-    const solo = soloOf(ctx.runtime.soloStore, component.id);
-    return kfoCardModel({ componentId: component.id, kind: "solo", slot: solo.slot, filled: [1, 2, 3].map((slot) => soloSlotFilled(ctx.runtime.soloStore, component, slot)), recorded: [1, 2, 3].map((slot) => soloSlotRecorded(ctx.runtime.soloStore, component, slot)), playing: soloPlaying(ctx.runtime.soloStore, component) && !soloHeld(ctx.runtime.soloStore, component), placing: solo.placing, armed: solo.armed, recording: soloRecording(ctx.runtime.soloStore, component), blocked: Boolean(auxDriverOf(component, sheet)) });
+    const solo = soloOf(ctx.runtime.soloStore, target.id);
+    return kfoCardModel({ componentId: component.id, kind: "solo", slot: solo.slot, filled: [1, 2, 3].map((slot) => soloSlotFilled(ctx.runtime.soloStore, target, slot)), recorded: [1, 2, 3].map((slot) => soloSlotRecorded(ctx.runtime.soloStore, target, slot)), playing: soloPlaying(ctx.runtime.soloStore, target) && !soloHeld(ctx.runtime.soloStore, target), placing: solo.placing, armed: solo.armed, recording: soloRecording(ctx.runtime.soloStore, target), blocked: Boolean(auxDriverOf(target, sheet)) });
   }
   const auxDriverOf = (component, sheet = ctx.layout2ForProject()) => {
     const recorders = pageRecorders(sheet);
@@ -25875,7 +26348,8 @@ function createModHost(ctx) {
       const runtime = ctx.runtime.motionRuntime.get(component.id);
       return runtime?.recording ? "recording" : runtime?.armed ? "armed" : null;
     }
-    return soloRecording(ctx.runtime.soloStore, component) ? "recording" : soloArmed(ctx.runtime.soloStore, component.id) ? "armed" : null;
+    const target = activeSlotComponent(component);
+    return target ? soloRecording(ctx.runtime.soloStore, target) ? "recording" : soloArmed(ctx.runtime.soloStore, target.id) ? "armed" : null : null;
   }
   function modTitleInAreas(sheet) {
     if (connectActive() || kfoModeRecorder(sheet))
@@ -25933,14 +26407,14 @@ function createModHost(ctx) {
     const solo = surface.solo ? renderKfoCardSvg(surface.solo.model, surface.solo.layout, { ...options, design: surface.design, unit: surface.solo.size.unit, attributes: `style="left:${surface.solo.rect.x}px;top:${surface.solo.rect.y}px"` }) : "";
     const more = surface.more ? renderMoreSettingsCardSvg(surface.more.model, surface.more.layout, { ...options, design: surface.design, unit: surface.more.size.unit, attributes: `style="left:${surface.more.rect.x}px;top:${surface.more.rect.y}px"` }) : "";
     const targets = surface.targets ? renderModTargetsCardSvg(surface.targets.model, surface.targets.layout, { ...options, design: surface.design, unit: surface.targets.size.unit, attributes: `style="left:${surface.targets.rect.x}px;top:${surface.targets.rect.y}px"` }) : "";
-    const info = surface.info ? renderInfoCardSvg(surface.info.model, surface.info.layout, { ...options, design: surface.design, unit: surface.info.size.unit, attributes: `style="left:${surface.info.rect.x}px;top:${surface.info.rect.y}px"` }) : "";
+    const boxSwitcher = surface.boxSwitcher ? renderBoxSwitcherCardSvg(surface.boxSwitcher.model, surface.boxSwitcher.layout, { ...options, design: surface.design, unit: surface.boxSwitcher.size.unit, attributes: `style="left:${surface.boxSwitcher.rect.x}px;top:${surface.boxSwitcher.rect.y}px"` }) : "";
     const patterns = surface.solo?.patterns, rect2 = patterns?.layout.rect;
     const patternCards = patterns ? renderKfoPatternsSvg(surface.solo.model, patterns.layout, patterns.shapes, { ...options, design: surface.design, unit: surface.solo.size.unit, attributes: `style="left:${rect2.x}px;top:${rect2.y}px"` }) : "";
     const cardOptions = surface.solo && { ...options, design: surface.design, unit: surface.solo.size.unit }, at2 = (r) => `style="left:${r.x}px;top:${r.y}px"`, { settings = null, triggers = null } = surface.solo || {};
     const strip = settings ? renderKfoSettingsSvg(settings.model, settings.layout, { ...cardOptions, attributes: at2(settings.rect) }) : "";
     const list1 = triggers ? renderKttTriggerCardSvg(triggers.model, triggers.layout, { ...cardOptions, unit: triggers.size.unit, attributes: at2(triggers.rect) }) : "";
     const recording = surface.model.page === MOD_SOLO_PAGE ? modRecordingState(surface.entry.component) : null;
-    return renderModSurfaceSvg(surface.model, surface.layout, { ...options, design: surface.design, noParams: Boolean(surface.palette || surface.animation), recording, soloTitle: surface.solo?.title || null, pageTitle: surface.palette || surface.animation ? null : modPageTitleRect(surface.layout, surface.pageLabel, pageAreaRects(sheet, shownPageAreas(ctx.project()))) }) + palette + animation + solo + patternCards + strip + more + targets + info + list1;
+    return renderModSurfaceSvg(surface.model, surface.layout, { ...options, design: surface.design, noParams: Boolean(surface.palette || surface.animation), recording, soloTitle: surface.solo?.title || null, pageTitle: surface.palette || surface.animation ? null : modPageTitleRect(surface.layout, surface.pageLabel, pageAreaRects(sheet, shownPageAreas(ctx.project()))) }) + palette + animation + solo + patternCards + strip + more + targets + boxSwitcher + list1;
   }
   const bandVeiledCells = (layout) => layout.cells.filter((cell) => cell.components.some((component) => componentVeiled(component.id))).map((cell) => cell.id);
   function modOverlayMarkup(sheet) {
@@ -25975,8 +26449,16 @@ function createModHost(ctx) {
     const moving = Boolean(ctx.state.modLeaveAt) || Boolean(ctx.state.modEnterAt && now2 - ctx.state.modEnterAt < modMotionSpan());
     if (moving || shown2?.componentId !== id)
       ctx.state.modShift = null;
-    else if (JSON.stringify(shown2.window) !== JSON.stringify(window2))
-      ctx.state.modShift = { from: shown2.window, at: now2 };
+    else if (JSON.stringify(shown2.window) !== JSON.stringify(window2)) {
+      const stamp = now2;
+      ctx.state.modShift = { from: shown2.window, at: stamp };
+      setTimeout(() => {
+        if (ctx.state.modShift?.at !== stamp)
+          return;
+        ctx.state.modShift = null;
+        globalThis.document?.querySelector?.("#layout2-mod")?.classList?.remove("shifting");
+      }, modDesignFor().slideMs);
+    }
     return ctx.state.modShift && now2 - ctx.state.modShift.at < modDesignFor().slideMs ? { from: ctx.state.modShift.from } : null;
   }
   function kfoModeRecorder(sheet = ctx.layout2ForProject()) {
@@ -25996,14 +26478,16 @@ function createModHost(ctx) {
     return model.empty ? null : model;
   }
   function soloSettingsModelFor(component) {
-    const store = ctx.runtime.soloStore, ktt = soloTriggered(store, component.id), partId = ktt ? "motion.ktt" : "motion.kfo", raws = designerParameters(findPart(ctx.state.library, partId));
-    const rows = KFO_SETTINGS_PARAMS[partId].map((id) => raws.find((raw) => raw.id === id)).filter(Boolean).map((raw) => settingRow({ instanceId: SOLO_SETTINGS, paramId: raw.id }, raw, soloSetting(store, component, raw.id)));
+    const target = activeSlotComponent(component);
+    const store = ctx.runtime.soloStore, ktt = soloTriggered(store, target.id), partId = ktt ? "motion.ktt" : "motion.kfo", raws = designerParameters(findPart(ctx.state.library, partId));
+    const rows = KFO_SETTINGS_PARAMS[partId].map((id) => raws.find((raw) => raw.id === id)).filter(Boolean).map((raw) => settingRow({ instanceId: SOLO_SETTINGS, paramId: raw.id }, raw, soloSetting(store, target, raw.id)));
     return kfoSettingsModel({ componentId: component.id, kind: { ktt }, rows, trigger: ktt ? triggerWords(component) : null });
   }
   function triggerOf(component) {
     if (isMotionRecorder(component))
       return kttTrigger(component);
-    const { trigger } = soloOf(ctx.runtime.soloStore, component.id).settings;
+    const target = activeSlotComponent(component);
+    const { trigger } = soloOf(ctx.runtime.soloStore, target.id).settings;
     return kttLfoBlocks(ctx.project()).some((instance) => instance.id === trigger) ? trigger : KTT_TRIGGER_KEYS;
   }
   const triggerWords = (component) => ({ words: kttTriggerItems(component).find((item) => item.value === triggerOf(component))?.name || KFO_SETTINGS_WORDS.keys });
@@ -26118,11 +26602,17 @@ function createModHost(ctx) {
   function enterModMode(componentId) {
     if (!modModeOn(componentId) || tutorialActive())
       return;
+    const stamp = ctx.state.modEnterAt = performance.now();
     ctx.state.modComponent = componentId;
     ctx.state.modMode = true;
-    ctx.state.modEnterAt = performance.now();
     ctx.state.modLeaveAt = 0;
     ctx.state.modSelected = firstModParam(componentId);
+    setTimeout(() => {
+      if (ctx.state.modEnterAt !== stamp)
+        return;
+      ctx.state.modEnterAt = 0;
+      globalThis.document?.querySelector?.("#layout2-mod")?.classList?.remove("entering");
+    }, modMotionSpan());
   }
   const modModeOn = (componentId) => {
     const entry = modEntry(ctx.layout2ForProject(), componentId);
@@ -26397,7 +26887,12 @@ function createModHost(ctx) {
     return `<div class="mod-overlay help-overlay" id="layout2-help">${markup}</div>`;
   }
   const SOLO_SETTINGS = "solo";
-  const soloOfControl = (control) => control.instanceId === SOLO_SETTINGS ? modEntry(ctx.layout2ForProject(), control.componentId)?.component || null : null;
+  const soloOfControl = (control) => {
+    if (control.instanceId !== SOLO_SETTINGS)
+      return null;
+    const found = modEntry(ctx.layout2ForProject(), fxBoxComponentId(control.componentId))?.component || null;
+    return found ? activeSlotComponent(found) : null;
+  };
   function settingNow(control) {
     const component = soloOfControl(control);
     return component ? soloSetting(ctx.runtime.soloStore, component, control.paramId) : parameterBase({ instanceId: control.instanceId, paramId: control.paramId }, ctx.project(), ctx.state.library).value;
@@ -26406,8 +26901,8 @@ function createModHost(ctx) {
     if (control.control === "block-value")
       return settingPositionOf(control.format, settingNow(control));
     if (control.control === "param-level") {
-      const entry = modEntry(ctx.layout2ForProject(), control.componentId);
-      return entry ? num(pathValue(entry.component, control.pathId), 0) : 0;
+      const entry = modEntry(ctx.layout2ForProject(), fxBoxComponentId(control.componentId));
+      return entry ? num(pathValue(activeSlotComponent(entry.component), control.pathId), 0) : 0;
     }
     const item = control.control === "sum-level" ? sumFor(ctx.modRoutes, control.param) : ctx.modRoutes.routes.find((route) => route.id === control.routeId);
     return item ? toBipolar(item.polarity, item.level) : 0;
@@ -26600,21 +27095,23 @@ function createModHost(ctx) {
     if (control.control === "mod-page") {
       ctx.state.modPage = control.page;
       ctx.state.kttTriggerList = null;
-      if (control.page === MOD_MORE_PAGE)
-        blockInfo.load();
       return ctx.runtime.refresh();
     }
     if (control.control === "more-choice")
       return pressMoreChoice(control);
     if (control.control === "more-display")
       return pressMoreDisplay(control);
+    if (control.control === "box-slot") {
+      if (setBoxActive(ctx.project(), control.boxId, control.slotIndex)) {
+        ctx.state.morePage = { componentId: control.componentId, page: 0 };
+        ctx.sound.update(ctx.soundProject());
+        ctx.persist();
+      }
+      return ctx.runtime.refresh();
+    }
     if (control.control === "target-switch") {
       if (switchRoute(ctx.modRoutes, control.routeId, control.on))
         ctx.sound.update(ctx.soundProject());
-      return ctx.runtime.refresh();
-    }
-    if (control.control === "info-page") {
-      ctx.state.infoPage = { componentId: control.componentId, instanceId: control.instanceId, page: clamp(control.page + control.step, 0, control.pages - 1) };
       return ctx.runtime.refresh();
     }
     if (control.control === "more-page") {
@@ -26639,14 +27136,21 @@ function createModHost(ctx) {
     ctx.runtime.refresh();
   }
   function pressKfoControl(control) {
-    const sheet = ctx.layout2ForProject(), component = modEntry(sheet, control.componentId)?.component;
-    if (!component)
+    const sheet = ctx.layout2ForProject(), placed2 = modEntry(sheet, fxBoxComponentId(control.componentId))?.component;
+    if (!placed2)
       return;
     if (control.control === "kfo-more") {
-      ctx.state.kfoMore = ctx.state.kfoMore === component.id ? null : component.id;
+      ctx.state.kfoMore = ctx.state.kfoMore === placed2.id ? null : placed2.id;
       ctx.state.kttTriggerList = null;
       return ctx.runtime.refresh();
     }
+    if (control.control === "kfo-trigger-change") {
+      ctx.state.kttTriggerList = ctx.state.kttTriggerList === placed2.id ? null : placed2.id;
+      return ctx.runtime.refresh();
+    }
+    const component = isMotionRecorder(placed2) ? placed2 : activeSlotComponent(placed2);
+    if (!component)
+      return;
     const ownSolo = !isMotionRecorder(component);
     if (control.control === "kfo-kind" && ownSolo) {
       setSoloTriggered(ctx.runtime.soloStore, component, control.ktt === true);
@@ -26669,10 +27173,6 @@ function createModHost(ctx) {
       ctx.state.kttTriggerList = null;
       ctx.persist();
       ctx.sound.update(ctx.soundProject());
-      return ctx.runtime.refresh();
-    }
-    if (control.control === "kfo-trigger-change") {
-      ctx.state.kttTriggerList = ctx.state.kttTriggerList === component.id ? null : component.id;
       return ctx.runtime.refresh();
     }
     if (control.control === "kfo-trigger") {
@@ -27927,6 +28427,8 @@ function createAction(options) {
       state.modSelected = item.param;
       modHost.refreshModOverlay();
     }
+    const items = (all || (item ? [{ target: item, player: 0 }] : [])).map(({ target }) => target).filter(Boolean);
+    runtime.motion.syncDrivenHover(items);
     const button = (one) => one.action === "press" && Boolean(opt.root.querySelector?.(`[data-owner-component-id="${cssEscape(one.componentId)}"] [data-page-press="${cssEscape(String(one.part))}"]`));
     const targeted = (all || [{ target: item, player: 0 }]).filter(({ target }) => target?.componentId && target.kind !== "mod");
     if (!targeted.length) {

@@ -1,17 +1,28 @@
-/** fx.room-reverb as a uniform module (Module.hpp): stereo in and out, processed in place with Mix. */
+/** fx.multi-reverb as a uniform module (Module.hpp): stereo in and out, processed in place with Mix. */
 #pragma once
 
-#include "../fx/RoomReverb.hpp"
+#include "../fx/MultiReverb.hpp"
 #include "Module.hpp"
 
 namespace dsp {
 namespace adapter {
 
-class FxRoomReverb : public Wrapper<FxRoomReverb, 5> {
+class FxMultiReverb : public Wrapper<FxMultiReverb, 10> {
  public:
-  static constexpr const char* ID = "fx.room-reverb";
-  enum Param : int { Size, Length, Color, Crossover, Mix };
-  static constexpr ParamInfo PARAMS[] = {{"size", 8}, {"length", 1.5}, {"color", 0}, {"crossover", 120}, {"mix", 0.25}};
+  static constexpr const char* ID = "fx.multi-reverb";
+  enum Param : int { Size, Length, Crossover, Type, Springs, Taps, PreDelay, Modulation, Bloom, Mix };
+  static constexpr ParamInfo PARAMS[] = {
+      {"size", 8},
+      {"length", 1.5},
+      {"crossover", 120},
+      {"type", MultiReverb::Room},
+      {"springs", 0},
+      {"taps", 1},
+      {"predelay", 15},
+      {"modulation", 0.4},
+      {"bloom", 0.75},
+      {"mix", 0.25},
+  };
   enum Port : int { AudioIn, AudioOut, PORT_COUNT };
   static constexpr PortInfo PORTS[] = {
       {"audio-in", Direction::In, Kind::Audio, Rate::Sample, 2},
@@ -39,9 +50,12 @@ class FxRoomReverb : public Wrapper<FxRoomReverb, 5> {
   }
 
  private:
-  void apply() noexcept { fx.setParams(values[Size], values[Length], values[Color], values[Crossover]); }
+  void apply() noexcept {
+    fx.setParams(values[Size], values[Length], values[Crossover], values[Type], values[Springs], values[Taps], values[Modulation],
+                 values[Bloom], values[PreDelay]);
+  }
 
-  RoomReverb fx;
+  MultiReverb fx;
 };
 
 }  // namespace adapter

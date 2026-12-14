@@ -3,7 +3,7 @@
  * Linkwitz-Riley 24 dB/oct crossover: two stages cascaded per band, the low band's low-pass outputs and the high band's
  * high-pass outputs, and low + high is an allpass (flat magnitude, each band −6 dB at the crossover). The stage stays
  * stable while its coefficients move, so a crossover can glide or jump. Coefficients come from `coefficients(g)` with
- * g = tan(π · fc / sampleRate). Used wherever a crossover splits a signal (fx.crossover-split, fx.room-reverb, fx.rotary-speaker).
+ * g = tan(π · fc / sampleRate). Used wherever a crossover splits a signal (fx.crossover-split, fx.multi-reverb, fx.rotary-speaker).
  */
 #pragma once
 

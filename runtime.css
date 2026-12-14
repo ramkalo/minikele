@@ -1,6 +1,16 @@
 /* The runtime's page styles: the sheet a project plays on, its background and page areas, and mod mode's overlay,
    surface and cards. Test mode (public/index.html) and every exported synth load this same file, so a page is
-   framed and mod mode lays out identically in both; library/ui/layout.css draws the components themselves. */
+   framed and mod mode lays out identically in both; library/ui/layout.css draws the components themselves.
+
+   Stacking ladders (strict bottom-to-top, enforced by src/runtime/runtime.test.js):
+   - Sheet (.layout2-sheet, isolation: isolate): .page-area-frame (-1) < .layout2-sheet-background (0) <
+     .layout2-network (1) < .page-area (2) < .mod-overlay (5) < .tutorial-overlay (6) < .mod-pick-banner (7) <
+     .help-overlay (8).
+   - Mod surface (.mod-surface-overlay): .mod-surface-under (1) < .mod-surface-ring (2) < .mod-kfo-veil (3) <
+     .mod-band-sheet (4) < .mod-surface (5) < .mod-card (6) < .ktt-trigger-card (7).
+   - Viewport (position: fixed): .palette-field-input (700) < .lemnos-start (800) < .lemnos-update (900) <
+     .lemnos-diagram (1000) < .lemnos-handbook (1010) < .lemnos-animation-warning (1020) <
+     .lemnos-prescreen (1030) < .lemnos-toast (1040). */
 .layout2-sheet {
   position: relative; margin: 0; overflow: visible; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;
   box-shadow: 0 0 0 1px var(--line-bright), 12px 12px 0 #06080c;
@@ -22,7 +32,7 @@
 .layout2-sheet .page-area { position: absolute; z-index: 2; overflow: visible; }
 /* With page areas on, the sheet's border and drop shadow go around the page and its areas together (renderPageAreas). */
 .layout2-sheet.has-page-areas { box-shadow: none; }
-.layout2-sheet .page-area-frame { position: absolute; z-index: 0; pointer-events: none; box-shadow: 0 0 0 1px var(--line-bright), 12px 12px 0 #06080c; }
+.layout2-sheet .page-area-frame { position: absolute; z-index: -1; pointer-events: none; box-shadow: 0 0 0 1px var(--line-bright), 12px 12px 0 #06080c; }
 .layout2-sheet.testing { cursor: default; background-image: none; }
 .layout2-sheet.testing .layout2-slots,
 .layout2-sheet.testing .layout2-pin,
@@ -42,17 +52,25 @@
    takes no presses. --mod-ago is how far into either a redraw lands, so a redraw picks it up where it was. */
 .layout2-sheet .mod-surface-overlay { --mod-fade-ms: calc(var(--mod-slide-ms, 320ms) * .5); }
 .layout2-sheet .mod-surface-overlay > .mod-card { left: 0; top: 0; }
+/* The KTT trigger list pops over its settings strip and sibling cards. */
+.layout2-sheet .mod-surface-overlay > .ktt-trigger-card { z-index: 7; }
 /* Mod mode on a KFO (mod-surface.js renderModKfoVeilSvg): the veil takes no pointer, so the page's dots under it take the presses. */
-.layout2-sheet .mod-surface-overlay > .mod-kfo-veil { pointer-events: none; }
+.layout2-sheet .mod-surface-overlay > .mod-kfo-veil { pointer-events: none; z-index: 3; }
 /* Mod mode on a KFO, LFOs or ENVs hides the page areas' buttons (they take no press there): its title goes in their strip (modKfoTitleRect, modPageTitleRect). */
 .layout2-sheet.mod-area-title .page-area { visibility: hidden; }
 /* The window is cut off at the page's edges: the backdrop never paints past the page. */
 .layout2-sheet .mod-surface-overlay .mod-surface-under, .layout2-sheet .mod-surface-overlay .mod-surface-ring { pointer-events: none; overflow: hidden; }
-/* The backdrop is holed by a mask, which takes no part in hit testing: an unpainted path with the window cut out takes the presses the surface keeps from the page. */
+.layout2-sheet .mod-surface-overlay .mod-surface-under { z-index: 1; }
+.layout2-sheet .mod-surface-overlay .mod-surface-under .mod-surface-paint, .layout2-sheet .mod-surface-overlay .mod-surface-under .mod-surface-hit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.layout2-sheet .mod-surface-overlay .mod-surface-under .mod-surface-mask { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+/* Settled, .mod-surface-paint is cut out by a static GPU clip-path; only the swoop/shift transitions switch it to the scaling SVG mask. */
+.layout2-sheet .mod-surface-overlay:is(.entering, .leaving, .shifting) > .mod-surface-under .mod-surface-paint { clip-path: none !important; mask: url(#mod-surface-hole); -webkit-mask: url(#mod-surface-hole); }
+.layout2-sheet .mod-surface-overlay .mod-surface-ring { z-index: 2; }
+/* The backdrop's clip-path / mask takes no part in hit testing: an unpainted path with the window cut out takes the presses the surface keeps from the page. */
 .layout2-sheet .mod-surface-overlay .mod-surface-block { pointer-events: fill; }
-.layout2-sheet .mod-surface-overlay .mod-surface { pointer-events: none; z-index: 7; }
+.layout2-sheet .mod-surface-overlay .mod-surface { pointer-events: none; z-index: 5; }
 .layout2-sheet .mod-surface-overlay .mod-surface .mod-control { pointer-events: auto; cursor: pointer; }
-.layout2-sheet .mod-surface-overlay .mod-band-sheet { position: absolute; z-index: 6; pointer-events: auto; }
+.layout2-sheet .mod-surface-overlay .mod-band-sheet { position: absolute; z-index: 4; pointer-events: auto; }
 .layout2-sheet .mod-surface-overlay.entering > .mod-surface-under .mod-window-hole, .layout2-sheet .mod-surface-overlay.entering > .mod-surface-ring .mod-window-ring { animation: mod-ring-swoop var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
 .layout2-sheet .mod-surface-overlay.leaving > .mod-surface-under .mod-window-hole, .layout2-sheet .mod-surface-overlay.leaving > .mod-surface-ring .mod-window-ring { animation: mod-ring-swoop var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(var(--mod-fade-ms) - var(--mod-ago, 0ms)) reverse both; }
 .layout2-sheet .mod-surface-overlay.entering > :not(.mod-surface-under, .mod-surface-ring) { animation: mod-fade var(--mod-fade-ms) ease calc(var(--mod-slide-ms, 320ms) - var(--mod-ago, 0ms)) both; }
@@ -71,6 +89,7 @@
 /* Tutorial mode (library/ui/tutorial.js): no surface over the page; its window paints only outlines, the page's background
    showing through. The window and everything in it slide in from its side (`.entering` on the overlay, --tutorial-from the
    window's width) over --mod-slide-ms, and out again (`.leaving`), taking no presses meanwhile. */
+.layout2-sheet .tutorial-overlay { z-index: 6; }
 .layout2-sheet .tutorial-overlay.entering > .mod-card { animation: tutorial-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) both; }
 .layout2-sheet .tutorial-overlay.leaving > .mod-card { animation: tutorial-slide var(--mod-slide-ms, 320ms) cubic-bezier(.2, .7, .3, 1) calc(0ms - var(--mod-ago, 0ms)) reverse both; }
 .layout2-sheet .tutorial-overlay.leaving, .layout2-sheet .tutorial-overlay.leaving * { pointer-events: none !important; }
@@ -84,7 +103,7 @@
 @keyframes mod-fade { from { opacity: 0; } to { opacity: 1; } }
 /* The Help card floats above mod mode's cards. */
 .layout2-sheet .help-overlay { z-index: 8; }
-.mod-pick-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: baseline; gap: 10px; max-width: calc(100% - 32px); padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: rgba(10, 13, 18, .88); color: #e8edf2; font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+.mod-pick-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 7; display: flex; align-items: baseline; gap: 10px; max-width: calc(100% - 32px); padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: rgba(10, 13, 18, .88); color: #e8edf2; font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 .mod-pick-banner span { overflow: hidden; text-overflow: ellipsis; }
 .mod-pick-banner small { opacity: .6; }
 .mod-control { cursor: pointer; }
@@ -93,15 +112,15 @@
 .mod-control[data-mod-control="more-number"] { cursor: text; }
 /* The palette dialogs (palette-dialogs.js): a name or hex box over the control pressed, and the hidden color
    input a swatch opens. The editor's colors where it sets them, else an export's. */
-.palette-field-input { position: fixed; z-index: 1000; box-sizing: border-box; padding: 0 4px; font-family: var(--lm-component-family); font-weight: var(--lm-component-weight); font-size: var(--lm-component-size); letter-spacing: var(--lm-component-tracking); text-transform: var(--lm-component-case, none); line-height: 1; color: var(--text, #d8dee9); background: var(--panel, #171a21); border: 1px solid var(--accent, #6ee7b7); border-radius: 3px; outline: none; }
+.palette-field-input { position: fixed; z-index: 700; box-sizing: border-box; padding: 0 4px; font-family: var(--lm-component-family); font-weight: var(--lm-component-weight); font-size: var(--lm-component-size); letter-spacing: var(--lm-component-tracking); text-transform: var(--lm-component-case, none); line-height: 1; color: var(--text, #d8dee9); background: var(--panel, #171a21); border: 1px solid var(--accent, #6ee7b7); border-radius: 3px; outline: none; }
 .palette-swatch-input { position: fixed; left: 50%; top: 50%; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 /* Text over the synth (the note, the banner, the handbook, the diagram) is in the project's four text styles, by use
    (library/ui/text-styles.js TEXT_USES): the runtime publishes them on the document (page-runtime.js publishIndicatorLook). */
 /* An export's short note (palette-dialogs.js; the editor shows its own toast). */
-.lemnos-toast { position: fixed; z-index: 1001; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 6px 12px; font-family: var(--lm-component-family); font-weight: var(--lm-component-weight); font-size: var(--lm-component-size); letter-spacing: var(--lm-component-tracking); text-transform: var(--lm-component-case, none); line-height: 1.4; color: var(--text, #d8dee9); background: var(--panel, #171a21); border: 1px solid var(--accent, #6ee7b7); border-radius: 3px; pointer-events: none; }
+.lemnos-toast { position: fixed; z-index: 1040; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 6px 12px; font-family: var(--lm-component-family); font-weight: var(--lm-component-weight); font-size: var(--lm-component-size); letter-spacing: var(--lm-component-tracking); text-transform: var(--lm-component-case, none); line-height: 1.4; color: var(--text, #d8dee9); background: var(--panel, #171a21); border: 1px solid var(--accent, #6ee7b7); border-radius: 3px; pointer-events: none; }
 /* The learner handbook a handbook button opens (handbook-dialog.js): a page over the whole synth, in the project's
    color groups (its variables are set on the overlay). The pointer shows over it whatever the action hid. */
-.lemnos-handbook { position: fixed; inset: 0; z-index: 1000; display: flex; padding: 2vmin; box-sizing: border-box; background: var(--handbook-page); color: var(--handbook-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.55; }
+.lemnos-handbook { position: fixed; inset: 0; z-index: 1010; display: flex; padding: 2vmin; box-sizing: border-box; background: var(--handbook-page); color: var(--handbook-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.55; }
 .lemnos-handbook-card { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; box-sizing: border-box; background: var(--handbook-card); border: 1px solid var(--handbook-lines); border-radius: 6px; }
 .lemnos-handbook-top { display: flex; gap: 10px; }
 .lemnos-handbook-search { flex: 1; min-width: 0; padding: 6px 10px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--handbook-lines); border-radius: 4px; outline: none; }
@@ -147,7 +166,7 @@ html .lemnos-handbook button:not(:disabled), html .lemnos-handbook-scroll, html 
 /* The prescreen a player on a small screen sees first (prescreen.js): a page over the whole synth, in the project's
    color groups (its variables are set on the overlay), its words paragraph text. The pointer shows over it whatever
    the action hid. */
-.lemnos-prescreen { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 6vmin; box-sizing: border-box; background: var(--prescreen-page); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.55; text-align: center; }
+.lemnos-prescreen { position: fixed; inset: 0; z-index: 1030; display: flex; align-items: center; justify-content: center; padding: 6vmin; box-sizing: border-box; background: var(--prescreen-page); color: var(--prescreen-text); font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.55; text-align: center; }
 .lemnos-prescreen-card { max-width: 60ch; display: flex; flex-direction: column; align-items: center; gap: 4vmin; padding: 6vmin; box-sizing: border-box; background: var(--prescreen-card); border: 1px solid var(--prescreen-lines); border-radius: 6px; }
 .lemnos-prescreen p { margin: 0; }
 .lemnos-prescreen button { padding: 10px 24px; font: inherit; color: inherit; background: var(--prescreen-button); border: 1px solid var(--prescreen-lines); border-radius: 4px; }
@@ -249,7 +268,7 @@ html .lemnos-update, html .lemnos-update * { cursor: auto !important; }
 html .lemnos-update button { cursor: pointer !important; }
 /* The background animation warning (animation-warning.js): a card over the whole window, in the prescreen's colors and
    paragraph text, with Turn On and Keep Off. */
-.lemnos-animation-warning { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 4vmin; box-sizing: border-box; background: var(--prescreen-page); }
+.lemnos-animation-warning { position: fixed; inset: 0; z-index: 1020; display: flex; align-items: center; justify-content: center; padding: 4vmin; box-sizing: border-box; background: var(--prescreen-page); }
 .lemnos-animation-warning-card { max-width: min(48ch, 100%); display: flex; flex-direction: column; gap: 3vmin; padding: 4vmin; box-sizing: border-box; background: var(--prescreen-card); color: var(--prescreen-text); border: 1px solid var(--prescreen-lines); border-radius: 6px; font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; }
 .lemnos-animation-warning-card p { margin: 0; }
 .lemnos-animation-warning-buttons { display: flex; justify-content: center; gap: 2vmin; }
