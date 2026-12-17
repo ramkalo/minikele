@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static-assets-only Worker serving the Minikele browser demo, embedded by packages/web at /demo.
+  // ./minikele is a git submodule of the built demo repo; bump it with `git submodule update --remote`.
+  "name": "distrokele-demo",
+  "compatibility_date": "2025-09-02",
+  "workers_dev": true,
+  "preview_urls": false,
+  // "routes": [{ "pattern": "demo.example.com", "custom_domain": true }]
+}
