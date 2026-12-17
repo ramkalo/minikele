@@ -6,5 +6,8 @@
   "compatibility_date": "2025-09-02",
   "workers_dev": true,
   "preview_urls": false,
+  "assets": {
+    "directory": "."
+  },
   // "routes": [{ "pattern": "demo.example.com", "custom_domain": true }]
 }
