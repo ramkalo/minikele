@@ -1,0 +1,7 @@
+node_modules
+.git
+.github
+wrangler.jsonc
+.assetsignore
+*.md
+issues.json
