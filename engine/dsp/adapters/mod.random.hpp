@@ -33,6 +33,12 @@ class ModRandom : public Wrapper<ModRandom, 4> {
   /** The output now as 0..1 (−100 is 0, +100 is 1), for a pad that shows it. */
   double value() const noexcept { return (random.value() + 1) * 0.5; }
 
+  /** Steps the clock forward without writing an output buffer (for quiet voices so the clock runs free). */
+  void advance(int n) DSP_NONBLOCKING {
+    if (takeDirty()) apply();
+    random.advance(n);
+  }
+
   void process(const Io& io, int offset, int n) DSP_NONBLOCKING {
     if (takeDirty()) apply();
     if (float* out = io.channel(Out, 0)) random.process(out, offset, n);

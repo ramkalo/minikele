@@ -2109,6 +2109,448 @@ function roomReverbPadGeometry(component) {
   };
 }
 
+// library/ui/hax-display.js
+var HAX_SLOTS = 4;
+var HAX_PARTIALS = 64;
+var HAX_DISPLAY_PARTIALS = 32;
+var HAX_EXP_RATE = 0.22;
+var HAX_DISPLAY_DB_BOTTOM = -48;
+var HAX_START_MIN = 1;
+var HAX_START_MAX = 7;
+var HAX_SEQUENCE_LABELS = Object.freeze([
+  "Even",
+  "Odd",
+  "Prime",
+  "Non-prime",
+  "MajTriad",
+  "Oct+5th",
+  "Fibonacci",
+  "Pow2",
+  "Squares",
+  "3X",
+  "4X",
+  "5X",
+  "6X"
+]);
+var HAX_DROPOFF_LABELS = Object.freeze([
+  "Flat",
+  "1/√n",
+  "1/n",
+  "Exp",
+  "1/n²",
+  "1/n³",
+  "1/n⁴"
+]);
+var HAX_DEFAULT_SOURCE = Object.freeze({
+  fundamental: 1,
+  slots: Object.freeze([
+    Object.freeze({ mix: 0.5, harmonic: 0, dropOff: 2, start: 1 }),
+    Object.freeze({ mix: 0, harmonic: 1, dropOff: 2, start: 1 }),
+    Object.freeze({ mix: 0, harmonic: 2, dropOff: 2, start: 1 }),
+    Object.freeze({ mix: 0, harmonic: 4, dropOff: 2, start: 1 })
+  ])
+});
+var normalizeHaxDisplay = (display) => ({ instanceId: typeof display?.instanceId === "string" ? display.instanceId : "" });
+var haxDisplayBlockId = (component) => component?.haxDisplay?.instanceId || "";
+function isPrime(n) {
+  if (n < 2)
+    return false;
+  if (n === 2 || n === 3)
+    return true;
+  if (n % 2 === 0 || n % 3 === 0)
+    return false;
+  for (let i = 5;i * i <= n; i += 6)
+    if (n % i === 0 || n % (i + 2) === 0)
+      return false;
+  return true;
+}
+function isMajTriad(n) {
+  if (n < 2 || n === 3)
+    return false;
+  let k = n;
+  while ((k & 1) === 0)
+    k >>= 1;
+  return k === 1 || k === 3 || k === 5;
+}
+function isOctFifth(n) {
+  if (n < 2)
+    return false;
+  let k = n;
+  while ((k & 1) === 0)
+    k >>= 1;
+  return k === 1 || k === 3;
+}
+var FIBONACCI = new Set([2, 3, 5, 8, 13, 21, 34, 55]);
+var isPow2 = (n) => n >= 2 && (n & n - 1) === 0;
+var isSquare = (n) => {
+  if (n < 4)
+    return false;
+  const r = Math.round(Math.sqrt(n));
+  return r * r === n;
+};
+function haxSequenceMask(seq, n) {
+  if (n < 2 || n > HAX_PARTIALS)
+    return 0;
+  switch (seq) {
+    case 0:
+      return n % 2 === 0 ? 1 : 0;
+    case 1:
+      return n % 2 === 1 ? 1 : 0;
+    case 2:
+      return isPrime(n) ? 1 : 0;
+    case 3:
+      return n >= 4 && !isPrime(n) ? 1 : 0;
+    case 4:
+      return isMajTriad(n) ? 1 : 0;
+    case 5:
+      return isOctFifth(n) ? 1 : 0;
+    case 6:
+      return FIBONACCI.has(n) ? 1 : 0;
+    case 7:
+      return isPow2(n) ? 1 : 0;
+    case 8:
+      return isSquare(n) ? 1 : 0;
+    case 9:
+      return n % 3 === 0 ? 1 : 0;
+    case 10:
+      return n % 4 === 0 ? 1 : 0;
+    case 11:
+      return n % 5 === 0 ? 1 : 0;
+    case 12:
+      return n % 6 === 0 ? 1 : 0;
+    default:
+      return 0;
+  }
+}
+function haxDropOffWeight(curve, n) {
+  switch (curve) {
+    case 0:
+      return 1;
+    case 1:
+      return 1 / Math.sqrt(n);
+    case 2:
+      return 1 / n;
+    case 3:
+      return Math.exp(-HAX_EXP_RATE * (n - 1));
+    case 4:
+      return 1 / (n * n);
+    case 5:
+      return 1 / (n * n * n);
+    case 6:
+      return 1 / (n * n * n * n);
+    default:
+      return 1;
+  }
+}
+function normalizeHaxSource(source) {
+  if (!source)
+    return null;
+  const maxH = HAX_SEQUENCE_LABELS.length - 1, maxD = HAX_DROPOFF_LABELS.length - 1;
+  const rawSlots = Array.isArray(source.slots) ? source.slots : [];
+  const slots = Array.from({ length: HAX_SLOTS }, (_, i) => {
+    const slot = rawSlots[i] || HAX_DEFAULT_SOURCE.slots[i];
+    return {
+      mix: clamp(num(slot?.mix, 0), 0, 1),
+      harmonic: clamp(num(slot?.harmonic, 0), 0, maxH),
+      dropOff: clamp(num(slot?.dropOff, 2), 0, maxD),
+      start: clamp(num(slot?.start, HAX_START_MIN), HAX_START_MIN, HAX_START_MAX)
+    };
+  });
+  return { fundamental: clamp(num(source.fundamental, 1), 0, 1), slots };
+}
+function computeHaxAmplitudes(source, count = HAX_PARTIALS) {
+  const norm = normalizeHaxSource(source) || HAX_DEFAULT_SOURCE;
+  const maxH = HAX_SEQUENCE_LABELS.length - 1, maxD = HAX_DROPOFF_LABELS.length - 1;
+  const out = new Array(count).fill(0);
+  out[0] = norm.fundamental;
+  const parsed = norm.slots.map((s) => {
+    const h0 = Math.floor(s.harmonic), h1 = Math.min(h0 + 1, maxH), hf = s.harmonic - h0;
+    const d0 = Math.floor(s.dropOff), d1 = Math.min(d0 + 1, maxD), df = s.dropOff - d0;
+    return { mix: s.mix, start: s.start, h0, h1, hf, d0, d1, df, rank0: 0, rank1: 0 };
+  });
+  for (let n = 2;n <= count; n++) {
+    let total = 0, weightSum = 0;
+    for (const s of parsed) {
+      if (s.mix <= 0)
+        continue;
+      let m0 = 0;
+      if (haxSequenceMask(s.h0, n) > 0) {
+        s.rank0++;
+        m0 = clamp(s.rank0 - (s.start - 1), 0, 1);
+      }
+      let m1 = 0;
+      if (haxSequenceMask(s.h1, n) > 0) {
+        s.rank1++;
+        m1 = clamp(s.rank1 - (s.start - 1), 0, 1);
+      }
+      const mask = m0 * (1 - s.hf) + m1 * s.hf;
+      if (mask <= 0)
+        continue;
+      const w = s.mix * mask;
+      const drop = haxDropOffWeight(s.d0, n) * (1 - s.df) + haxDropOffWeight(s.d1, n) * s.df;
+      total += w * drop;
+      weightSum += w;
+    }
+    out[n - 1] = weightSum > 1 ? total / weightSum : total;
+  }
+  return out;
+}
+function haxDisplayLevels(source, count = HAX_DISPLAY_PARTIALS) {
+  if (!source)
+    return null;
+  const amps = computeHaxAmplitudes(source, count);
+  return amps.map((a) => a <= 0 ? 0 : clamp((20 * Math.log10(a) - HAX_DISPLAY_DB_BOTTOM) / -HAX_DISPLAY_DB_BOTTOM, 0, 1));
+}
+var haxDisplayLevel = (levels, index) => num(levels?.[index], 0);
+function haxDisplayBands(component, geometry, steps = 1, count = HAX_DISPLAY_PARTIALS) {
+  const segs = Math.max(1, Math.round(num(steps, 1)));
+  const lines = Array.from({ length: count + 1 }, (_, line) => Array.from({ length: segs + 1 }, (_2, step) => {
+    const point = componentMapPoint(component, geometry, line / count, step / segs);
+    return { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100 };
+  }));
+  return Array.from({ length: count }, (_, band) => [...lines[band + 1], ...[...lines[band]].reverse()]);
+}
+var CASCADE_ROWS = 5;
+var CASCADE_TOP = 0.12;
+var CASCADE_BOTTOM = 0.88;
+function haxDisplayLabels(component, geometry, count = HAX_DISPLAY_PARTIALS) {
+  const rowStep = CASCADE_ROWS > 1 ? (CASCADE_BOTTOM - CASCADE_TOP) / (CASCADE_ROWS - 1) : 0;
+  return Array.from({ length: count }, (_, index) => {
+    const u = (index + 0.5) / count;
+    const v = CASCADE_TOP + index % CASCADE_ROWS * rowStep;
+    const point = componentMapPoint(component, geometry, u, v);
+    return { index, text: String(index + 1), x: point.x, y: point.y };
+  });
+}
+
+// library/ui/hax-pad.js
+var HAX_PAD_REGIONS = Object.freeze(["mix", "harmonic", "start"]);
+var HAX_PAD_REGION_NAMES = Object.freeze({ mix: "Mix", harmonic: "Harmonic · Drop Off", start: "Start" });
+var HAX_PAD_PATHS = Object.freeze([
+  ["hax_mix", "Mix", "mix", "mix"],
+  ["hax_harmonic", "Harmonic", "harmonic", "harmonic"],
+  ["hax_drop_off", "Drop Off", "harmonic", "dropOff"],
+  ["hax_start", "Start", "start", "start"]
+]);
+var HAX_PAD_DIVIDERS = Object.freeze({ mix: 0.12 });
+var HAX_PAD_MIN_BAND = 0.08;
+var DEFAULT_POINTS5 = {
+  mix: { x: 0.5 },
+  harmonic: { x: 2 / (HAX_DROPOFF_LABELS.length - 1), y: 1 },
+  start: { x: 0 }
+};
+function normalizeHaxDividers(dividers = {}) {
+  const gap = HAX_PAD_MIN_BAND;
+  return { mix: clamp(num(dividers?.mix, HAX_PAD_DIVIDERS.mix), gap, (1 - gap) / 2) };
+}
+function normalizeHaxPad(record = {}) {
+  const points = record?.points || {}, mix = points.mix || {}, harmonic = points.harmonic || {}, start = points.start || {};
+  const point = (value, fallback) => clamp(num(value, fallback), 0, 1);
+  return {
+    dividers: normalizeHaxDividers(record?.dividers),
+    points: {
+      mix: { x: point(mix.x, DEFAULT_POINTS5.mix.x) },
+      harmonic: { x: point(harmonic.x, DEFAULT_POINTS5.harmonic.x), y: point(harmonic.y, DEFAULT_POINTS5.harmonic.y) },
+      start: { x: point(start.x, DEFAULT_POINTS5.start.x) }
+    },
+    active: HAX_PAD_REGIONS.includes(record?.active) ? record.active : null
+  };
+}
+function haxBoxOf(pad, region) {
+  const { dividers } = normalizeHaxPad(pad), right = 1 - dividers.mix;
+  if (region === "mix")
+    return { left: 0, right: dividers.mix, top: 0, bottom: 1 };
+  if (region === "start")
+    return { left: right, right: 1, top: 0, bottom: 1 };
+  return { left: dividers.mix, right, top: 0, bottom: 1 };
+}
+function haxRegionAtLocal(pad, u) {
+  const { dividers } = normalizeHaxPad(pad), x = num(u);
+  if (x < dividers.mix)
+    return "mix";
+  if (x >= 1 - dividers.mix)
+    return "start";
+  return "harmonic";
+}
+var across3 = (box, x) => box.left + (box.right - box.left) * x;
+var down2 = (box, y) => box.top + (box.bottom - box.top) * y;
+function haxRegionToLocal(pad, region, x, y = 0.5) {
+  const box = haxBoxOf(pad, region), t = clamp(num(x), 0, 1);
+  if (region === "mix" || region === "start")
+    return { x: (box.left + box.right) / 2, y: box.bottom - (box.bottom - box.top) * t };
+  return { x: across3(box, t), y: down2(box, clamp(num(y), 0, 1)) };
+}
+function haxLocalToRegion(pad, u, v, region = null) {
+  const chosen = HAX_PAD_REGIONS.includes(region) ? region : haxRegionAtLocal(pad, u);
+  const box = haxBoxOf(pad, chosen);
+  const w = clamp((num(v) - box.top) / (box.bottom - box.top), 0, 1);
+  if (chosen === "mix" || chosen === "start")
+    return { region: chosen, x: 1 - w };
+  const x = clamp((num(u) - box.left) / (box.right - box.left), 0, 1);
+  return { region: chosen, x, y: w };
+}
+function setHaxPadPoint(component, u, v, region = null) {
+  const pads = normalizeHaxPad(component.haxPad), point = haxLocalToRegion(pads, u, v, region);
+  pads.points[point.region] = point.region === "mix" || point.region === "start" ? { x: point.x } : { x: point.x, y: point.y };
+  pads.active = point.region;
+  component.haxPad = pads;
+  return point.region;
+}
+function haxPadIndicator(pad, region) {
+  const pads = normalizeHaxPad(pad), point = pads.points[region];
+  return haxRegionToLocal(pads, region, point.x, point.y);
+}
+function haxPadValue(component, output) {
+  const { points } = normalizeHaxPad(component?.haxPad);
+  switch (output?.axis) {
+    case "mix":
+      return points.mix.x;
+    case "harmonic":
+      return 1 - points.harmonic.y;
+    case "dropOff":
+      return points.harmonic.x;
+    case "start":
+      return points.start.x;
+    default:
+      return 0;
+  }
+}
+function haxPadValues(component) {
+  return Object.fromEntries(HAX_PAD_PATHS.map(([, , region, axis]) => [axis, haxPadValue(component, { region, axis })]));
+}
+function haxHarmonicLabel(t) {
+  const index = clamp(Math.round(clamp(num(t), 0, 1) * (HAX_SEQUENCE_LABELS.length - 1)), 0, HAX_SEQUENCE_LABELS.length - 1);
+  return HAX_SEQUENCE_LABELS[index];
+}
+function haxDropOffLabel(t) {
+  const index = clamp(Math.round(clamp(num(t), 0, 1) * (HAX_DROPOFF_LABELS.length - 1)), 0, HAX_DROPOFF_LABELS.length - 1);
+  return HAX_DROPOFF_LABELS[index];
+}
+function haxStartLabel(t) {
+  const index = clamp(Math.round(HAX_START_MIN + clamp(num(t), 0, 1) * (HAX_START_MAX - HAX_START_MIN)), HAX_START_MIN, HAX_START_MAX);
+  return `Start ${index}`;
+}
+function haxSequencePreview(harmonicT, startT = 0, count = 5) {
+  const seq = clamp(Math.round(clamp(num(harmonicT), 0, 1) * (HAX_SEQUENCE_LABELS.length - 1)), 0, HAX_SEQUENCE_LABELS.length - 1);
+  const startIndex = clamp(Math.round(HAX_START_MIN + clamp(num(startT), 0, 1) * (HAX_START_MAX - HAX_START_MIN)), HAX_START_MIN, HAX_START_MAX);
+  const active = [];
+  let rank = 0;
+  for (let n = 2;n <= HAX_PARTIALS; n++) {
+    if (haxSequenceMask(seq, n) > 0) {
+      rank++;
+      if (rank >= startIndex)
+        active.push(n);
+    }
+  }
+  if (!active.length)
+    return "[]";
+  const shown = active.slice(0, count);
+  return `[${shown.join(", ")}${active.length > count ? ", ..." : ""}]`;
+}
+function visualDropOffAt(curve, t) {
+  switch (curve) {
+    case 0:
+      return 1;
+    case 1:
+      return 1 / Math.sqrt(1 + 2.5 * t);
+    case 2:
+      return 1 / (1 + 5 * t);
+    case 3:
+      return Math.exp(-3.2 * t);
+    case 4:
+      return 1 / Math.pow(1 + 4 * t, 2);
+    case 5:
+      return 1 / Math.pow(1 + 4.5 * t, 3);
+    case 6:
+      return 1 / Math.pow(1 + 5.5 * t, 4);
+    default:
+      return 1;
+  }
+}
+var CURVE_STEPS2 = 48;
+var CURVE_TOP = 0.46;
+var CURVE_BOTTOM = 0.9;
+var CURVE_INSET = 0.04;
+function haxDropOffCurve(xyBox, dropOffT) {
+  const maxD = HAX_DROPOFF_LABELS.length - 1;
+  const pos = clamp(num(dropOffT), 0, 1) * maxD;
+  const d0 = Math.floor(pos), d1 = Math.min(d0 + 1, maxD), f = pos - d0;
+  return Array.from({ length: CURVE_STEPS2 + 1 }, (_, step) => {
+    const t = step / CURVE_STEPS2;
+    const h = visualDropOffAt(d0, t) * (1 - f) + visualDropOffAt(d1, t) * f;
+    return {
+      x: across3(xyBox, CURVE_INSET + t * (1 - 2 * CURVE_INSET)),
+      y: down2(xyBox, CURVE_BOTTOM - clamp(h, 0, 1) * (CURVE_BOTTOM - CURVE_TOP))
+    };
+  });
+}
+var STRIP_READOUT_Y = 0.5;
+var TICK_LEN_X = 0.03;
+var TICK_LEN_Y = 0.04;
+var AXIS_INSET = 0.04;
+var LINE_STEPS4 = 16;
+var run = (from, to) => Array.from({ length: LINE_STEPS4 + 1 }, (_, step) => ({
+  x: from.x + (to.x - from.x) * step / LINE_STEPS4,
+  y: from.y + (to.y - from.y) * step / LINE_STEPS4
+}));
+function haxPadGeometry(component) {
+  const pads = normalizeHaxPad(component?.haxPad);
+  const values = haxPadValues(component);
+  const mixBox = haxBoxOf(pads, "mix");
+  const xyBox = haxBoxOf(pads, "harmonic");
+  const startBox = haxBoxOf(pads, "start");
+  const mixReadout = {
+    text: `Mix ${Math.round(values.mix * 100)}%`,
+    x: (mixBox.left + mixBox.right) / 2,
+    y: STRIP_READOUT_Y,
+    anchor: "middle",
+    turn: "up"
+  };
+  const startReadout = {
+    text: haxStartLabel(values.start),
+    x: (startBox.left + startBox.right) / 2,
+    y: STRIP_READOUT_Y,
+    anchor: "middle",
+    turn: "down"
+  };
+  const harmonicTicks = HAX_SEQUENCE_LABELS.map((label, i) => {
+    const t = i / (HAX_SEQUENCE_LABELS.length - 1);
+    const y = down2(xyBox, 1 - AXIS_INSET - t * (1 - 2 * AXIS_INSET));
+    return { index: i, label, a: { x: xyBox.left, y }, b: { x: across3(xyBox, TICK_LEN_X), y } };
+  });
+  const dropOffTicks = HAX_DROPOFF_LABELS.map((label, i) => {
+    const t = i / (HAX_DROPOFF_LABELS.length - 1);
+    const x = across3(xyBox, AXIS_INSET + t * (1 - 2 * AXIS_INSET));
+    return { index: i, label, a: { x, y: down2(xyBox, 1 - TICK_LEN_Y) }, b: { x, y: xyBox.bottom } };
+  });
+  const sequencePreview = {
+    kind: "sequence",
+    text: haxSequencePreview(values.harmonic, values.start),
+    x: across3(xyBox, 0.5),
+    y: down2(xyBox, 0.18),
+    anchor: "middle"
+  };
+  const dropOffCurve = haxDropOffCurve(xyBox, values.dropOff);
+  const readouts = [
+    { kind: "harmonic", text: haxHarmonicLabel(values.harmonic), x: across3(xyBox, 0.5), y: down2(xyBox, 0.34), anchor: "middle" },
+    { kind: "dropOff", text: haxDropOffLabel(values.dropOff), x: across3(xyBox, 0.5), y: down2(xyBox, 0.68), anchor: "middle" }
+  ];
+  const seams = [
+    run({ x: mixBox.right, y: 0 }, { x: mixBox.right, y: 1 }),
+    run({ x: startBox.left, y: 0 }, { x: startBox.left, y: 1 })
+  ];
+  const outlines = Object.fromEntries(HAX_PAD_REGIONS.map((region) => {
+    const { left, right, top, bottom } = haxBoxOf(pads, region);
+    return [region, [
+      ...run({ x: left, y: top }, { x: right, y: top }),
+      ...run({ x: right, y: top }, { x: right, y: bottom }),
+      ...run({ x: right, y: bottom }, { x: left, y: bottom }),
+      ...run({ x: left, y: bottom }, { x: left, y: top })
+    ]];
+  }));
+  return { mixReadout, startReadout, sequencePreview, dropOffCurve, harmonicTicks, dropOffTicks, readouts, seams, outlines, values };
+}
+
 // library/ui/warp-chorus-pad.js
 var WARP_CHORUS_PAD_REGIONS = Object.freeze(["mix", "clocks"]);
 var WARP_CHORUS_PAD_REGION_NAMES = Object.freeze({ mix: "Mix · Spread", clocks: "Wander · Depth" });
@@ -2120,7 +2562,7 @@ var WARP_CHORUS_PAD_PATHS = Object.freeze([
 ]);
 var WARP_CHORUS_PAD_DIVIDERS = Object.freeze({ split: 0.4 });
 var WARP_CHORUS_PAD_MIN_BAND = 0.1;
-var DEFAULT_POINTS5 = { mix: { x: 0.7, y: 0.7 }, clocks: { x: 0.5, y: 0.5655 } };
+var DEFAULT_POINTS6 = { mix: { x: 0.7, y: 0.7 }, clocks: { x: 0.5, y: 0.5655 } };
 var WARP_SLIP_DEFAULT = 0.2;
 var WARP_COUPLING_DEFAULT = 0.25;
 var WARP_PLACE = Object.freeze([-1, -1 / 3, 1 / 3, 1]);
@@ -2135,7 +2577,7 @@ function normalizeDividers2(dividers = {}) {
 function normalizeWarpChorusPad(record = {}) {
   const points = record?.points || {};
   const point = (value, fallback) => clamp(num(value, fallback), 0, 1);
-  const xy = (region) => ({ x: point(points[region]?.x, DEFAULT_POINTS5[region].x), y: point(points[region]?.y, DEFAULT_POINTS5[region].y) });
+  const xy = (region) => ({ x: point(points[region]?.x, DEFAULT_POINTS6[region].x), y: point(points[region]?.y, DEFAULT_POINTS6[region].y) });
   return {
     dividers: normalizeDividers2(record?.dividers),
     points: { mix: xy("mix"), clocks: xy("clocks") },
@@ -2191,7 +2633,7 @@ var wanderText = (hz) => `${num(hz) < 1 ? num(hz).toFixed(2) : num(hz).toFixed(1
 var percentText2 = (value) => `${Math.round(100 * clamp(num(value), 0, 1))}%`;
 var WARP_READOUT_INSET = 0.035;
 var WARP_READOUT_EDGE = 0.06;
-var LINE_STEPS4 = 16;
+var LINE_STEPS5 = 16;
 var LINE_SPREAD = 0.28;
 var AMP_MAX = 0.06;
 var MIN_CYCLES = 1;
@@ -2237,11 +2679,11 @@ function warpChorusPadGeometry(component) {
     { end: "wander", text: `Wander ${wanderText(wanderHz(values.wander))}`, x: centre(clocks), y: WARP_READOUT_EDGE, anchor: "middle" }
   ];
   const lines = warpLinesGeometry({ ...WARP_PICTURE, left: clocks.left, right: clocks.right }, { ...values, slip: WARP_SLIP_DEFAULT, coupling: WARP_COUPLING_DEFAULT });
-  const run = (from, to) => Array.from({ length: LINE_STEPS4 + 1 }, (_, step) => ({ x: lerp(from.x, to.x, step / LINE_STEPS4), y: lerp(from.y, to.y, step / LINE_STEPS4) }));
-  const seams = [run({ x: pads.dividers.split, y: 0 }, { x: pads.dividers.split, y: 1 })];
+  const run2 = (from, to) => Array.from({ length: LINE_STEPS5 + 1 }, (_, step) => ({ x: lerp(from.x, to.x, step / LINE_STEPS5), y: lerp(from.y, to.y, step / LINE_STEPS5) }));
+  const seams = [run2({ x: pads.dividers.split, y: 0 }, { x: pads.dividers.split, y: 1 })];
   const outlines = Object.fromEntries(WARP_CHORUS_PAD_REGIONS.map((region) => {
     const { left, right, top, bottom } = bandOf3(pads, region);
-    return [region, [...run({ x: left, y: top }, { x: right, y: top }), ...run({ x: right, y: top }, { x: right, y: bottom }), ...run({ x: right, y: bottom }, { x: left, y: bottom }), ...run({ x: left, y: bottom }, { x: left, y: top })]];
+    return [region, [...run2({ x: left, y: top }, { x: right, y: top }), ...run2({ x: right, y: top }, { x: right, y: bottom }), ...run2({ x: right, y: bottom }, { x: left, y: bottom }), ...run2({ x: left, y: bottom }, { x: left, y: top })]];
   }));
   return { readouts, lines, seams, outlines };
 }
@@ -2271,7 +2713,7 @@ var ROTARY_CROSSOVER_MAX_HZ = 2000;
 var rotaryRateHz = (t) => ROTARY_RATE_MIN_HZ * Math.pow(ROTARY_RATE_MAX_HZ / ROTARY_RATE_MIN_HZ, clamp(num(t), 0, 1));
 var rotaryCrossoverHz = (t) => ROTARY_CROSSOVER_MIN_HZ * Math.pow(ROTARY_CROSSOVER_MAX_HZ / ROTARY_CROSSOVER_MIN_HZ, clamp(num(t), 0, 1));
 var taperPosition = (value, min, max) => Math.log(value / min) / Math.log(max / min);
-var DEFAULT_POINTS6 = {
+var DEFAULT_POINTS7 = {
   mix: { x: 0.8 },
   high: { x: taperPosition(0.8, ROTARY_RATE_MIN_HZ, ROTARY_RATE_MAX_HZ), y: 0.3 },
   low: { x: taperPosition(0.7, ROTARY_RATE_MIN_HZ, ROTARY_RATE_MAX_HZ), y: 0.5 },
@@ -2292,10 +2734,10 @@ function normalizeRotaryDividers(dividers = {}) {
 function normalizeRotaryPad(record = {}) {
   const points = record?.points || {}, flips = record?.flips || {};
   const point = (value, fallback) => clamp(num(value, fallback), 0, 1);
-  const xy = (region) => ({ x: point(points[region]?.x, DEFAULT_POINTS6[region].x), y: point(points[region]?.y, DEFAULT_POINTS6[region].y) });
+  const xy = (region) => ({ x: point(points[region]?.x, DEFAULT_POINTS7[region].x), y: point(points[region]?.y, DEFAULT_POINTS7[region].y) });
   return {
     dividers: normalizeRotaryDividers(record?.dividers),
-    points: { mix: { x: point(points.mix?.x, DEFAULT_POINTS6.mix.x) }, high: xy("high"), low: xy("low"), crossover: { x: point(points.crossover?.x, DEFAULT_POINTS6.crossover.x) } },
+    points: { mix: { x: point(points.mix?.x, DEFAULT_POINTS7.mix.x) }, high: xy("high"), low: xy("low"), crossover: { x: point(points.crossover?.x, DEFAULT_POINTS7.crossover.x) } },
     flips: { low: Boolean(flips.low), high: Boolean(flips.high) },
     active: ROTARY_PAD_REGIONS.includes(record?.active) ? record.active : null
   };
@@ -2323,8 +2765,8 @@ function rotaryRegionToLocal(pad, region, x, y = 0.5) {
 }
 function rotaryLocalToRegion(pad, u, v, region = null) {
   const chosen = ROTARY_PAD_REGIONS.includes(region) ? region : rotaryRegionAtLocal(pad, u, v), box = rotaryBandOf(pad, chosen);
-  const across3 = clamp((num(u) - box.left) / (box.right - box.left), 0, 1), down2 = clamp((num(v) - box.top) / (box.bottom - box.top), 0, 1);
-  return isRotaryStrip(chosen) ? { region: chosen, x: 1 - down2 } : { region: chosen, x: across3, y: down2 };
+  const across4 = clamp((num(u) - box.left) / (box.right - box.left), 0, 1), down3 = clamp((num(v) - box.top) / (box.bottom - box.top), 0, 1);
+  return isRotaryStrip(chosen) ? { region: chosen, x: 1 - down3 } : { region: chosen, x: across4, y: down3 };
 }
 function setRotaryPadPoint(component, u, v, region = null) {
   const pads = normalizeRotaryPad(component.rotaryPad), point = rotaryLocalToRegion(pads, u, v, region);
@@ -2397,7 +2839,7 @@ function hzText2(hz) {
 var percentText3 = (value) => `${Math.round(100 * clamp(num(value), 0, 1))}%`;
 var ROTARY_READOUT_BAND_INSET = 0.07;
 var ROTARY_READOUT_WALL_INSET = 0.03;
-var LINE_STEPS5 = 16;
+var LINE_STEPS6 = 16;
 var MIN_TURNS = 1;
 var MAX_TURNS = 6;
 var MIN_RX = 0.05;
@@ -2413,12 +2855,12 @@ function spiralGeometry(band, rate, width, flipped = false) {
     return { x: centre + dir * rx * t * Math.sin(angle), y: middle - ry * t * Math.cos(angle) };
   });
 }
-var run = (from, to) => Array.from({ length: LINE_STEPS5 + 1 }, (_, step) => ({ x: lerp2(from.x, to.x, step / LINE_STEPS5), y: lerp2(from.y, to.y, step / LINE_STEPS5) }));
+var run2 = (from, to) => Array.from({ length: LINE_STEPS6 + 1 }, (_, step) => ({ x: lerp2(from.x, to.x, step / LINE_STEPS6), y: lerp2(from.y, to.y, step / LINE_STEPS6) }));
 var boxOutline = ({ left, right, top, bottom }) => [
-  ...run({ x: left, y: top }, { x: right, y: top }),
-  ...run({ x: right, y: top }, { x: right, y: bottom }),
-  ...run({ x: right, y: bottom }, { x: left, y: bottom }),
-  ...run({ x: left, y: bottom }, { x: left, y: top })
+  ...run2({ x: left, y: top }, { x: right, y: top }),
+  ...run2({ x: right, y: top }, { x: right, y: bottom }),
+  ...run2({ x: right, y: bottom }, { x: left, y: bottom }),
+  ...run2({ x: left, y: bottom }, { x: left, y: top })
 ];
 function rotaryPadGeometry(component) {
   const pads = normalizeRotaryPad(component?.rotaryPad), values = rotaryPadValues(component), { dividers } = pads;
@@ -2442,9 +2884,9 @@ function rotaryPadGeometry(component) {
     return { part, box, text: "Flip", on: pads.flips[ROTARY_PAD_BUTTONS[part]], ...middle(box), turn: turns[part] };
   });
   const seams = [
-    run({ x: dividers.mix, y: 0 }, { x: dividers.mix, y: 1 }),
-    run({ x: dividers.mix, y: dividers.split }, { x: dividers.strip, y: dividers.split }),
-    run({ x: dividers.strip, y: 0 }, { x: dividers.strip, y: 1 })
+    run2({ x: dividers.mix, y: 0 }, { x: dividers.mix, y: 1 }),
+    run2({ x: dividers.mix, y: dividers.split }, { x: dividers.strip, y: dividers.split }),
+    run2({ x: dividers.strip, y: 0 }, { x: dividers.strip, y: 1 })
   ];
   const outlines = Object.fromEntries(ROTARY_PAD_REGIONS.map((region) => [region, boxOutline(rotaryBandOf(pads, region))]));
   return { mixReadout, crossoverReadout, readouts, spirals, buttons, seams, outlines };
@@ -2583,10 +3025,10 @@ function rowBoxes(rows) {
   const total = heights.reduce((sum, height) => sum + height, 0) || 1, span = 1 - 2 * INSET2 - (rows.length - 1) * GAP, boxes = {};
   let top = INSET2;
   rows.forEach((row, line) => {
-    const height = span * heights[line] / total, widths = row.reduce((sum, control) => sum + num(control.width, 1), 0), across3 = 1 - 2 * INSET2 - (row.length - 1) * GAP;
+    const height = span * heights[line] / total, widths = row.reduce((sum, control) => sum + num(control.width, 1), 0), across4 = 1 - 2 * INSET2 - (row.length - 1) * GAP;
     let left = INSET2;
     for (const control of row) {
-      const width = across3 * num(control.width, 1) / widths;
+      const width = across4 * num(control.width, 1) / widths;
       boxes[control.id] = { left, right: left + width, top, bottom: top + height };
       left += width + GAP;
     }
@@ -2595,10 +3037,10 @@ function rowBoxes(rows) {
   return boxes;
 }
 function columnBoxes(columns) {
-  const widths = columns.map((column) => Math.max(...column.map((control) => num(control.width, 1)))), across3 = widths.reduce((sum, width) => sum + width, 0) || 1, boxes = {};
+  const widths = columns.map((column) => Math.max(...column.map((control) => num(control.width, 1)))), across4 = widths.reduce((sum, width) => sum + width, 0) || 1, boxes = {};
   let left = 0;
   columns.forEach((column, at) => {
-    const right = left + widths[at] / across3, total = column.reduce((sum, control) => sum + num(control.height, 1), 0) || 1;
+    const right = left + widths[at] / across4, total = column.reduce((sum, control) => sum + num(control.height, 1), 0) || 1;
     let top = 0;
     for (const control of column) {
       const bottom = top + num(control.height, 1) / total;
@@ -2914,7 +3356,7 @@ function controlLayout({ kind, pathKind, rows = null, columns = null, own = true
         return [control.id];
       return [...control.bars.map((spec) => spec.param), ...CURVE_HANDLES.map((handle) => control.curve[handle].param)].filter((id) => shown.has(id));
     })).filter((line) => line.length);
-    const [along, back, across3, before] = rows ? ["right", "left", "down", "up"] : ["down", "up", "right", "left"];
+    const [along, back, across4, before] = rows ? ["right", "left", "down", "up"] : ["down", "up", "right", "left"];
     lines.forEach((line) => line.forEach((part, index) => {
       if (index)
         link(part, back, line[index - 1]);
@@ -2926,7 +3368,7 @@ function controlLayout({ kind, pathKind, rows = null, columns = null, own = true
         return;
       const above = lines[at - 1];
       line.forEach((part, index) => link(part, before, above[Math.min(above.length - 1, Math.round(index * (above.length - 1) / Math.max(1, line.length - 1)))]));
-      above.forEach((part, index) => link(part, across3, line[Math.min(line.length - 1, Math.round(index * (line.length - 1) / Math.max(1, above.length - 1)))]));
+      above.forEach((part, index) => link(part, across4, line[Math.min(line.length - 1, Math.round(index * (line.length - 1) / Math.max(1, above.length - 1)))]));
     });
     return links;
   }
@@ -3028,27 +3470,27 @@ function controlLayout({ kind, pathKind, rows = null, columns = null, own = true
         return { ...base, frame: padFrame(box), names: [above[0], below[0]], values: [above[1], below[1]] };
       }
       if (control.as === "fader") {
-        const across3 = (share) => box.left + (box.right - box.left) * share, nameX = across3(0.5), top = faderTop(control, box);
+        const across4 = (share) => box.left + (box.right - box.left) * share, nameX = across4(0.5), top = faderTop(control, box);
         if (control.joined)
           return { ...base, joined: true, value: { text: `${control.name} ${controlReadout(control, value(model, control.param))}`, x: nameX, y: (box.top + box.bottom) / 2, anchor: "middle", turn: turnAt(nameX) } };
         return {
           ...base,
           name: { text: control.name, x: nameX, y: (box.top + box.bottom) / 2, anchor: "middle", turn: turnAt(nameX) },
-          value: { text: controlReadout(control, value(model, control.param)), x: across3(FADER_READOUT_X), y: box.top + (box.bottom - box.top) * FADER_READOUT_Y, anchor: "start" },
-          ...control.band ? { mark: [{ x: across3(FADER_MARK_IN), y: top }, { x: across3(1 - FADER_MARK_IN), y: top }] } : {}
+          value: { text: controlReadout(control, value(model, control.param)), x: across4(FADER_READOUT_X), y: box.top + (box.bottom - box.top) * FADER_READOUT_Y, anchor: "start" },
+          ...control.band ? { mark: [{ x: across4(FADER_MARK_IN), y: top }, { x: across4(1 - FADER_MARK_IN), y: top }] } : {}
         };
       }
       if (control.as === "choice") {
         const chosen = choiceIndex(model, control.param), under = choiceBox(control, box), parts2 = choiceParts(control, under), stacked = control.along === "y";
-        const across3 = (share) => box.left + (box.right - box.left) * share;
+        const across4 = (share) => box.left + (box.right - box.left) * share;
         const word = (part, at) => {
           if (control.band)
             return { text: control.labels?.[part.index] ?? String(control.min + part.index), ...centre(part.box), anchor: "middle" };
-          const x = stacked ? across3(CHOICE_WORDS_AT) : at === (parts2.length - 1) / 2 ? (part.box.left + part.box.right) / 2 : at < parts2.length / 2 ? part.box.left + (part.box.right - part.box.left) / 4 : part.box.right - (part.box.right - part.box.left) / 4;
+          const x = stacked ? across4(CHOICE_WORDS_AT) : at === (parts2.length - 1) / 2 ? (part.box.left + part.box.right) / 2 : at < parts2.length / 2 ? part.box.left + (part.box.right - part.box.left) / 4 : part.box.right - (part.box.right - part.box.left) / 4;
           return { text: control.labels?.[part.index] ?? String(control.min + part.index), x, y: (part.box.top + part.box.bottom) / 2, anchor: "middle", turn: turnAt(x) };
         };
         const lines = parts2.slice(1).map((part) => stacked ? [{ x: box.left, y: part.box.top }, { x: box.right, y: part.box.top }] : [{ x: part.box.left, y: box.top }, { x: part.box.left, y: box.bottom }]);
-        const nameX = across3(CHOICE_NAME_AT), drawn = { ...base, parts: parts2.map((part, at) => ({ ...part, word: { ...word(part, at), level: part.index === chosen ? 1 : 0 } })), lines };
+        const nameX = across4(CHOICE_NAME_AT), drawn = { ...base, parts: parts2.map((part, at) => ({ ...part, word: { ...word(part, at), level: part.index === chosen ? 1 : 0 } })), lines };
         if (control.band) {
           const read = (id) => value(model, id), points = control.curve ? Array.from({ length: 33 }, (_, step) => graphPoint(under, step / 32, control.curve(step / 32, chosen, read))) : null;
           return { ...drawn, title: { text: titles[control.id] || control.name, x: (box.left + box.right) / 2, y: (box.top + under.top) / 2, anchor: "middle" }, divider: [{ x: box.left, y: under.top }, { x: box.right, y: under.top }], ...points ? { points } : {} };
@@ -3140,7 +3582,7 @@ var LFO_PAD_PATHS = Object.freeze([
 ]);
 var LFO_PAD_DIVIDERS = Object.freeze({ attack: 0.15, intensity: 0.868, window: 0.673 });
 var isLfoPadStrip = (region) => region === "attack" || region === "intensity";
-var DEFAULT_POINTS7 = Object.freeze({ attack: { x: 0.3 }, shapeRate: { x: 0.4, y: 0.6 }, window: { x: 0.5, y: 0.5 }, intensity: { x: 0.7 } });
+var DEFAULT_POINTS8 = Object.freeze({ attack: { x: 0.3 }, shapeRate: { x: 0.4, y: 0.6 }, window: { x: 0.5, y: 0.5 }, intensity: { x: 0.7 } });
 var LFO_RATE_MIN = 0.01;
 var LFO_RATE_MAX = 20;
 var LFO_ATTACK_MIN = 0.001;
@@ -3174,8 +3616,8 @@ function lfoWaveKinks(shape) {
 }
 function normalizeLfoPad(record = {}) {
   const points = Object.fromEntries(LFO_PAD_REGIONS.map((region) => {
-    const point = record?.points?.[region] || {}, x = clamp(num(point.x, DEFAULT_POINTS7[region].x), 0, 1);
-    return [region, isLfoPadStrip(region) ? { x } : { x, y: clamp(num(point.y, DEFAULT_POINTS7[region].y), 0, 1) }];
+    const point = record?.points?.[region] || {}, x = clamp(num(point.x, DEFAULT_POINTS8[region].x), 0, 1);
+    return [region, isLfoPadStrip(region) ? { x } : { x, y: clamp(num(point.y, DEFAULT_POINTS8[region].y), 0, 1) }];
   }));
   return { points, active: LFO_PAD_REGIONS.includes(record?.active) ? record.active : null };
 }
@@ -3207,12 +3649,12 @@ function lfoRegionToLocal(region, x, y = 0.5) {
 }
 function lfoLocalToRegion(u, v, region = null) {
   const chosen = LFO_PAD_REGIONS.includes(region) ? region : lfoRegionAtLocal(u, v), band = lfoBandOf(chosen);
-  const down2 = clamp((num(v) - band.top) / (band.bottom - band.top), 0, 1);
+  const down3 = clamp((num(v) - band.top) / (band.bottom - band.top), 0, 1);
   if (chosen === "attack")
-    return { region: chosen, x: down2, y: 0.5 };
+    return { region: chosen, x: down3, y: 0.5 };
   if (chosen === "intensity")
-    return { region: chosen, x: 1 - down2, y: 0.5 };
-  return { region: chosen, x: clamp((num(u) - band.left) / (band.right - band.left), 0, 1), y: down2 };
+    return { region: chosen, x: 1 - down3, y: 0.5 };
+  return { region: chosen, x: clamp((num(u) - band.left) / (band.right - band.left), 0, 1), y: down3 };
 }
 function setLfoPadPoint(component, u, v, region = null) {
   const pad = normalizeLfoPad(component.lfoPad), point = lfoLocalToRegion(u, v, region);
@@ -3316,15 +3758,15 @@ var WINDOW_LINE_STEPS = 16;
 var WINDOW_WORD_GAP = 0.015;
 function polarityWindowPicture(box, edges, first, heights) {
   const x = (position) => box.left + (box.right - box.left) * windowPictureX(position);
-  const down2 = (at) => Array.from({ length: WINDOW_LINE_STEPS + 1 }, (_, step) => ({ x: at, y: box.top + (box.bottom - box.top) * step / WINDOW_LINE_STEPS }));
+  const down3 = (at) => Array.from({ length: WINDOW_LINE_STEPS + 1 }, (_, step) => ({ x: at, y: box.top + (box.bottom - box.top) * step / WINDOW_LINE_STEPS }));
   const lines = ["low", "high"].map((edge2) => {
     const at = x(edges[edge2]);
-    return { edge: edge2, x: at, points: down2(at) };
+    return { edge: edge2, x: at, points: down3(at) };
   });
   const lineY = (edge2) => edge2 === first ? heights.bottom : heights.top, [left, right] = lines;
   return {
     lines,
-    centerLine: down2(x((edges.low + edges.high) / 2)),
+    centerLine: down3(x((edges.low + edges.high) / 2)),
     readouts: [
       { end: "low", text: signedUnits(100 * edges.low), x: left.x + WINDOW_WORD_GAP, y: lineY("low"), anchor: "start" },
       { end: "high", text: signedUnits(100 * edges.high), x: right.x - WINDOW_WORD_GAP, y: lineY("high"), anchor: "end" }
@@ -3339,8 +3781,8 @@ function lfoPadGeometry() {
   const { attack, intensity, window: window2 } = LFO_PAD_DIVIDERS, steps = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
   const seams = [steps.map((t) => ({ x: attack, y: t })), steps.map((t) => ({ x: intensity, y: t })), steps.map((t) => ({ x: attack + (intensity - attack) * t, y: window2 }))];
   const outlines = Object.fromEntries(LFO_PAD_REGIONS.map((region) => {
-    const { left, right, top, bottom } = lfoBandOf(region), across3 = (v) => steps.map((t) => ({ x: left + (right - left) * t, y: v }));
-    return [region, [...across3(top), ...across3(bottom).reverse()]];
+    const { left, right, top, bottom } = lfoBandOf(region), across4 = (v) => steps.map((t) => ({ x: left + (right - left) * t, y: v }));
+    return [region, [...across4(top), ...across4(bottom).reverse()]];
   }));
   return { seams, outlines };
 }
@@ -3386,7 +3828,7 @@ var SEQ_OCTAVE_PARTS = Object.freeze(["oct-down", "oct-up"]);
 var STEP_SEQUENCER_BUTTONS = Object.freeze(["run", "chaos", "clear"]);
 var SEQ_SCALE_BUTTONS = 6;
 var STEP_SEQUENCER_PATHS = Object.freeze(STEP_SEQUENCER_SLIDERS.map((axis) => [`seq_${axis}`, STEP_SEQUENCER_REGION_NAMES[axis], axis, axis]));
-var DEFAULT_POINTS8 = Object.freeze({
+var DEFAULT_POINTS9 = Object.freeze({
   gate: (0.5 - SEQ_GATE_MIN) / (SEQ_GATE_MAX - SEQ_GATE_MIN),
   steps: 1 / (SEQ_STEP_COUNTS.length - 1),
   length: SEQ_LENGTH_DEFAULT / (SEQ_LENGTH_LABELS.length - 1)
@@ -3400,7 +3842,7 @@ var defaultSeqCells = () => Array.from({ length: SEQ_ROWS * MAX_SEQ_STEPS }, (_,
 var choice = (value, point, last) => clamp(Math.round(Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : num(point, 0) * last), 0, last);
 function normalizeStepSequencer(record = {}) {
   const cells = Array.isArray(record?.cells) && record.cells.length === SEQ_ROWS * MAX_SEQ_STEPS ? record.cells.map((value) => num(value) >= 0.5 ? 1 : 0) : defaultSeqCells();
-  const points = Object.fromEntries(STEP_SEQUENCER_SLIDERS.map((axis) => [axis, { x: clamp(num(record?.points?.[axis]?.x, DEFAULT_POINTS8[axis]), 0, 1) }]));
+  const points = Object.fromEntries(STEP_SEQUENCER_SLIDERS.map((axis) => [axis, { x: clamp(num(record?.points?.[axis]?.x, DEFAULT_POINTS9[axis]), 0, 1) }]));
   return {
     instanceId: typeof record?.instanceId === "string" ? record.instanceId : "",
     cells,
@@ -3723,40 +4165,40 @@ function stepSequencerNeighbours() {
   const links = {}, link = (from, direction, to) => {
     (links[from] ||= {})[direction] = to;
   };
-  const across3 = (row) => row.forEach((part, index) => {
+  const across4 = (row) => row.forEach((part, index) => {
     if (index)
       link(part, "left", row[index - 1]);
     if (index < row.length - 1)
       link(part, "right", row[index + 1]);
   });
   const tonic = (pitch) => seqChoicePart("tonic", pitch), scale = (index) => seqChoicePart("scale", index);
-  across3(["run", "gate", scale(0), scale(1), scale(2)]);
-  across3(["chaos", "steps", scale(3)]);
-  across3(["clear", "length", ...SEQ_TONIC_LABELS.map((_, pitch) => tonic(pitch))]);
-  const down2 = (from, to) => {
+  across4(["run", "gate", scale(0), scale(1), scale(2)]);
+  across4(["chaos", "steps", scale(3)]);
+  across4(["clear", "length", ...SEQ_TONIC_LABELS.map((_, pitch) => tonic(pitch))]);
+  const down3 = (from, to) => {
     link(from, "down", to);
   };
   const up = (from, to) => {
     link(from, "up", to);
   };
-  down2("run", "chaos");
-  down2("chaos", "clear");
+  down3("run", "chaos");
+  down3("chaos", "clear");
   up("chaos", "run");
   up("clear", "chaos");
-  down2("gate", "steps");
+  down3("gate", "steps");
   up("steps", "gate");
-  down2("steps", "length");
+  down3("steps", "length");
   up("length", "steps");
-  down2(scale(0), scale(3));
+  down3(scale(0), scale(3));
   up(scale(3), scale(0));
-  down2(scale(3), tonic(1));
-  down2(scale(1), tonic(6));
-  down2(scale(2), tonic(10));
+  down3(scale(3), tonic(1));
+  down3(scale(1), tonic(6));
+  down3(scale(2), tonic(10));
   const above = { 1: 3, 3: 3, 6: 1, 8: 1, 10: 2 };
   for (let pitch = 0;pitch < 12; pitch += 1) {
     if (isSeqBlackKey(pitch)) {
       up(tonic(pitch), scale(above[pitch]));
-      down2(tonic(pitch), tonic(pitch - 1));
+      down3(tonic(pitch), tonic(pitch - 1));
     } else
       up(tonic(pitch), tonic(isSeqBlackKey(pitch + 1) ? pitch + 1 : pitch - 1));
   }
@@ -4096,8 +4538,8 @@ function chaosGapFlight(component, random = Math.random) {
     gap: GAP_FLIGHT_GAP_SECONDS,
     notes: holes.map(({ degree }, at) => ({ at, degree })),
     path: Array.from({ length: gaps * GAP_FLIGHT_PATH }, (_, index) => {
-      const gap = Math.floor(index / GAP_FLIGHT_PATH), across3 = index % GAP_FLIGHT_PATH / GAP_FLIGHT_PATH;
-      return height(gap) + (height(gap + 1) - height(gap)) * across3;
+      const gap = Math.floor(index / GAP_FLIGHT_PATH), across4 = index % GAP_FLIGHT_PATH / GAP_FLIGHT_PATH;
+      return height(gap) + (height(gap + 1) - height(gap)) * across4;
     }),
     length: 1 + pick(random(), gaps),
     tonic: pick(random(), SEQ_TONIC_LABELS.length),
@@ -5380,20 +5822,20 @@ function deepJelly(jelly, index, wide, high, id, styles) {
   return piece(trail + top, { name: "layout2-sheet-jelly", style: play(name("drift"), jelly.seconds, { start: random() * jelly.seconds }) });
 }
 function deepSchool(school, index, wide, high, id, styles) {
-  const random = seeded(school.seed), [across3, tall] = school.spread, name = (part) => `${id}-${part}-${index}`, fish = [];
+  const random = seeded(school.seed), [across4, tall] = school.spread, name = (part) => `${id}-${part}-${index}`, fish = [];
   for (let tries = 0;fish.length < school.count && tries < school.count * 20; tries += 1) {
     const angle = random() * Math.PI * 2, out = Math.sqrt(random()), size = school.size * (0.8 + random() * 0.4);
-    const x = Math.cos(angle) * out * across3 / 2, y = Math.sin(angle) * out * tall / 2;
+    const x = Math.cos(angle) * out * across4 / 2, y = Math.sin(angle) * out * tall / 2;
     if (fish.every((other) => Math.hypot(other.x - x, (other.y - y) * 2) > school.size * 0.9))
       fish.push({ x, y, size });
   }
-  const bounds = [-across3 / 2 - school.size, -tall / 2 - school.size, across3 + school.size * 2, tall + school.size * 2];
+  const bounds = [-across4 / 2 - school.size, -tall / 2 - school.size, across4 + school.size * 2, tall + school.size * 2];
   const group = (part) => {
     const lift = tall * 0.25, seconds = round3(5 + random() * 3), d = fish.filter((_, at) => at % 2 === part).map((one) => placed(DEEP_FISH, one.x, one.y, one.size)).join("");
     styles.push(keyframes(name(`bob${part}`), [[0, "transform: translate(0, 0) rotate(0deg)", SOFT], [0.25, `transform: translate(0, ${q(-lift)}) rotate(-2deg)`, SOFT], [0.5, "transform: translate(0, 0) rotate(0deg)", SOFT], [0.75, `transform: translate(0, ${q(lift)}) rotate(2deg)`, SOFT], [1, "transform: translate(0, 0) rotate(0deg)"]]));
     return piece(drawing(bounds, 1, `<path fill-opacity="${school.opacity}" d="${d}"></path>`), { style: play(name(`bob${part}`), seconds, { start: random() * seconds }) });
   };
-  const edge2 = across3 / 2 + school.size, top = school.y * high, [from, to] = school.turn > 0 ? [-edge2, wide + edge2] : [wide + edge2, -edge2];
+  const edge2 = across4 / 2 + school.size, top = school.y * high, [from, to] = school.turn > 0 ? [-edge2, wide + edge2] : [wide + edge2, -edge2];
   styles.push(crossFrames(name("school"), [from, top], [to, top + school.drift], school.seconds, school.every));
   return piece(facing(group(0) + group(1), school.turn), { name: "layout2-sheet-school", style: play(name("school"), school.every, { start: school.phase * school.every }) });
 }
@@ -5824,6 +6266,7 @@ var COMPONENT_TYPES = Object.freeze({
   filter_pads: { kind: "filterPads", parts: ["filter.morph"], shape: "quad", gestureSpace: "regions", regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   delay_quad_pad: { kind: "delayQuadPad", parts: ["fx.window-delay"], shape: "quad", gestureSpace: "regions", regions: ["mix", "window", "echo", "direction"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   room_reverb_pad: { kind: "roomReverbPad", parts: ["fx.multi-reverb"], shape: "quad", gestureSpace: "regions", regions: ["mix", "crossover", "room", "type"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
+  hax_pad: { kind: "haxPad", shape: "quad", gestureSpace: "regions", regions: ["mix", "harmonic", "start"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   warp_chorus_pad: { kind: "warpChorusPad", parts: ["fx.warp-chorus"], shape: "quad", gestureSpace: "regions", regions: ["mix", "clocks"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   rotary_pad: { kind: "rotaryPad", parts: ["fx.rotary-speaker"], shape: "quad", gestureSpace: "regions", regions: ["mix", "high", "low", "crossover"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
   lfo_pad: { kind: "lfoPad", parts: ["mod.lfo"], shape: "quad", gestureSpace: "regions", regions: ["attack", "shapeRate", "window", "intensity"], regionKey: "region", fixedPaths: true, motionFamily: null, regionMotionFamily: "quad" },
@@ -5928,6 +6371,8 @@ var COMPONENT_TYPES = Object.freeze({
   scope_tri_trace: { kind: "scopeTrace", parts: ["util.scope"], shape: "triangle", gestureSpace: "none", motionFamily: null },
   pax_display: { kind: "paxDisplay", shape: "quad", gestureSpace: "none", motionFamily: null },
   pax_display_tri: { kind: "paxDisplay", shape: "triangle", gestureSpace: "none", motionFamily: null },
+  hax_display: { kind: "haxDisplay", shape: "quad", gestureSpace: "none", motionFamily: null },
+  tunnel_display: { kind: "tunnelDisplay", parts: ["util.tunnel"], shape: "quad", gestureSpace: "none", motionFamily: null },
   label_static: { kind: "label", shape: "quad", gestureSpace: "none", motionFamily: null },
   label_dynamic: { kind: "label", shape: "quad", gestureSpace: "none", motionFamily: null },
   label_glyph: { kind: "label", shape: "quad", gestureSpace: "none", motionFamily: null },
@@ -5953,6 +6398,7 @@ var GESTURE_STATE = Object.freeze({
   filterPads: ["filterPads.points"],
   delayQuadPad: ["delayQuadPad.points"],
   roomReverbPad: ["roomReverbPad.points"],
+  haxPad: ["haxPad.points"],
   warpChorusPad: ["warpChorusPad.points"],
   rotaryPad: ["rotaryPad.points", "rotaryPad.flips"],
   lfoPad: ["lfoPad.points"],
@@ -6036,6 +6482,8 @@ var GESTURE_STATE = Object.freeze({
   flightKfo: ["gesturePosition"],
   scope: ["scope.points"],
   paxDisplay: [],
+  haxDisplay: [],
+  tunnelDisplay: [],
   label: [],
   other: []
 });
@@ -6386,7 +6834,7 @@ var LFO_RATE = Object.freeze({ part: LFO, param: "rate", name: "Rate", kind: "fl
 var LFO_LEVEL = Object.freeze({ part: LFO, id: "level", param: "intensity", name: "Level", kind: "float", min: 0, max: 0.5, default: 0.5, unit: "%", readout: "units" });
 var GAIN = Object.freeze({ part: VCA, param: "gain", name: "Gain", kind: "float", min: 0, max: 1, default: 0.8, unit: "%" });
 var slider = (spec) => ({ ...spec, id: spec.param, as: "slider" });
-var pad = (across3, up, height = 1) => ({ id: "pad", as: "pad", part: across3.part, name: `${across3.name} · ${up.name}`, x: across3, y: up, height });
+var pad = (across4, up, height = 1) => ({ id: "pad", as: "pad", part: across4.part, name: `${across4.name} · ${up.name}`, x: across4, y: up, height });
 var pair = (spec) => pad({ ...spec, id: `${spec.param}1`, name: `${spec.name} 1`, block: 0 }, { ...spec, id: `${spec.param}2`, name: `${spec.name} 2`, block: 1 });
 var PAD_OVER_SLIDER = 4;
 var RAVA = [
@@ -6454,7 +6902,7 @@ function ravaPadTicks(component) {
   const frame = padFrame2(component);
   if (!frame)
     return [];
-  const across3 = RAVA_SEMITONE_TICKS.map((st) => {
+  const across4 = RAVA_SEMITONE_TICKS.map((st) => {
     const x = (st - FREQUENCY_WIDE.min) / (FREQUENCY_WIDE.max - FREQUENCY_WIDE.min);
     return { axis: FREQUENCY_WIDE.param, value: st, from: frame({ x, y: 1 }), to: frame({ x, y: 1 - TICK_RISE }) };
   });
@@ -6462,7 +6910,7 @@ function ravaPadTicks(component) {
     const y = 1 - (level - AMPLITUDE.min) / (AMPLITUDE.max - AMPLITUDE.min);
     return { axis: AMPLITUDE.param, value: level, from: frame({ x: 0, y }), to: frame({ x: TICK_RISE, y }) };
   });
-  return [...across3, ...up];
+  return [...across4, ...up];
 }
 function ravaPadGhostLines(component) {
   if (component?.controlId !== "rava_frequency_amplitude_pad")
@@ -6606,6 +7054,10 @@ var MIDI_CONTROLLERS = Object.freeze([
   { id: "pressure", input: "MIDI:pressure", name: "Aftertouch" }
 ]);
 function componentHandles(component) {
+  if (isFxBox(component))
+    component = activeSlotComponent(component);
+  if (!component)
+    return [];
   const type = componentType(component), kind = type.kind;
   if (kind === "pad" || kind === "noisePad" || kind === "portamentoPad" || kind === "pitchShiftPad")
     return [{ id: "x", name: "X", kind: "continuous", axis: "x" }, { id: "y", name: "Y", kind: "continuous", axis: "y" }];
@@ -6627,7 +7079,7 @@ function componentHandles(component) {
     return controls.regions(model).flatMap((id) => controls.isPad(id) ? [{ id: `${id}.x`, name: `${controls.regionName(id)} X`, kind: "continuous", region: id, axis: "x" }, { id: `${id}.y`, name: `${controls.regionName(id)} Y`, kind: "continuous", region: id, axis: "y" }] : [{ id: `${id}.value`, name: `${controls.regionName(id)} value`, kind: "continuous", region: id, axis: "value" }]);
   }
   if (type.gestureSpace === "regions") {
-    const regions = list(kind === "filterPads" ? FILTER_PADS_REGIONS : type.regions).map((id) => ({ id, name: id, oneD: kind === "filterPads" && id !== "pad" || kind === "delayQuadPad" && id === "mix" || kind === "roomReverbPad" && (id === "mix" || id === "crossover") || kind === "rotaryPad" && (id === "mix" || id === "crossover") || kind === "lfoPad" && (id === "attack" || id === "intensity") || kind === "distortionPad" && id === "strip" || kind === "chorusPad" && id === "mix" || kind === "duckPad" && (id === "channel" || id === "note") || kind === "stepSequencer" || kind === "scope" }));
+    const regions = list(kind === "filterPads" ? FILTER_PADS_REGIONS : type.regions).map((id) => ({ id, name: id, oneD: kind === "filterPads" && id !== "pad" || kind === "delayQuadPad" && id === "mix" || kind === "roomReverbPad" && (id === "mix" || id === "crossover") || kind === "haxPad" && (id === "mix" || id === "start") || kind === "rotaryPad" && (id === "mix" || id === "crossover") || kind === "lfoPad" && (id === "attack" || id === "intensity") || kind === "distortionPad" && id === "strip" || kind === "chorusPad" && id === "mix" || kind === "duckPad" && (id === "channel" || id === "note") || kind === "stepSequencer" || kind === "scope" }));
     return regions.flatMap((region) => region.oneD ? [{ id: `${region.id}.value`, name: `${region.name} value`, kind: "continuous", region: region.id, axis: "value" }] : [{ id: `${region.id}.x`, name: `${region.name} X`, kind: "continuous", region: region.id, axis: "x" }, { id: `${region.id}.y`, name: `${region.name} Y`, kind: "continuous", region: region.id, axis: "y" }]);
   }
   return [];
@@ -6635,6 +7087,7 @@ function componentHandles(component) {
 var handleAddress = (page, cell, component, handleId) => `${page?.address || "PAGE?"}.${cell?.address || "C?"}.${component?.address || "K?"}.${handleId}`;
 function midiAddresses(project, library) {
   const parts = new Map(list(library?.parts).map((part) => [part.id, part]));
+  const blocks = new Map(list(project?.blocks).map((instance) => [instance.id, instance]));
   const parameters = list(project?.blocks).flatMap((instance) => list(parts.get(instance.partId)?.parameters).filter((parameter) => !parameter.follows).map((parameter) => ({
     address: `${instance.address}.${parameter.id}`,
     kind: "parameter",
@@ -6643,16 +7096,23 @@ function midiAddresses(project, library) {
     instanceId: instance.id,
     paramId: parameter.id
   })));
-  const handles = list(project?.pages).flatMap((page) => list(page?.layout?.cells).flatMap((cell) => list(cell?.components).flatMap((component) => componentHandles(component).map((handle) => ({
-    address: handleAddress(page, cell, component, handle.id),
-    kind: "handle",
-    name: `${cell.address}.${component.address} ${component.name || componentKind(component)} · ${handle.name}`,
-    continuous: handle.kind === "continuous",
-    pageId: page.id,
-    cellId: cell.id,
-    componentId: component.id,
-    handle
-  })))));
+  const handles = list(project?.pages).flatMap((page) => list(page?.layout?.cells).flatMap((cell) => list(cell?.components).flatMap((placed2) => fxBoxSlotComponents(placed2).flatMap((component) => {
+    const sep = String(component?.id || "").indexOf(FX_BOX_SEPARATOR);
+    const slotInstance = sep >= 0 ? String(component.id).slice(sep + 1) : "";
+    const slotBlock = slotInstance ? blocks.get(slotInstance) : null;
+    const slotTag = slotInstance ? slotBlock?.address || slotInstance : "";
+    const slotLabel = slotInstance ? `${slotBlock?.alias || slotTag} ` : "";
+    return componentHandles(component).map((handle) => ({
+      address: handleAddress(page, cell, component, slotTag ? `${slotTag}.${handle.id}` : handle.id),
+      kind: "handle",
+      name: `${cell.address}.${component.address} ${slotLabel}${component.name || componentKind(component)} · ${handle.name}`,
+      continuous: handle.kind === "continuous",
+      pageId: page.id,
+      cellId: cell.id,
+      componentId: component.id,
+      handle
+    }));
+  }))));
   return [...parameters, ...handles];
 }
 function parseMidiInput(input) {
@@ -6816,6 +7276,222 @@ function midiAssignGeometry(component, source = MIDI_ASSIGN_SOURCE) {
   return { assign, status, rows, dividers, pager, empty };
 }
 
+// library/ui/level-canvas.js
+var XHTML = "http://www.w3.org/1999/xhtml";
+var fixed = (value) => Math.round(value * 100) / 100;
+function levelBox(polygons) {
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const polygon of polygons)
+    for (const point of polygon) {
+      if (point.x < left)
+        left = point.x;
+      if (point.x > right)
+        right = point.x;
+      if (point.y < top)
+        top = point.y;
+      if (point.y > bottom)
+        bottom = point.y;
+    }
+  if (!Number.isFinite(left))
+    return { x: 0, y: 0, width: 0, height: 0 };
+  return { x: fixed(left), y: fixed(top), width: fixed(right - left), height: fixed(bottom - top) };
+}
+function levelCanvasMarkup(attribute, id, polygons) {
+  const box = levelBox(polygons);
+  return `<foreignObject class="lm-role-glyph3 lm-amount" ${attribute}="${esc(id)}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"><canvas xmlns="${XHTML}"></canvas></foreignObject>`;
+}
+function paintLevels(canvas, box, polygons, level, scale, color = globalThis.getComputedStyle?.(canvas)?.color) {
+  const ratio = Math.max(1, Number(globalThis.devicePixelRatio) || 1), pixels = Math.max(0.000001, scale * ratio);
+  const width = Math.max(1, Math.ceil(box.width * pixels)), height = Math.max(1, Math.ceil(box.height * pixels));
+  if (canvas.width !== width)
+    canvas.width = width;
+  if (canvas.height !== height)
+    canvas.height = height;
+  const context = canvas.getContext?.("2d");
+  if (!context || !color)
+    return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.setTransform(width / Math.max(0.000001, box.width), 0, 0, height / Math.max(0.000001, box.height), -box.x * width / Math.max(0.000001, box.width), -box.y * height / Math.max(0.000001, box.height));
+  context.fillStyle = color;
+  context.globalCompositeOperation = "lighter";
+  polygons.forEach((polygon, index) => {
+    const amount = Math.min(1, Math.max(0, Number(level(index)) || 0));
+    if (!amount || polygon.length < 3)
+      return;
+    context.globalAlpha = amount;
+    context.beginPath();
+    context.moveTo(polygon[0].x, polygon[0].y);
+    for (let at = 1;at < polygon.length; at++)
+      context.lineTo(polygon[at].x, polygon[at].y);
+    context.closePath();
+    context.fill();
+  });
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-over";
+}
+function createLevelPainter() {
+  const shapes = new WeakMap, painted = new WeakMap;
+  let scales = new WeakMap;
+  globalThis.addEventListener?.("resize", () => {
+    scales = new WeakMap;
+  });
+  return function paint(element, polygonsOf, level, levels) {
+    const canvas = element?.querySelector?.("canvas");
+    if (!canvas)
+      return;
+    const key = ["x", "y", "width", "height"].map((name) => element.getAttribute(name)).join(",");
+    let shape = shapes.get(element);
+    if (!shape || shape.key !== key) {
+      const polygons = polygonsOf();
+      shape = { key, polygons, box: levelBox(polygons) };
+      shapes.set(element, shape);
+    }
+    let scale = scales.get(element);
+    if (scale === undefined) {
+      const rect = element.getBoundingClientRect?.();
+      scale = rect?.width && shape.box.width ? rect.width / shape.box.width : 1;
+      scales.set(element, scale);
+    }
+    const color = globalThis.getComputedStyle?.(canvas)?.color || "", last = painted.get(element);
+    const intact = !canvas.hasAttribute || canvas.hasAttribute("width") && canvas.hasAttribute("height");
+    if (last && intact && last.levels === levels && last.shape === shape && last.scale === scale && last.canvas === canvas && last.color === color && last.width === canvas.width && last.height === canvas.height)
+      return;
+    paintLevels(canvas, shape.box, shape.polygons, level, scale, color);
+    painted.set(element, { levels, shape, scale, canvas, color, width: canvas.width, height: canvas.height });
+  };
+}
+
+// library/ui/tunnel.js
+var TUNNEL_DISPLAY_ID = "tunnel_display";
+var TUNNEL_PARAMS = Object.freeze(["speed", "strokeWidth", "opacity", "color", "rotationSpeed", "angle", "originX", "originY", "spawn", "shape", "spawnBy", "voices"]);
+var TUNNEL_MOD_ROWS = Object.freeze(TUNNEL_PARAMS.slice(0, 9));
+var TUNNEL_DEFAULTS = Object.freeze({ speed: 2, strokeWidth: 0.2, opacity: 1, color: 0, rotationSpeed: 0, angle: 0, originX: 0, originY: 0, spawn: 0, shape: 1, spawnBy: 0, voices: 0 });
+var TUNNEL_SHAPE_SETTINGS = Object.freeze(["strokeWidth", "opacity", "color", "rotationSpeed", "angle"]);
+var SMOOTHED = Object.freeze(["speed", "strokeWidth", "opacity", "color", "rotationSpeed", "angle", "originX", "originY"]);
+var TUNNEL_SHAPES = Object.freeze(["circle", "square", "triangle"]);
+var TUNNEL_SPAWN_BY = Object.freeze(["lfo", "notes"]);
+var TUNNEL_VOICES = Object.freeze(["mono", "polyFrozen", "polyLive"]);
+var TUNNEL_MAX_SHAPES = 200;
+var TUNNEL_SPAWN_BURST = 8;
+var TUNNEL_COUNT_WRAP = 1 << 20;
+var TUNNEL_FRAME_RATE = 60;
+var TUNNEL_MAX_STEP = 15;
+var TUNNEL_GLIDE = 0.03;
+var TUNNEL_REFERENCE_DIAGONAL = 1500;
+var TUNNEL_MAX_SIZE = 4 * TUNNEL_REFERENCE_DIAGONAL;
+var CIRCLE_POINTS = 48;
+var SIDE_STEPS = 6;
+var INRADIUS = Object.freeze({ circle: 0.5, square: 0.5, triangle: 0.2165 });
+var isTunnelDisplay = (component) => component?.controlId === TUNNEL_DISPLAY_ID;
+function normalizeTunnelDisplay(record) {
+  const groups = [];
+  for (const id of list(record?.groups)) {
+    const group = normalizeColorGroup(id);
+    if (group && !groups.includes(group))
+      groups.push(group);
+  }
+  return { instanceId: typeof record?.instanceId === "string" ? record.instanceId : "", groups };
+}
+var tunnelBlockId = (component) => isTunnelDisplay(component) ? component?.tunnel?.instanceId || "" : "";
+function tunnelRun(component) {
+  const groups = normalizeTunnelDisplay(component?.tunnel).groups;
+  return groups.length ? groups : [colorRole("glyphs")];
+}
+function normalizeTunnelSettings(values = {}) {
+  const settings = Object.fromEntries(TUNNEL_PARAMS.map((id) => [id, num(values?.[id], TUNNEL_DEFAULTS[id])]));
+  settings.shape = clamp(Math.round(settings.shape), 0, TUNNEL_SHAPES.length - 1);
+  settings.spawnBy = clamp(Math.round(settings.spawnBy), 0, TUNNEL_SPAWN_BY.length - 1);
+  settings.voices = clamp(Math.round(settings.voices), 0, TUNNEL_VOICES.length - 1);
+  return settings;
+}
+function glideTunnelSettings(from, to, seconds) {
+  if (!from)
+    return { ...to };
+  const k = 1 - Math.exp(-Math.max(0, num(seconds)) / TUNNEL_GLIDE), out = { ...to };
+  for (const id of SMOOTHED)
+    out[id] = from[id] + (to[id] - from[id]) * k;
+  return out;
+}
+var counted = (last, now) => Number.isFinite(last) && Number.isFinite(now) ? (now - last + TUNNEL_COUNT_WRAP) % TUNNEL_COUNT_WRAP : 0;
+function tunnelSpawns(counts, reading) {
+  const next = { peaks: num(reading?.peaks, NaN), notes: list(reading?.slots).map((slot) => num(slot?.notes, NaN)) };
+  if (!counts)
+    return { spawns: [], counts: next };
+  const spawns = [];
+  if (TUNNEL_SPAWN_BY[reading?.mono?.spawnBy] === "notes") {
+    next.notes.forEach((now, slot) => {
+      for (let k = Math.min(TUNNEL_SPAWN_BURST, counted(counts.notes[slot], now));k > 0; k--)
+        spawns.push(slot);
+    });
+  } else {
+    for (let k = Math.min(TUNNEL_SPAWN_BURST, counted(counts.peaks, next.peaks));k > 0; k--)
+      spawns.push(null);
+  }
+  return { spawns, counts: next };
+}
+var sourceSettings = (reading, voice) => voice !== null && reading?.slots?.[voice]?.settings || reading.mono;
+function spawnTunnelShape(reading, voice) {
+  const mode = TUNNEL_VOICES[reading.mono.voices], source = mode === "mono" ? reading.mono : sourceSettings(reading, voice);
+  const x = clamp(0.5 + source.originX / 100, 0, 1), y = clamp(0.5 - source.originY / 100, 0, 1);
+  return { x, y, size: 1, rotation: 0, acceleration: 1, voice, snapshot: Object.fromEntries(TUNNEL_SHAPE_SETTINGS.map((id) => [id, source[id]])) };
+}
+function tunnelShapeSettings(shape, reading) {
+  const mode = TUNNEL_VOICES[reading.mono.voices];
+  if (mode === "polyFrozen" && shape.voice !== null)
+    return { ...reading.mono, ...shape.snapshot };
+  if (mode === "polyLive")
+    return { ...reading.mono, ...Object.fromEntries(TUNNEL_SHAPE_SETTINGS.map((id) => [id, sourceSettings(reading, shape.voice)[id]])) };
+  return reading.mono;
+}
+function advanceTunnelShapes(shapes, frames, reading, aspect = 1, kind = "square") {
+  const h = clamp(num(frames), 0, TUNNEL_MAX_STEP), speed = reading.mono.speed;
+  return list(shapes).filter((shape) => {
+    shape.acceleration += 0.001 * h;
+    const growth = Math.max(0.1, 1 + shape.size * 0.001 * shape.acceleration * 2);
+    shape.size += speed * growth * h;
+    shape.rotation += tunnelShapeSettings(shape, reading).rotationSpeed * 0.01 * h;
+    const pull = 1 - Math.exp(-shape.size * 0.00006 * h);
+    shape.x += (0.5 - shape.x) * pull;
+    shape.y += (0.5 - shape.y) * pull;
+    return shape.size <= TUNNEL_MAX_SIZE && !pastDisplay(shape, aspect, kind);
+  });
+}
+var sizeInHeights = (shape, aspect) => shape.size / TUNNEL_REFERENCE_DIAGONAL * Math.hypot(aspect, 1);
+function pastDisplay(shape, aspect, kind) {
+  const cx = shape.x * aspect, cy = shape.y, far = Math.max(...[[0, 0], [aspect, 0], [0, 1], [aspect, 1]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
+  return sizeInHeights(shape, aspect) * (INRADIUS[kind] ?? 0.5) > far;
+}
+function tunnelOutline(shape, kind, angle, aspect = 1) {
+  const d = sizeInHeights(shape, aspect), turn = shape.rotation + num(angle) * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const at = ([dx, dy]) => ({ x: shape.x + (dx * cos - dy * sin) / aspect, y: shape.y + dx * sin + dy * cos });
+  if (kind === "circle")
+    return Array.from({ length: CIRCLE_POINTS }, (_, k) => at([d / 2 * Math.cos(2 * Math.PI * k / CIRCLE_POINTS), d / 2 * Math.sin(2 * Math.PI * k / CIRCLE_POINTS)]));
+  const height = d * 0.866;
+  const corners = kind === "triangle" ? [[0, -height / 2], [-d / 2, height / 2], [d / 2, height / 2]] : [[-d / 2, -d / 2], [d / 2, -d / 2], [d / 2, d / 2], [-d / 2, d / 2]];
+  return corners.flatMap((a, index) => {
+    const b = corners[(index + 1) % corners.length];
+    return Array.from({ length: SIDE_STEPS }, (_, step) => at([a[0] + (b[0] - a[0]) * step / SIDE_STEPS, a[1] + (b[1] - a[1]) * step / SIDE_STEPS]));
+  });
+}
+var tunnelEdge = (component, geometry) => sampledRing([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }], (u, v) => componentMapPoint(component, geometry, u, v), componentEdgeSteps(geometry));
+var tunnelCanvasMarkup = (component, geometry) => levelCanvasMarkup("data-tunnel-display", component.id, [tunnelEdge(component, geometry)]);
+var tunnelRingOnSheet = (component, geometry, ring) => ring.map((point) => componentMapPoint(component, geometry, point.x, point.y));
+function tunnelAspect(component, geometry) {
+  const corner = (u, v) => componentMapPoint(component, geometry, u, v), span = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const [tl, tr, br, bl] = [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+  const across4 = (span(tl, tr) + span(bl, br)) / 2, down3 = (span(tl, bl) + span(tr, br)) / 2;
+  return down3 > 0.000000001 ? across4 / down3 : 1;
+}
+var tunnelStroke = (unit, strokeWidth) => roleSizes(unit).drawingStroke * (0.5 + 4.5 * clamp(num(strokeWidth), 0, 1));
+function tunnelColorAt(count, color) {
+  if (count <= 1)
+    return { from: 0, to: 0, mix: 0 };
+  const at = clamp(num(color), 0, 1) * (count - 1), from = Math.min(count - 1, Math.floor(at));
+  return { from, to: Math.min(count - 1, from + 1), mix: at - from };
+}
+var blendTunnelColors = (a, b, mix) => a.map((value, i) => value + (b[i] - value) * clamp(num(mix), 0, 1));
+
 // library/ui/mod-mode.js
 var MAX_MOD_PARAMS = 6;
 var MAX_ROUTES_PER_PARAM = 8;
@@ -6914,9 +7590,11 @@ function modParameters(cell, blocks = [], { mainView = false, undriven = [] } = 
     }
     if (!mainView || !list(undriven).length)
       continue;
-    for (const instanceId of drivenBlockIds(component))
-      for (const { paramId } of undriven.filter((item) => item.instanceId === instanceId))
+    for (const instanceId of drivenBlockIds(component)) {
+      const instance = byId.get(instanceId);
+      for (const { paramId } of undriven.filter((item) => item.instanceId === instanceId && haxParamAllowed(component, instance, item.paramId)))
         undrivenRow(component, instanceId, paramId);
+    }
   }
   const names = new Map(list(blocks).map((instance) => [instance.id, instance.name || instance.alias || instance.address || instance.id]));
   const spans = new Map;
@@ -6929,7 +7607,7 @@ function modParameters(cell, blocks = [], { mainView = false, undriven = [] } = 
 }
 function drivenBlockIds(component) {
   component = activeSlotComponent(component);
-  const ids = [];
+  const ids = tunnelBlockId(component) ? [tunnelBlockId(component)] : [];
   for (const path of list(component?.paths))
     if (path && !path.parked) {
       for (const slot of list(path.parameters))
@@ -6937,6 +7615,27 @@ function drivenBlockIds(component) {
           ids.push(slot.instanceId);
     }
   return ids;
+}
+var HAX_PART_ID = "osc.hax";
+var HAX_BOX_PARAM = /^(?:mix|harmonic|dropOff|start)([1-4])$/;
+var haxParamScope = (paramId) => {
+  const match = HAX_BOX_PARAM.exec(String(paramId || ""));
+  return match ? `box${match[1]}` : "osc";
+};
+function haxParamAllowed(component, instance, paramId) {
+  if (instance?.partId !== HAX_PART_ID)
+    return true;
+  component = activeSlotComponent(component);
+  const scopes = new Set;
+  for (const path of list(component?.paths)) {
+    if (!path || path.parked)
+      continue;
+    for (const slot of list(path.parameters)) {
+      if (slot && slot.enabled !== false && slot.instanceId === instance.id && slot.paramId)
+        scopes.add(haxParamScope(slot.paramId));
+    }
+  }
+  return !scopes.size || scopes.has(haxParamScope(paramId));
 }
 function modSources(blocks) {
   return list(blocks).filter((instance) => isModSourcePart(instance?.partId)).map((instance) => ({ id: instance.id, kind: modSourceKind(instance.partId), label: instance.alias || instance.address || instance.id, address: instance.address || "", partId: instance.partId }));
@@ -7525,9 +8224,9 @@ function noisePadLevelWord(component) {
 var NOISE_PAD_CORNER_WORDS = Object.freeze({ inset: 0.1, down: 0.9 });
 var NOISE_QUAD_CORNER_WORDS = Object.freeze({ inset: 0.1, down: 0.1 });
 function noisePadCornerWords(component) {
-  const { inset, down: down2 } = isNoiseQuad(component) ? NOISE_QUAD_CORNER_WORDS : NOISE_PAD_CORNER_WORDS;
+  const { inset, down: down3 } = isNoiseQuad(component) ? NOISE_QUAD_CORNER_WORDS : NOISE_PAD_CORNER_WORDS;
   const letter = (end) => NOISE_COLOURS[Math.round(clamp(pictureValue(component, "colour", end), 0, 1) * (NOISE_COLOURS.length - 1))][0];
-  return [{ corner: "left", text: letter(0), x: inset, y: down2, anchor: "middle" }, { corner: "right", text: letter(1), x: 1 - inset, y: down2, anchor: "middle" }];
+  return [{ corner: "left", text: letter(0), x: inset, y: down3, anchor: "middle" }, { corner: "right", text: letter(1), x: 1 - inset, y: down3, anchor: "middle" }];
 }
 
 // library/ui/portamento-pad.js
@@ -7552,19 +8251,19 @@ function portamentoPadValue(component, output) {
 var portamentoPadDivider = () => [{ x: 0.5, y: 0 }, { x: 0.5, y: NOTE_PAD_LAYOUT.lineEnd }];
 var portamentoPadStripDivider = (component) => isPortamentoQuad(component) ? null : [{ x: 0, y: PORTAMENTO_TRIANGLE_STRIP }, { x: 1, y: PORTAMENTO_TRIANGLE_STRIP }];
 function triangleLineWords(texts, selected) {
-  const { wordAlong, wordBeside } = NOTE_PAD_LAYOUT, across3 = wordBeside / wordAlong;
-  return texts.map((text, half) => ({ text, x: 0.5 + (half === 0 ? -across3 : across3), y: wordAlong, anchor: "middle", along: { x: 0, y: 1 }, level: selected === half ? 1 : 0 }));
+  const { wordAlong, wordBeside } = NOTE_PAD_LAYOUT, across4 = wordBeside / wordAlong;
+  return texts.map((text, half) => ({ text, x: 0.5 + (half === 0 ? -across4 : across4), y: wordAlong, anchor: "middle", along: { x: 0, y: 1 }, level: selected === half ? 1 : 0 }));
 }
 var triangleEdgeDisplay = (text, half) => ({ text, x: half === 1 ? 0.75 : 0.25, y: 1 - NOTE_PAD_LAYOUT.edgeInset, anchor: "middle", along: { x: 1, y: 0 } });
 var PORTAMENTO_PAD_LAYOUT = Object.freeze({ wordEnd: 0.5, gap: 0.04 });
 var portamentoQuadHalfX = (half) => 0.5 + (half === 1 ? 1 : -1) * NOTE_PAD_LAYOUT.wordBeside;
 function triangleSideBaseline(half, wordV, inset, strip) {
   const start = Math.max(inset / 0.45, 0.15), uAt = (v) => half === 0 ? inset / v : 1 - inset / v, steps = 6;
-  const run2 = (from, to, skipFirst) => Array.from({ length: steps + 1 - (skipFirst ? 1 : 0) }, (_, index) => {
+  const run3 = (from, to, skipFirst) => Array.from({ length: steps + 1 - (skipFirst ? 1 : 0) }, (_, index) => {
     const v = from + (to - from) * (index + (skipFirst ? 1 : 0)) / steps;
     return { x: uAt(v), y: v };
   });
-  return [...run2(start, wordV, false), ...run2(wordV, strip, true)];
+  return [...run3(start, wordV, false), ...run3(wordV, strip, true)];
 }
 function portamentoPadWords(component) {
   const selected = portamentoPadValue(component, { axis: "timeMode" });
@@ -7628,7 +8327,7 @@ var GLIDE_SHIFT_PAD_PATHS = Object.freeze([
 var AXES = Object.freeze({ time: ["glide", "line"], timeMode: ["glide", "half"], semitones: ["shift", "line"], direction: ["shift", "half"] });
 var SQUARE = Object.freeze([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }]);
 var TRIANGLE_CORNERS = Object.freeze({ glide: [0, 2, 3], shift: [0, 1, 2] });
-var DEFAULT_POINTS9 = { glide: { x: 0.25, y: 0 }, shift: { x: 0.75, y: 0 } };
+var DEFAULT_POINTS10 = { glide: { x: 0.25, y: 0 }, shift: { x: 0.75, y: 0 } };
 var quadOf = (corners) => Array.isArray(corners) && corners.length === 4 ? corners : SQUARE;
 var glideShiftTriangle = (corners, region) => TRIANGLE_CORNERS[region].map((index) => {
   const corner = quadOf(corners)[index];
@@ -7637,7 +8336,7 @@ var glideShiftTriangle = (corners, region) => TRIANGLE_CORNERS[region].map((inde
 function normalizeGlideShiftPad(record = {}) {
   const points = Object.fromEntries(GLIDE_SHIFT_PAD_REGIONS.map((region) => {
     const point = record?.points?.[region] || {};
-    return [region, { x: clamp(num(point.x, DEFAULT_POINTS9[region].x), 0, 1), y: clamp(num(point.y, DEFAULT_POINTS9[region].y), 0, 1) }];
+    return [region, { x: clamp(num(point.x, DEFAULT_POINTS10[region].x), 0, 1), y: clamp(num(point.y, DEFAULT_POINTS10[region].y), 0, 1) }];
   }));
   return { points, active: GLIDE_SHIFT_PAD_REGIONS.includes(record?.active) ? record.active : null };
 }
@@ -7676,12 +8375,12 @@ function glideShiftPadValue(component, output) {
 }
 function glideShiftPadLines(corners, steps = 16, end = 1) {
   const quad = quadOf(corners), count = Math.max(1, Math.round(num(steps, 16))), reach = clamp(num(end, 1), 0, 1);
-  const run2 = (from, to) => Array.from({ length: count + 1 }, (_, step) => componentLocalPoint({ corners: quad }, { x: from.x + (to.x - from.x) * step / count, y: from.y + (to.y - from.y) * step / count }));
+  const run3 = (from, to) => Array.from({ length: count + 1 }, (_, step) => componentLocalPoint({ corners: quad }, { x: from.x + (to.x - from.x) * step / count, y: from.y + (to.y - from.y) * step / count }));
   const line = (region) => {
     const [tip, right, left] = glideShiftTriangle(corners, region);
-    return run2(tip, { x: tip.x + ((right.x + left.x) / 2 - tip.x) * reach, y: tip.y + ((right.y + left.y) / 2 - tip.y) * reach });
+    return run3(tip, { x: tip.x + ((right.x + left.x) / 2 - tip.x) * reach, y: tip.y + ((right.y + left.y) / 2 - tip.y) * reach });
   };
-  return { divider: run2(quad[0], quad[2]), glide: line("glide"), shift: line("shift") };
+  return { divider: run3(quad[0], quad[2]), glide: line("glide"), shift: line("shift") };
 }
 var WORDS = Object.freeze([
   ["Time", "glide", 0, "timeMode"],
@@ -7729,13 +8428,13 @@ var DISTORTION_PAD_PATHS = Object.freeze([
 ]);
 var DISTORTION_PAD_STRIP = 0.9;
 var DISTORTION_QUAD_STRIP = 0.1;
-var DEFAULT_POINTS10 = { pad: { x: 0.5, y: 0.25 }, strip: { x: 1 } };
+var DEFAULT_POINTS11 = { pad: { x: 0.5, y: 0.25 }, strip: { x: 1 } };
 var isDistortionQuad = (component) => component?.controlId === DISTORTION_QUAD_PAD_ID;
 function normalizeDistortionPad(record = {}) {
   const points = record?.points || {}, pad2 = points.pad || {}, strip = points.strip || {};
   const point = (value, fallback) => clamp(num(value, fallback), 0, 1);
   return {
-    points: { pad: { x: point(pad2.x, DEFAULT_POINTS10.pad.x), y: point(pad2.y, DEFAULT_POINTS10.pad.y) }, strip: { x: point(strip.x, DEFAULT_POINTS10.strip.x) } },
+    points: { pad: { x: point(pad2.x, DEFAULT_POINTS11.pad.x), y: point(pad2.y, DEFAULT_POINTS11.pad.y) }, strip: { x: point(strip.x, DEFAULT_POINTS11.strip.x) } },
     active: DISTORTION_PAD_REGIONS.includes(record?.active) ? record.active : null
   };
 }
@@ -7971,11 +8670,11 @@ var chorusSpeedText = (hz) => `${num(hz).toFixed(num(hz) < 1 ? 2 : 1)} Hz`;
 var percentText5 = (value) => `${Math.round(100 * clamp(num(value), 0, 1))}%`;
 var CHORUS_WALL_INSET = 0.025;
 var CHORUS_READOUT_EDGE = 0.04;
-var LINE_STEPS6 = 16;
+var LINE_STEPS7 = 16;
 function chorusPadGeometry(component) {
   const values = chorusPadValues(component), mix = chorusBandOf("mix"), lfo = chorusBandOf("lfo"), button = chorusButtonBox();
   const middle = (box) => ({ x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 });
-  const run2 = (from, to) => Array.from({ length: LINE_STEPS6 + 1 }, (_, step) => ({ x: from.x + (to.x - from.x) * step / LINE_STEPS6, y: from.y + (to.y - from.y) * step / LINE_STEPS6 }));
+  const run3 = (from, to) => Array.from({ length: LINE_STEPS7 + 1 }, (_, step) => ({ x: from.x + (to.x - from.x) * step / LINE_STEPS7, y: from.y + (to.y - from.y) * step / LINE_STEPS7 }));
   const { column } = CHORUS_PAD_DIVIDERS;
   return {
     button: { part: CHORUS_PAD_BUTTON, box: button, text: values.shape ? "Tri" : "Sin", ...middle(button), anchor: "middle" },
@@ -7985,10 +8684,10 @@ function chorusPadGeometry(component) {
       { end: "depth", text: `Depth ${percentText5(values.depth)}`, x: middle(lfo).x, y: lfo.bottom - CHORUS_READOUT_EDGE, anchor: "middle" },
       { end: "speed", text: `Speed ${chorusSpeedText(chorusSpeedHz(values.speed))}`, x: middle(lfo).x, y: lfo.top + CHORUS_READOUT_EDGE, anchor: "middle" }
     ],
-    seams: [run2({ x: column, y: 0 }, { x: column, y: 1 }), run2({ x: 0, y: button.bottom }, { x: column, y: button.bottom })],
+    seams: [run3({ x: column, y: 0 }, { x: column, y: 1 }), run3({ x: 0, y: button.bottom }, { x: column, y: button.bottom })],
     outlines: Object.fromEntries(CHORUS_PAD_REGIONS.map((region) => {
       const { left, right, top, bottom } = chorusBandOf(region);
-      return [region, [...run2({ x: left, y: top }, { x: right, y: top }), ...run2({ x: right, y: top }, { x: right, y: bottom }), ...run2({ x: right, y: bottom }, { x: left, y: bottom }), ...run2({ x: left, y: bottom }, { x: left, y: top })]];
+      return [region, [...run3({ x: left, y: top }, { x: right, y: top }), ...run3({ x: right, y: top }, { x: right, y: bottom }), ...run3({ x: right, y: bottom }, { x: left, y: bottom }), ...run3({ x: left, y: bottom }, { x: left, y: top })]];
     }))
   };
 }
@@ -8044,7 +8743,7 @@ function panPadValue(component, output) {
       return 0;
   }
 }
-var LINE_STEPS7 = 16;
+var LINE_STEPS8 = 16;
 var PAN_PAD_WORD = Object.freeze({ gap: 0.03, low: 0.82, high: 0.14 });
 var PAN_PAD_EDGE_INSET = 0.035;
 var panEdgeWords = () => [
@@ -8053,14 +8752,14 @@ var panEdgeWords = () => [
 ];
 function panPadGeometry(component) {
   const edges = panPadEdges(component), { words } = normalizePanPad(component?.panPad);
-  const down2 = (x) => Array.from({ length: LINE_STEPS7 + 1 }, (_, step) => ({ x, y: step / LINE_STEPS7 }));
+  const down3 = (x) => Array.from({ length: LINE_STEPS8 + 1 }, (_, step) => ({ x, y: step / LINE_STEPS8 }));
   const lines = ["left", "right"].map((edge2) => {
     const x = windowPictureX(edges[edge2]);
-    return { edge: edge2, x, points: down2(x) };
+    return { edge: edge2, x, points: down3(x) };
   });
   const [one, two] = lines;
   return {
-    centerLine: down2(windowPictureX(0)),
+    centerLine: down3(windowPictureX(0)),
     lines,
     words: [
       { text: words.left, x: one.x + PAN_PAD_WORD.gap, y: PAN_PAD_WORD.low, anchor: "start" },
@@ -8119,17 +8818,17 @@ function paxPanValue(component, output) {
       return 0;
   }
 }
-var LINE_STEPS8 = 16;
+var LINE_STEPS9 = 16;
 function paxPanGeometry(component) {
   const positions = paxPanLines(component), { words } = normalizePaxPan(component?.paxPan);
-  const down2 = (x) => Array.from({ length: LINE_STEPS8 + 1 }, (_, step) => ({ x, y: step / LINE_STEPS8 }));
+  const down3 = (x) => Array.from({ length: LINE_STEPS9 + 1 }, (_, step) => ({ x, y: step / LINE_STEPS9 }));
   const lines = SIDES.map((edge2) => {
     const x = windowPictureX(positions[edge2]);
-    return { edge: edge2, x, points: down2(x) };
+    return { edge: edge2, x, points: down3(x) };
   });
   const [one, mid, two] = lines;
   return {
-    centerLine: down2(windowPictureX(0)),
+    centerLine: down3(windowPictureX(0)),
     lines,
     words: [
       { text: words.left, x: one.x + PAN_PAD_WORD.gap, y: PAN_PAD_WORD.low, anchor: "start" },
@@ -8245,12 +8944,12 @@ var BAND = 1 / DUCK_PAD_BANDS.length;
 var SLIDER_ROW2 = (1 - DUCK_PAD_SLIDERS_TOP) / DUCK_PAD_SLIDERS.length;
 var SLIDER_AT = Object.freeze({ name: 0.04, from: 0.26, to: 0.8, readout: 0.96 });
 var DUCK_SLIDER_STEPS = Object.freeze({ channel: 16, note: 128 });
-var DEFAULT_POINTS11 = Object.freeze({ attack: { x: 0.2, y: 0.5 }, hold: { x: 0.3, y: 1 }, release: { x: 0.6, y: 0.5 }, channel: { x: 10 / DUCK_SLIDER_STEPS.channel }, note: { x: 37 / DUCK_SLIDER_STEPS.note } });
+var DEFAULT_POINTS12 = Object.freeze({ attack: { x: 0.2, y: 0.5 }, hold: { x: 0.3, y: 1 }, release: { x: 0.6, y: 0.5 }, channel: { x: 10 / DUCK_SLIDER_STEPS.channel }, note: { x: 37 / DUCK_SLIDER_STEPS.note } });
 function normalizeDuckPad(record = {}) {
   const points = Object.fromEntries(DUCK_PAD_REGIONS.map((region) => {
     const point = record?.points?.[region] || {};
-    const x = clamp(num(point.x, DEFAULT_POINTS11[region].x), 0, 1);
-    return [region, isDuckSlider(region) ? { x } : { x, y: clamp(num(point.y, DEFAULT_POINTS11[region].y), 0, 1) }];
+    const x = clamp(num(point.x, DEFAULT_POINTS12[region].x), 0, 1);
+    return [region, isDuckSlider(region) ? { x } : { x, y: clamp(num(point.y, DEFAULT_POINTS12[region].y), 0, 1) }];
   }));
   return { points, active: DUCK_PAD_REGIONS.includes(record?.active) ? record.active : null };
 }
@@ -8409,7 +9108,7 @@ var RANDOM_PAD_PATHS = Object.freeze([
 var RANDOM_PAD_DIVIDERS = Object.freeze({ output: 0.8, window: 0.6 });
 var RANDOM_SPEED_MIN = 0.01;
 var RANDOM_SPEED_MAX = 50;
-var RANDOM_WIDTH_MIN = 0.5;
+var RANDOM_WIDTH_MIN = 0;
 var RANDOM_WIDTH_MAX = 1;
 var randomSpeedHz = (t) => RANDOM_SPEED_MIN * Math.pow(RANDOM_SPEED_MAX / RANDOM_SPEED_MIN, clamp(num(t), 0, 1));
 var randomWidthAt = (t) => RANDOM_WIDTH_MIN + (RANDOM_WIDTH_MAX - RANDOM_WIDTH_MIN) * clamp(num(t), 0, 1);
@@ -8417,14 +9116,14 @@ function randomOutput(u, placement, width) {
   const w = clamp(num(width), RANDOM_WIDTH_MIN, RANDOM_WIDTH_MAX);
   return -1 + clamp(num(placement), 0, 1) * (2 - w) + w * clamp(num(u), 0, 1);
 }
-var DEFAULT_POINTS12 = Object.freeze({
+var DEFAULT_POINTS13 = Object.freeze({
   slewSpeed: { x: 0, y: 1 - Math.log(1 / RANDOM_SPEED_MIN) / Math.log(RANDOM_SPEED_MAX / RANDOM_SPEED_MIN) },
   window: { x: 0.5, y: 0 }
 });
 function normalizeRandomPad(record = {}) {
   const points = Object.fromEntries(RANDOM_PAD_REGIONS.map((region) => {
     const point = record?.points?.[region] || {};
-    return [region, { x: clamp(num(point.x, DEFAULT_POINTS12[region].x), 0, 1), y: clamp(num(point.y, DEFAULT_POINTS12[region].y), 0, 1) }];
+    return [region, { x: clamp(num(point.x, DEFAULT_POINTS13[region].x), 0, 1), y: clamp(num(point.y, DEFAULT_POINTS13[region].y), 0, 1) }];
   }));
   return { points, active: RANDOM_PAD_REGIONS.includes(record?.active) ? record.active : null };
 }
@@ -8471,6 +9170,8 @@ var WORD_INSET2 = 0.04;
 var WORD_GAP3 = 0.02;
 var WORD_DROP = 0.05;
 var EDGE_WORD_DROP = 0.09;
+var EDGE_CROWD = 0.18;
+var EDGE_OUTSIDE = 0.12;
 var RANDOM_PAD_WINDOW_LABEL = "Polarity Window";
 var randomSpeedText = (hz) => {
   const value = num(hz);
@@ -8490,11 +9191,27 @@ function randomPadReadouts(component) {
   const handle = randomPadIndicator(pad2, "slewSpeed"), window2 = randomPadWindow(component);
   const speedY = handle.y - WORD_DROP < band2.top + WORD_INSET2 ? handle.y + WORD_DROP : handle.y - WORD_DROP, edgeY = RANDOM_PAD_DIVIDERS.window + EDGE_WORD_DROP;
   const roomy = (x) => x <= (band2.left + band2.right) / 2, beside = (x) => roomy(x) ? { x: x + WORD_GAP3, anchor: "start" } : { x: x - WORD_GAP3, anchor: "end" };
+  const lowX = acrossRegions(window2.low), highX = acrossRegions(window2.high);
+  const lowText = randomEdgeText(window2.low), highText = randomEdgeText(window2.high);
+  let edges;
+  if (lowText === highText) {
+    edges = [{ end: "low", text: lowText, ...beside(lowX), y: edgeY }];
+  } else if (highX - lowX < EDGE_CROWD) {
+    const lowFitsLeft = lowX - band2.left >= EDGE_OUTSIDE, highFitsRight = band2.right - highX >= EDGE_OUTSIDE;
+    edges = [
+      { end: "low", text: lowText, ...lowFitsLeft ? { x: lowX - WORD_GAP3, anchor: "end" } : { x: lowX + WORD_GAP3, anchor: "start" }, y: highFitsRight ? edgeY : edgeY + EDGE_WORD_DROP },
+      { end: "high", text: highText, ...highFitsRight ? { x: highX + WORD_GAP3, anchor: "start" } : { x: highX - WORD_GAP3, anchor: "end" }, y: lowFitsLeft ? edgeY : edgeY + EDGE_WORD_DROP }
+    ];
+  } else {
+    edges = [
+      { end: "low", text: lowText, ...beside(lowX), y: edgeY },
+      { end: "high", text: highText, ...beside(highX), y: edgeY }
+    ];
+  }
   return [
     { end: "slew", text: `Slew ${Math.round(slew * 100)}%`, ...beside((band2.left + handle.x) / 2), y: Math.min(band2.bottom - WORD_INSET2, (band2.bottom + handle.y) / 2 + WORD_DROP) },
     { end: "speed", text: `Speed ${randomSpeedText(randomSpeedHz(speed))}`, ...roomy(handle.x) ? beside(handle.x) : { x: band2.right - WORD_GAP3, anchor: "end" }, y: speedY },
-    { end: "low", text: randomEdgeText(window2.low), ...beside(acrossRegions(window2.low)), y: edgeY },
-    { end: "high", text: randomEdgeText(window2.high), ...beside(acrossRegions(window2.high)), y: edgeY }
+    ...edges
   ];
 }
 function randomPadGeometry(component) {
@@ -8671,8 +9388,8 @@ var spectrumStripLevel = (levels, band2) => num(levels?.[band2], 0);
 function spectrumStripBands(component, geometry, steps = 1) {
   const count = Math.max(1, Math.round(num(steps, 1))), slices = component?.corners?.length === 3;
   const lines = Array.from({ length: SPECTRUM_STRIP_BANDS + 1 }, (_, line) => Array.from({ length: count + 1 }, (_2, step) => {
-    const across3 = line / SPECTRUM_STRIP_BANDS, along2 = step / count;
-    const point = slices ? componentMapPoint(component, geometry, along2, 1 - across3) : componentMapPoint(component, geometry, across3, along2);
+    const across4 = line / SPECTRUM_STRIP_BANDS, along2 = step / count;
+    const point = slices ? componentMapPoint(component, geometry, along2, 1 - across4) : componentMapPoint(component, geometry, across4, along2);
     return { x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100 };
   }));
   return Array.from({ length: SPECTRUM_STRIP_BANDS }, (_, band2) => [...lines[band2 + 1], ...[...lines[band2]].reverse()]);
@@ -8894,8 +9611,8 @@ function voiceScopeGrid(aspect) {
 function voiceScopeAspect(component, geometry) {
   const map = (u, v) => componentMapPoint(component, geometry, u, v);
   const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-  const across3 = length(map(0, 0.5), map(1, 0.5)), down2 = length(map(0.5, 0), map(0.5, 1));
-  return down2 > 0 ? across3 / down2 : 1;
+  const across4 = length(map(0, 0.5), map(1, 0.5)), down3 = length(map(0.5, 0), map(0.5, 1));
+  return down3 > 0 ? across4 / down3 : 1;
 }
 function voiceScopeDivisions(component, geometry) {
   const [columns, rows] = voiceScopeGrid(voiceScopeAspect(component, geometry));
@@ -9011,7 +9728,7 @@ var PAD_MEASURES = Object.freeze({
   3: [{ id: "edges", name: "Edges", kind: "edge-projection", count: 3 }, { id: "medians", name: "Medians", kind: "median-projection", count: 3 }],
   4: [{ id: "edges", name: "Edges", kind: "edge-projection", count: 4 }, { id: "diagonals", name: "Diagonals", kind: "diagonal-projection", count: 2 }]
 });
-var PATH_KINDS = Object.freeze(["edge-projection", "median-projection", "diagonal-projection", "line-projection", "zone", "position", "adsr-pad", "filter-pad", "delay-quad-pad", "room-reverb-pad", "warp-chorus-pad", "rotary-pad", "lfo-pad", "step-sequencer", "noise-pad", "portamento-pad", "pitch-shift-pad", "glide-shift-pad", "distortion-pad", "chorus-pad", "pabfo-pad", "pan-pad", "pax-pan", "duck-pad", "random-pad", "key-tracking", "velocity", "voice-mod", "midi-settings", "tempo", "tap-tempo", "cross-mod-pad", "eq-balance", "simple-tempo", "simple-tempo-tri", "sync-button", "sync-button-tri", "mpe", "aftertouch", "mod-wheel", "voice-settings", "voice-allocation", "voice-tuning", "rava-frequency-amplitude-slider", "rava-frequency-amplitude-shape-slider", "rava-frequency-amplitude-pad", "rava-frequency-amplitude-shape-pad", "rava-frequency-frequency-pad", "rava-amplitude-amplitude-pad", "rava-shape-shape-pad", "rava-cutoff-shape-slider", "rava-cutoff-shape-resonance-slider", "rava-cutoff-resonance-pad", "rava-mix-room-length-slider", "rava-mix-room-length-pad", "rava-lfo-pad", "rava-gain-slider", "rava-step-sequencer", "scope-level"]);
+var PATH_KINDS = Object.freeze(["edge-projection", "median-projection", "diagonal-projection", "line-projection", "zone", "position", "adsr-pad", "filter-pad", "delay-quad-pad", "room-reverb-pad", "hax-pad", "warp-chorus-pad", "rotary-pad", "lfo-pad", "step-sequencer", "noise-pad", "portamento-pad", "pitch-shift-pad", "glide-shift-pad", "distortion-pad", "chorus-pad", "pabfo-pad", "pan-pad", "pax-pan", "duck-pad", "random-pad", "key-tracking", "velocity", "voice-mod", "midi-settings", "tempo", "tap-tempo", "cross-mod-pad", "eq-balance", "simple-tempo", "simple-tempo-tri", "sync-button", "sync-button-tri", "mpe", "aftertouch", "mod-wheel", "voice-settings", "voice-allocation", "voice-tuning", "rava-frequency-amplitude-slider", "rava-frequency-amplitude-shape-slider", "rava-frequency-amplitude-pad", "rava-frequency-amplitude-shape-pad", "rava-frequency-frequency-pad", "rava-amplitude-amplitude-pad", "rava-shape-shape-pad", "rava-cutoff-shape-slider", "rava-cutoff-shape-resonance-slider", "rava-cutoff-resonance-pad", "rava-mix-room-length-slider", "rava-mix-room-length-pad", "rava-lfo-pad", "rava-gain-slider", "rava-step-sequencer", "scope-level"]);
 var PATH_SETS = Object.freeze(["edges", "medians", "diagonals", "position"]);
 var PATH_PROJECTIONS = Object.freeze(["corner", "centroid", "parallel", "ratio", "centred-ratio"]);
 function cornerProjection(point, corners, index) {
@@ -9109,6 +9826,8 @@ function derivedOutputValue(component, output, overrides = {}) {
     return delayQuadPadValue(component, output);
   if (kind === "room-reverb-pad")
     return roomReverbPadValue(component, output);
+  if (kind === "hax-pad")
+    return haxPadValue(component, output);
   if (kind === "warp-chorus-pad")
     return warpChorusPadValue(component, output);
   if (kind === "rotary-pad")
@@ -9267,6 +9986,16 @@ var REGION_PADS = Object.freeze({
     localToPart: (pads, part, u, v) => roomLocalToRegion(pads, u, v, part),
     strip: (pads, part) => part === "mix",
     name: (pads, part) => ROOM_REVERB_PAD_REGION_NAMES[part] || part
+  }),
+  haxPad: regionTable({
+    parts: () => HAX_PAD_REGIONS,
+    model: (component) => normalizeHaxPad(component.haxPad),
+    dot: (pads, part) => haxPadIndicator(pads, part),
+    partAt: (pads, u, v) => haxLocalToRegion(pads, u, v).region,
+    toLocal: (pads, part, x, y) => haxRegionToLocal(pads, part, x, y),
+    localToPart: (pads, part, u, v) => haxLocalToRegion(pads, u, v, part),
+    strip: (pads, part) => part === "mix" || part === "start",
+    name: (pads, part) => HAX_PAD_REGION_NAMES[part] || part
   }),
   warpChorusPad: regionTable({
     parts: () => WARP_CHORUS_PAD_REGIONS,
@@ -9475,6 +10204,10 @@ var REGION_GESTURES = Object.freeze({
   roomReverbPad: (component, state, next) => {
     const region = setRoomReverbPadPoint(component, state.x, state.y, next.region || (next.begin ? null : component.roomReverbPad?.active));
     return roomReverbPadIndicator(component.roomReverbPad, region);
+  },
+  haxPad: (component, state, next) => {
+    const region = setHaxPadPoint(component, state.x, state.y, next.region || (next.begin ? null : component.haxPad?.active));
+    return haxPadIndicator(component.haxPad, region);
   },
   warpChorusPad: (component, state, next) => {
     const region = setWarpChorusPadPoint(component, state.x, state.y, next.region || (next.begin ? null : component.warpChorusPad?.active));
@@ -10235,9 +10968,9 @@ function hexButtonBox(name, frame = WHOLE, scales = false) {
 }
 function hexKeyShape(degree, fill = 1, frame = WHOLE) {
   const i = clamp(Math.round(num(degree)), 0, SEQ_ROWS - 1), root3 = Math.sqrt(3);
-  const across3 = 1.5 * (SEQ_ROWS - 1) + 2, down2 = 1.5 * root3;
+  const across4 = 1.5 * (SEQ_ROWS - 1) + 2, down3 = 1.5 * root3;
   const cx = 1 + 1.5 * i, cy = i % 2 === 0 ? root3 : root3 / 2;
-  const u = (x) => INSET11 + x / across3 * (1 - 2 * INSET11), v = (y) => inFaceFrame(frame, KEYS_TOP + y / down2 * (KEYS_BOTTOM - KEYS_TOP));
+  const u = (x) => INSET11 + x / across4 * (1 - 2 * INSET11), v = (y) => inFaceFrame(frame, KEYS_TOP + y / down3 * (KEYS_BOTTOM - KEYS_TOP));
   const points = Array.from({ length: 6 }, (_, corner) => {
     const angle = corner * Math.PI / 3;
     return { x: u(cx + fill * Math.cos(angle)), y: v(cy + fill * Math.sin(angle)) };
@@ -10613,8 +11346,8 @@ function rowBoxes3(mode) {
 var headerBox = (track, axis) => axis ? { left: HEAD_COLUMN.left, right: HEAD_COLUMN.right, top: BOARD.top + track * ROW3, bottom: BOARD.top + (track + 1) * ROW3 } : { left: BOARD.left + track * COLUMN, right: BOARD.left + (track + 1) * COLUMN, top: HEAD_ROW.top, bottom: HEAD_ROW.bottom };
 var columnBox = (column) => ({ left: BOARD.left + column * COLUMN, right: BOARD.left + (column + 1) * COLUMN, top: BOARD.top, bottom: BOARD.bottom });
 var trackBox = (track, axis) => axis ? { left: BOARD.left, right: BOARD.right, top: BOARD.top + track * ROW3, bottom: BOARD.top + (track + 1) * ROW3 } : columnBox(track);
-function laneBox(box, across3) {
-  const du = across3 ? 0 : (box.right - box.left) * LANE_GAP / 2, dv = across3 ? (box.bottom - box.top) * LANE_GAP / 2 : 0;
+function laneBox(box, across4) {
+  const du = across4 ? 0 : (box.right - box.left) * LANE_GAP / 2, dv = across4 ? (box.bottom - box.top) * LANE_GAP / 2 : 0;
   return { left: box.left + du, right: box.right - du, top: box.top + dv, bottom: box.bottom - dv };
 }
 function panelLine2(line) {
@@ -10790,12 +11523,12 @@ function stepKeyboardGeometry(component, { step = -1 } = {}) {
   if (!isStepKeyboard(component))
     return { face: SEQ_FACES[0], row: null, sequencer: stepSequencerGeometry(component, { step }), keyboard: null };
   const pad2 = normalizeStepSequencer(component.stepSequencer), keys = pad2.face === SEQ_FACES[1];
-  const [flip, run2, ...scales] = stepKeyboardRowBoxes().map(({ part, box }) => ({ part, box, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }));
+  const [flip, run3, ...scales] = stepKeyboardRowBoxes().map(({ part, box }) => ({ part, box, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }));
   return {
     face: pad2.face,
     row: {
       switch: { ...flip, text: STEP_KEYBOARD_SWITCH_WORDS[pad2.face] },
-      run: { ...run2, text: pad2.run ? SEQ_STOP_SYMBOL : SEQ_PLAY_SYMBOL, on: pad2.run },
+      run: { ...run3, text: pad2.run ? SEQ_STOP_SYMBOL : SEQ_PLAY_SYMBOL, on: pad2.run },
       scales: scales.map((item, index) => ({ ...item, index, text: SEQ_SCALE_LABELS[index], on: index === pad2.scale }))
     },
     sequencer: keys ? null : stepSequencerGeometry(component, { step }),
@@ -10809,24 +11542,24 @@ function stepKeyboardNeighbours(component) {
   const link = (from, direction, to) => {
     (links[from] ||= {})[direction] = to;
   };
-  const across3 = (row) => row.forEach((part, index) => {
+  const across4 = (row) => row.forEach((part, index) => {
     if (index)
       link(part, "left", row[index - 1]);
     if (index < row.length - 1)
       link(part, "right", row[index + 1]);
   });
-  const tonic = (pitch) => seqChoicePart("tonic", pitch), [flip, run2, ...scales] = STEP_KEYBOARD_ROW_PARTS;
-  across3(STEP_KEYBOARD_ROW_PARTS);
+  const tonic = (pitch) => seqChoicePart("tonic", pitch), [flip, run3, ...scales] = STEP_KEYBOARD_ROW_PARTS;
+  across4(STEP_KEYBOARD_ROW_PARTS);
   let under, above;
   if (keys) {
-    const [down2, up] = SEQ_OCTAVE_PARTS;
-    under = [HEX_SHIFT_PART, down2, up, up, "rec", "rest"];
-    above = { [HEX_SHIFT_PART]: flip, [down2]: run2, [up]: scales[1], rec: scales[2], rest: scales[3] };
+    const [down3, up] = SEQ_OCTAVE_PARTS;
+    under = [HEX_SHIFT_PART, down3, up, up, "rec", "rest"];
+    above = { [HEX_SHIFT_PART]: flip, [down3]: run3, [up]: scales[1], rec: scales[2], rest: scales[3] };
   } else {
     const [gate, steps, length] = STEP_SEQUENCER_SLIDERS;
-    across3(["chaos", gate]);
-    across3(["clear", steps]);
-    across3(SEQ_TONIC_LABELS.map((_, pitch) => tonic(pitch)));
+    across4(["chaos", gate]);
+    across4(["clear", steps]);
+    across4(SEQ_TONIC_LABELS.map((_, pitch) => tonic(pitch)));
     link(gate, "right", tonic(1));
     link(steps, "right", tonic(0));
     link(length, "right", tonic(0));
@@ -10845,7 +11578,7 @@ function stepKeyboardNeighbours(component) {
         link(tonic(pitch), "up", tonic(isSeqBlackKey(pitch + 1) ? pitch + 1 : pitch - 1));
     }
     under = ["chaos", gate, tonic(1), tonic(3), tonic(6), tonic(10)];
-    above = { chaos: flip, [gate]: run2, [tonic(1)]: scales[0], [tonic(3)]: scales[1], [tonic(6)]: scales[2], [tonic(8)]: scales[2], [tonic(10)]: scales[3] };
+    above = { chaos: flip, [gate]: run3, [tonic(1)]: scales[0], [tonic(3)]: scales[1], [tonic(6)]: scales[2], [tonic(8)]: scales[2], [tonic(10)]: scales[3] };
   }
   STEP_KEYBOARD_ROW_PARTS.forEach((part, index) => link(part, "down", under[index]));
   for (const [part, to] of Object.entries(above))
@@ -10985,8 +11718,8 @@ function connectCorners(component, aspect = 1, lit = false) {
   const record = normalizePageSwitcher(component?.pageSwitcher);
   if (!record.connect || isSubpageSwitcher(component))
     return [];
-  const column = record.orientation === "column", across3 = Math.max(0.0001, num(aspect, 1)), inner = 1 - PAGE_SWITCHER_INSET_V;
-  const reach = Math.min(CONNECT_SHARE_MAX, column ? inner * across3 : (inner + record.connectWord) / across3);
+  const column = record.orientation === "column", across4 = Math.max(0.0001, num(aspect, 1)), inner = 1 - PAGE_SWITCHER_INSET_V;
+  const reach = Math.min(CONNECT_SHARE_MAX, column ? inner * across4 : (inner + record.connectWord) / across4);
   const button = buttonBox({ start: 0, end: 1 }, column, !column && lit), far = record.side === "top" || record.side === "left";
   return CONNECT_PARTS.map((part, end) => {
     const along2 = end ? [1 - reach, 1] : [0, reach];
@@ -11002,10 +11735,10 @@ function ownSegments(component, pages, aspect) {
 var hasLights = (members) => (members?.length || 0) > 1;
 var buttonRoom = ({ start, end }, column) => 2 * (column ? (end - start) * PAGE_SWITCHER_INSET_U : PAGE_SWITCHER_INSET_V);
 function buttonBox({ start, end }, column = false, lit = false) {
-  const size = end - start, down2 = lit ? buttonRoom({ start, end }, column) * (0.5 - SUBPAGE_LIGHT_ROOM.under) : 0;
+  const size = end - start, down3 = lit ? buttonRoom({ start, end }, column) * (0.5 - SUBPAGE_LIGHT_ROOM.under) : 0;
   if (column)
-    return { left: PAGE_SWITCHER_INSET_V, right: 1 - PAGE_SWITCHER_INSET_V, top: start + size * PAGE_SWITCHER_INSET_U + down2, bottom: start + size * (1 - PAGE_SWITCHER_INSET_U) + down2 };
-  return { left: start + size * PAGE_SWITCHER_INSET_U, right: start + size * (1 - PAGE_SWITCHER_INSET_U), top: PAGE_SWITCHER_INSET_V + down2, bottom: 1 - PAGE_SWITCHER_INSET_V + down2 };
+    return { left: PAGE_SWITCHER_INSET_V, right: 1 - PAGE_SWITCHER_INSET_V, top: start + size * PAGE_SWITCHER_INSET_U + down3, bottom: start + size * (1 - PAGE_SWITCHER_INSET_U) + down3 };
+  return { left: start + size * PAGE_SWITCHER_INSET_U, right: start + size * (1 - PAGE_SWITCHER_INSET_U), top: PAGE_SWITCHER_INSET_V + down3, bottom: 1 - PAGE_SWITCHER_INSET_V + down3 };
 }
 function roundedBoxPoints(box, radiusU = 0, radiusV = 0, only = null) {
   const width = box.right - box.left, height = box.bottom - box.top;
@@ -11031,9 +11764,9 @@ var SUBPAGE_LIGHT_LINE = 0.18;
 function subpageLights(members, box, room, activePageId, aspect = 1) {
   if (!hasLights(members))
     return [];
-  const count = members.length, across3 = Math.max(0.0001, num(aspect, 1)), size = Math.min(room * SUBPAGE_LIGHT_ROOM.light, (box.right - box.left) * across3 / (count * 2 - 1));
+  const count = members.length, across4 = Math.max(0.0001, num(aspect, 1)), size = Math.min(room * SUBPAGE_LIGHT_ROOM.light, (box.right - box.left) * across4 / (count * 2 - 1));
   const middle = (box.left + box.right) / 2, y = box.top - room * (SUBPAGE_LIGHT_ROOM.gap + SUBPAGE_LIGHT_ROOM.light / 2);
-  return members.map((pageId, index) => ({ pageId, on: pageId === activePageId, x: middle + (index - (count - 1) / 2) * size * 2 / across3, y, radius: size / 2 }));
+  return members.map((pageId, index) => ({ pageId, on: pageId === activePageId, x: middle + (index - (count - 1) / 2) * size * 2 / across4, y, radius: size / 2 }));
 }
 function pageSwitcherGeometry(component, { pages = [], activePageId = null, radiusU = 0, radiusV = 0, aspect = 1 } = {}) {
   const own = switcherOwnPages(component, pages, activePageId), corners = connectCorners(component, aspect, own.some((page) => hasLights(page.members))), list2 = segmentPages(own, corners), column = isColumn(component), sub = isSubpageSwitcher(component);
@@ -11429,8 +12162,8 @@ var SELECT = { top: HEAD.bottom + PRESET_GAP / 2, bottom: HEAD.bottom + PRESET_G
 var MANAGE = { top: SELECT.bottom + PRESET_GAP / 2, bottom: SELECT.bottom + PRESET_GAP / 2 + PRESET_ROW };
 var PRESET_BAND = MANAGE.bottom + PRESET_GAP;
 function selectorRow(left, right, scale, arrows) {
-  const down2 = (rows) => ({ top: rows.top * scale, bottom: rows.bottom * scale });
-  const row = (box) => ({ ...box, ...down2(SELECT) }), heading = { left, right, ...down2(HEAD) };
+  const down3 = (rows) => ({ top: rows.top * scale, bottom: rows.bottom * scale });
+  const row = (box) => ({ ...box, ...down3(SELECT) }), heading = { left, right, ...down3(HEAD) };
   if (!arrows)
     return { heading, name: row({ left, right }) };
   const prev = { left, right: left + PRESET_SQUARE }, next = { left: right - PRESET_SQUARE, right };
@@ -13295,7 +14028,7 @@ function styleShadow(shadow2) {
     return token;
   }).join("");
 }
-var fixed = (value) => +Number(value).toFixed(3);
+var fixed2 = (value) => +Number(value).toFixed(3);
 var plain = (value) => String(value ?? "").replace(/["';{}<>]/g, "");
 var TEXT_BASE_SIDE = 500;
 var PAGE_FOLLOW_RANGE = Object.freeze({ min: 0.5, max: 1.25, step: 0.05 });
@@ -13309,7 +14042,7 @@ function scaledLengths(value, k) {
     else if (token === ")")
       depth = Math.max(0, depth - 1);
     else if (!depth && /^-?\d*\.?\d+(px)?$/.test(token))
-      return `${fixed(parseFloat(token) * k)}px`;
+      return `${fixed2(parseFloat(token) * k)}px`;
     return token;
   }).join("");
 }
@@ -13322,7 +14055,7 @@ function pageTextStyles(styles, sheet) {
       ...style,
       fontSize: num(style.fontSize, 12) * by,
       tracking: num(style.tracking) * by,
-      outline: outlined ? `${fixed(outlined.width * by)}px ${outlined.color}` : "none",
+      outline: outlined ? `${fixed2(outlined.width * by)}px ${outlined.color}` : "none",
       shadow: shadowed ? scaledLengths(shadowed, by) : "none"
     };
   });
@@ -13334,17 +14067,17 @@ var TEXT_ADVANCE = 0.62;
 var wordWidth = (style, text) => [...String(text ?? "")].length * (num(style?.fontSize, 12) * TEXT_ADVANCE + num(style?.tracking));
 function textFont(style) {
   const px = Math.max(0.000001, num(style?.fontSize, 12));
-  return ` font-family="${esc(textFamily(style))}" font-size="${fixed(px)}" font-weight="${num(style?.weight, 500)}" letter-spacing="${fixed(num(style?.tracking))}"`;
+  return ` font-family="${esc(textFamily(style))}" font-size="${fixed2(px)}" font-weight="${num(style?.weight, 500)}" letter-spacing="${fixed2(num(style?.tracking))}"`;
 }
 function textStroke(style) {
   const outlined = labelOutline(style);
-  return ` stroke="${outlined ? esc(outlined.color) : "none"}" stroke-width="${outlined ? fixed(outlined.width * 2) : 0}" paint-order="stroke"`;
+  return ` stroke="${outlined ? esc(outlined.color) : "none"}" stroke-width="${outlined ? fixed2(outlined.width * 2) : 0}" paint-order="stroke"`;
 }
 function textStyleVariables(styles) {
   const variables = {};
   for (const { id: kind } of TEXT_KINDS) {
     const style = textStyleOf(styles, kind), size = Math.max(0.000001, num(style.fontSize, 12)), outlined = labelOutline(style), shadowed = styleShadow(style.shadow);
-    Object.assign(variables, { [`--lm-${kind}-family`]: plain(textFamily(style)), [`--lm-${kind}-weight`]: String(num(style.weight, 500)), [`--lm-${kind}-size`]: `${fixed(size)}px`, [`--lm-${kind}-tracking`]: `${+(num(style.tracking) / size).toFixed(4)}em` });
+    Object.assign(variables, { [`--lm-${kind}-family`]: plain(textFamily(style)), [`--lm-${kind}-weight`]: String(num(style.weight, 500)), [`--lm-${kind}-size`]: `${fixed2(size)}px`, [`--lm-${kind}-tracking`]: `${+(num(style.tracking) / size).toFixed(4)}em` });
     if (style.transform === "uppercase" || style.transform === "lowercase")
       variables[`--lm-${kind}-case`] = style.transform;
     if (outlined)
@@ -13357,13 +14090,13 @@ function textStyleVariables(styles) {
 }
 var TITLE_MULTIPLE = 8;
 function titleVariables(styles) {
-  return { "--lm-title-size": `${fixed(Math.max(0.000001, num(textStyleOf(styles, "edge").fontSize, 12)) * TITLE_MULTIPLE)}px` };
+  return { "--lm-title-size": `${fixed2(Math.max(0.000001, num(textStyleOf(styles, "edge").fontSize, 12)) * TITLE_MULTIPLE)}px` };
 }
 var TEXT_STYLE_VARIABLES = Object.freeze(TEXT_KINDS.flatMap(({ id: kind }) => ["family", "weight", "size", "tracking", "case", "outline", "outline-width", "shadow"].map((part) => `--lm-${kind}-${part}`)));
 var textStyleVars = (styles) => Object.entries(textStyleVariables(styles)).map(([name, value]) => `${name}:${value}`).join(";");
 var kindClass = (kind) => `lm-text-${textStyleId(kind).slice(5)}`;
 function textFilter(glows = [], shadow2 = "", box = null) {
-  const drop2 = (dx, dy, radius, color) => `<feDropShadow dx="${fixed(dx)}" dy="${fixed(dy)}" stdDeviation="${fixed(Math.max(0, radius) / 2)}" style="flood-color:${plain(color)}"/>`;
+  const drop2 = (dx, dy, radius, color) => `<feDropShadow dx="${fixed2(dx)}" dy="${fixed2(dy)}" stdDeviation="${fixed2(Math.max(0, radius) / 2)}" style="flood-color:${plain(color)}"/>`;
   const parts = glows.filter(([radius]) => radius > 0).map(([radius, color]) => drop2(0, 0, radius, color));
   const shadowed = styleShadow(shadow2);
   if (shadowed) {
@@ -13385,7 +14118,7 @@ function textFilter(glows = [], shadow2 = "", box = null) {
   }
   if (!parts.length)
     return null;
-  const region = box ? `filterUnits="userSpaceOnUse" x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.width)}" height="${fixed(box.height)}"` : `x="-2" y="-2" width="5" height="5"`;
+  const region = box ? `filterUnits="userSpaceOnUse" x="${fixed2(box.x)}" y="${fixed2(box.y)}" width="${fixed2(box.width)}" height="${fixed2(box.height)}"` : `x="-2" y="-2" width="5" height="5"`;
   const body = parts.join(""), key = `${region}${body}`;
   let hash = 5381;
   for (let at2 = 0;at2 < key.length; at2 += 1)
@@ -13457,8 +14190,8 @@ function pageAreaFrame(sheet, pageAreas) {
 }
 function pageSizeInFrame(width, height, ratio, pageAreas, band2 = 0) {
   const t = pageAreaShares(pageAreas, band2), a = Math.max(0.0001, num(ratio, 1)), short = Math.min(a, 1);
-  const across3 = a + (t.left + t.right) * short, down2 = 1 + (t.top + t.bottom) * short;
-  const pageHeight = Math.max(1, Math.min(width / across3, height / down2));
+  const across4 = a + (t.left + t.right) * short, down3 = 1 + (t.top + t.bottom) * short;
+  const pageHeight = Math.max(1, Math.min(width / across4, height / down3));
   return { width: a * pageHeight, height: pageHeight };
 }
 function pageAreaRects(sheet, pageAreas) {
@@ -13567,6 +14300,7 @@ var INDICATOR_DOTS = Object.freeze({
   filterPads: regionDots,
   delayQuadPad: regionDots,
   roomReverbPad: regionDots,
+  haxPad: regionDots,
   warpChorusPad: regionDots,
   rotaryPad: regionDots,
   lfoPad: regionDots,
@@ -13617,6 +14351,8 @@ var INDICATOR_DOTS = Object.freeze({
   label: () => [],
   scope: regionDots,
   paxDisplay: () => [],
+  haxDisplay: () => [],
+  tunnelDisplay: () => [],
   other: gestureDots
 });
 function indicatorPartAt(component, u, v) {
@@ -13695,8 +14431,8 @@ function stepSequencerTargets(component, geometry) {
 }
 function switcherMeasures(component, geometry) {
   const a = componentMapPoint(component, geometry, 0, 0.5), b = componentMapPoint(component, geometry, 1, 0.5), c = componentMapPoint(component, geometry, 0.5, 0), d = componentMapPoint(component, geometry, 0.5, 1);
-  const down2 = Math.max(0.000001, Math.hypot(d.x - c.x, d.y - c.y));
-  return { aspect: Math.hypot(b.x - a.x, b.y - a.y) / down2 };
+  const down3 = Math.max(0.000001, Math.hypot(d.x - c.x, d.y - c.y));
+  return { aspect: Math.hypot(b.x - a.x, b.y - a.y) / down3 };
 }
 function pageSwitcherTargets(component, geometry) {
   const { aspect } = switcherMeasures(component, geometry);
@@ -13857,7 +14593,8 @@ function controlTargetAt(sheet, point, previous = null) {
   const cell = frameCellAtPoint(sheet, point) || layout2CellAtPoint(sheet, point), geometry = cellGeometryOf(sheet, cell, layout2CellGeometry);
   const distance = (target) => Math.hypot(target.point.x - point.x, target.point.y - point.y);
   const on = cell.components.filter((component) => !componentVeiled(component.id)).flatMap((component) => {
-    const reach = indicatorGrabRadius(component, componentUnit(component, geometry));
+    const active = activeSlotComponent(component) || component;
+    const reach = indicatorGrabRadius(active, componentUnit(active, geometry));
     return componentTargets(component, geometry).filter((target) => target.action === "adjust" && distance(target) <= reach).map((target) => ({ cellId: cell.id, componentId: component.id, ...target }));
   });
   if (!on.length)
@@ -13877,30 +14614,30 @@ function targetByArea(sheet, point, previous) {
   const result = (component, target) => target ? { cellId: cell.id, componentId: component.id, ...target } : null;
   const under = candidates.find(({ component }) => pointInPolygon(point, componentOutline(component, geometry)));
   if (under) {
-    const { component, targets } = under, local = componentUnmapPoint(component, geometry, point);
-    if (componentKind(component) === "recorder") {
-      const hit = recorderHit(component, local.x, local.y), name = hit.part;
+    const { component, targets } = under, active = activeSlotComponent(component) || component, local = componentUnmapPoint(active, geometry, point);
+    if (componentKind(active) === "recorder") {
+      const hit = recorderHit(active, local.x, local.y), name = hit.part;
       return result(component, targets.find((target) => target.part === name) || targets.find((target) => target.part === null));
     }
-    if (componentKind(component) === "pageSwitcher") {
-      const { aspect } = switcherMeasures(component, geometry), page = pageSwitcherPressAt(component, local.x, local.y, undefined, undefined, aspect), distance2 = (target) => Math.hypot(target.point.x - point.x, target.point.y - point.y);
+    if (componentKind(active) === "pageSwitcher") {
+      const { aspect } = switcherMeasures(active, geometry), page = pageSwitcherPressAt(active, local.x, local.y, undefined, undefined, aspect), distance2 = (target) => Math.hypot(target.point.x - point.x, target.point.y - point.y);
       return result(component, targets.find((target) => target.part === page) || targets.reduce((best, target) => distance2(target) < distance2(best) ? target : best));
     }
-    if (componentKind(component) === "palettePicker" || componentKind(component) === "patchPicker") {
-      const part2 = (componentKind(component) === "patchPicker" ? patchPickerPressAt : palettePickerPressAt)(component, local.x, local.y), distance2 = (target) => Math.hypot(target.point.x - point.x, target.point.y - point.y);
+    if (componentKind(active) === "palettePicker" || componentKind(active) === "patchPicker") {
+      const part2 = (componentKind(active) === "patchPicker" ? patchPickerPressAt : palettePickerPressAt)(active, local.x, local.y), distance2 = (target) => Math.hypot(target.point.x - point.x, target.point.y - point.y);
       return result(component, targets.find((target) => target.part === part2) || targets.reduce((best, target) => distance2(target) < distance2(best) ? target : best));
     }
     if (targets.length === 1)
       return result(component, targets[0]);
-    if (componentKind(component) === "slotDrop")
-      return result(component, targets.find((target) => target.part === slotDropPressAt(component, local.x, local.y)));
-    if (componentKind(component) === "gapFlight") {
-      const press2 = gapFlightPressAt(component, local.x, local.y), strip = gapFlightSliderBox(), slider2 = local.x >= strip.left && local.x <= strip.right && local.y >= strip.top && local.y <= strip.bottom;
+    if (componentKind(active) === "slotDrop")
+      return result(component, targets.find((target) => target.part === slotDropPressAt(active, local.x, local.y)));
+    if (componentKind(active) === "gapFlight") {
+      const press2 = gapFlightPressAt(active, local.x, local.y), strip = gapFlightSliderBox(), slider2 = local.x >= strip.left && local.x <= strip.right && local.y >= strip.top && local.y <= strip.bottom;
       return result(component, targets.find((target) => press2 !== null ? target.part === press2 : slider2 && target.action === "adjust"));
     }
-    const press = componentKind(component) === "stepSequencer" ? stepKeyboardPressAt(component, local.x, local.y) : componentKind(component) === "ravaStepSequencer" ? ravaStepSequencerPressAt(component, local.x, local.y) : componentKind(component) === "navSettings" ? navSettingsPressAt(component, local.x, local.y) : componentKind(component) === "backgroundAnimation" ? backgroundAnimationPressAt(component, local.x, local.y) : componentControls(component) ? componentControls(component).pressAt(local.x, local.y) : componentKind(component) === "modStack" ? modStackPressAt(component, local.x, local.y) : componentKind(component) === "midiAssign" ? midiAssignPressAt(component, local.x, local.y) : componentKind(component) === "rotaryPad" ? rotaryPadPressAt(component, local.x, local.y) : componentKind(component) === "chorusPad" ? chorusPadPressAt(component, local.x, local.y) : componentKind(component) === "hexKeyboard" ? hexKeyboardPressAt(component, local.x, local.y) : componentKind(component) === "ravaFlowerKeyboard" ? ravaFlowerPressAt(component, local.x, local.y) : null;
-    const part = press ?? indicatorPartAt(component, local.x, local.y);
-    const keyboard = componentKind(component) === "hexKeyboard" || componentKind(component) === "stepSequencer" && showsStepKeyboardKeys(component);
+    const press = componentKind(active) === "stepSequencer" ? stepKeyboardPressAt(active, local.x, local.y) : componentKind(active) === "ravaStepSequencer" ? ravaStepSequencerPressAt(active, local.x, local.y) : componentKind(active) === "navSettings" ? navSettingsPressAt(active, local.x, local.y) : componentKind(active) === "backgroundAnimation" ? backgroundAnimationPressAt(active, local.x, local.y) : componentControls(active) ? componentControls(active).pressAt(local.x, local.y) : componentKind(active) === "modStack" ? modStackPressAt(active, local.x, local.y) : componentKind(active) === "midiAssign" ? midiAssignPressAt(active, local.x, local.y) : componentKind(active) === "rotaryPad" ? rotaryPadPressAt(active, local.x, local.y) : componentKind(active) === "chorusPad" ? chorusPadPressAt(active, local.x, local.y) : componentKind(active) === "hexKeyboard" ? hexKeyboardPressAt(active, local.x, local.y) : componentKind(active) === "ravaFlowerKeyboard" ? ravaFlowerPressAt(active, local.x, local.y) : null;
+    const part = press ?? indicatorPartAt(active, local.x, local.y);
+    const keyboard = componentKind(active) === "hexKeyboard" || componentKind(active) === "stepSequencer" && showsStepKeyboardKeys(active);
     return result(component, targets.find((target) => target.part === part) || keyboard && targets.find((target) => target.part === hexKeyPart(0)) || targets[0]);
   }
   const kept = previous?.cellId === cell.id && candidates.find(({ component }) => component.id === previous.componentId);
@@ -13954,91 +14691,6 @@ function ownerOfElement(element) {
     return null;
   const id = owned.getAttribute("data-owner-component-id"), button = element.closest?.("[data-page-press]");
   return button ? `${id}#${button.getAttribute("data-page-press")}` : id;
-}
-
-// library/ui/level-canvas.js
-var XHTML = "http://www.w3.org/1999/xhtml";
-var fixed2 = (value) => Math.round(value * 100) / 100;
-function levelBox(polygons) {
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  for (const polygon of polygons)
-    for (const point of polygon) {
-      if (point.x < left)
-        left = point.x;
-      if (point.x > right)
-        right = point.x;
-      if (point.y < top)
-        top = point.y;
-      if (point.y > bottom)
-        bottom = point.y;
-    }
-  if (!Number.isFinite(left))
-    return { x: 0, y: 0, width: 0, height: 0 };
-  return { x: fixed2(left), y: fixed2(top), width: fixed2(right - left), height: fixed2(bottom - top) };
-}
-function levelCanvasMarkup(attribute, id, polygons) {
-  const box = levelBox(polygons);
-  return `<foreignObject class="lm-role-glyph3 lm-amount" ${attribute}="${esc(id)}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"><canvas xmlns="${XHTML}"></canvas></foreignObject>`;
-}
-function paintLevels(canvas, box, polygons, level, scale, color = globalThis.getComputedStyle?.(canvas)?.color) {
-  const ratio = Math.max(1, Number(globalThis.devicePixelRatio) || 1), pixels = Math.max(0.000001, scale * ratio);
-  const width = Math.max(1, Math.ceil(box.width * pixels)), height = Math.max(1, Math.ceil(box.height * pixels));
-  if (canvas.width !== width)
-    canvas.width = width;
-  if (canvas.height !== height)
-    canvas.height = height;
-  const context = canvas.getContext?.("2d");
-  if (!context || !color)
-    return;
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, width, height);
-  context.setTransform(width / Math.max(0.000001, box.width), 0, 0, height / Math.max(0.000001, box.height), -box.x * width / Math.max(0.000001, box.width), -box.y * height / Math.max(0.000001, box.height));
-  context.fillStyle = color;
-  context.globalCompositeOperation = "lighter";
-  polygons.forEach((polygon, index) => {
-    const amount = Math.min(1, Math.max(0, Number(level(index)) || 0));
-    if (!amount || polygon.length < 3)
-      return;
-    context.globalAlpha = amount;
-    context.beginPath();
-    context.moveTo(polygon[0].x, polygon[0].y);
-    for (let at2 = 1;at2 < polygon.length; at2++)
-      context.lineTo(polygon[at2].x, polygon[at2].y);
-    context.closePath();
-    context.fill();
-  });
-  context.globalAlpha = 1;
-  context.globalCompositeOperation = "source-over";
-}
-function createLevelPainter() {
-  const shapes = new WeakMap, painted = new WeakMap;
-  let scales = new WeakMap;
-  globalThis.addEventListener?.("resize", () => {
-    scales = new WeakMap;
-  });
-  return function paint(element, polygonsOf, level, levels) {
-    const canvas = element?.querySelector?.("canvas");
-    if (!canvas)
-      return;
-    const key = ["x", "y", "width", "height"].map((name) => element.getAttribute(name)).join(",");
-    let shape = shapes.get(element);
-    if (!shape || shape.key !== key) {
-      const polygons = polygonsOf();
-      shape = { key, polygons, box: levelBox(polygons) };
-      shapes.set(element, shape);
-    }
-    let scale = scales.get(element);
-    if (scale === undefined) {
-      const rect = element.getBoundingClientRect?.();
-      scale = rect?.width && shape.box.width ? rect.width / shape.box.width : 1;
-      scales.set(element, scale);
-    }
-    const color = globalThis.getComputedStyle?.(canvas)?.color || "", last = painted.get(element);
-    if (last && last.levels === levels && last.shape === shape && last.scale === scale && last.canvas === canvas && last.color === color)
-      return;
-    paintLevels(canvas, shape.box, shape.polygons, level, scale, color);
-    painted.set(element, { levels, shape, scale, canvas, color });
-  };
 }
 
 // library/ui/render-svg.js
@@ -14296,10 +14948,10 @@ var CONNECTION_ROOM_EM = 0.05;
 var connectionRadius = (words, style, fontSize) => Math.hypot(words.length * (READOUT_EM * fontSize + num(style.tracking)), DIGIT_HEIGHT_EM * fontSize) / 2 + CONNECTION_ROOM_EM * fontSize;
 function renderConnectionLabel(label, geometry, cell, options) {
   options = renderOptions(options);
-  const counted = typeof options.modConnections === "function" ? options.modConnections(cell) : null;
-  if (counted === null && !options.editor)
+  const counted2 = typeof options.modConnections === "function" ? options.modConnections(cell) : null;
+  if (counted2 === null && !options.editor)
     return "";
-  const style = labelStyle(label, options), fontSize = num(style.fontSize, 18), words = String(counted ?? 0);
+  const style = labelStyle(label, options), fontSize = num(style.fontSize, 18), words = String(counted2 ?? 0);
   const r = +connectionRadius(words, style, fontSize).toFixed(3);
   const height = label.zone === "edge" ? +Math.max(fontSize, 2 * (r - num(geometry?.labelBand) * EDGE_LABEL_GAP)).toFixed(3) : 0, point = cellLabelPlacement(label, geometry, height);
   const colors = options.componentColors || {};
@@ -14340,9 +14992,9 @@ function pathTravel(component, output, geometry) {
   const kind = output?.kind || output?.semanticId || "position";
   if (["adsr-pad", "filter-pad", "duck-pad", "random-pad"].includes(kind))
     return null;
-  const run2 = (a, b) => ({ a, b, points: [a, b] });
+  const run3 = (a, b) => ({ a, b, points: [a, b] });
   if (kind === "line-projection")
-    return run2(map(num(output.x1), num(output.y1, 0.5)), map(num(output.x2, 1), num(output.y2, 0.5)));
+    return run3(map(num(output.x1), num(output.y1, 0.5)), map(num(output.x2, 1), num(output.y2, 0.5)));
   if (kind === "edge-projection" || kind === "edge-distance") {
     const points2 = componentEdgeRun(component, geometry, output?.index);
     return { a: points2[0], b: points2[points2.length - 1], points: points2 };
@@ -14351,9 +15003,9 @@ function pathTravel(component, output, geometry) {
     if (output?.axis !== (kind === "portamento-pad" ? "time" : "semitones"))
       return null;
     if (isPortamentoQuad(component))
-      return run2(map(0.5, 0), map(0.5, 1));
+      return run3(map(0.5, 0), map(0.5, 1));
     const [b, a] = measurementSegment(corners, "median-projection", 0);
-    return run2(a, b);
+    return run3(a, b);
   }
   if (kind === "glide-shift-pad") {
     const region = output?.axis === "time" ? "glide" : output?.axis === "semitones" ? "shift" : null;
@@ -14364,17 +15016,17 @@ function pathTravel(component, output, geometry) {
   }
   if (kind === "noise-pad") {
     if (isNoiseQuad(component))
-      return output?.axis === "level" ? run2(map(0.5, 1), map(0.5, 0)) : run2(map(0, 0.5), map(1, 0.5));
+      return output?.axis === "level" ? run3(map(0.5, 1), map(0.5, 0)) : run3(map(0, 0.5), map(1, 0.5));
     if (output?.axis === "level") {
       const [b, a] = measurementSegment(corners, "median-projection", 0);
-      return run2(a, b);
+      return run3(a, b);
     }
     const points2 = componentEdgeRun(component, geometry, 1).reverse();
     return { a: points2[0], b: points2[points2.length - 1], points: points2 };
   }
   const segment = measurementSegment(corners, kind, output?.index, output?.projection);
   if (segment)
-    return run2(segment[0], segment[1]);
+    return run3(segment[0], segment[1]);
   const points = componentSliderRun(component, geometry);
   return { a: points[0], b: points[points.length - 1], points };
 }
@@ -14391,7 +15043,7 @@ function renderScaleMarkers(scale, slot, glyphLabel, a, b, count, geometry, opti
     x: center.x + ux.x * sx * (w / 2 + pad2) + uy.x * sy * (h / 2 + pad2),
     y: center.y + ux.y * sx * (w / 2 + pad2) + uy.y * sy * (h / 2 + pad2)
   }));
-  const at2 = (point, along2, across3) => ({ x: point.x + direction.x * along2 + normal.x * across3, y: point.y + direction.y * along2 + normal.y * across3 });
+  const at2 = (point, along2, across4) => ({ x: point.x + direction.x * along2 + normal.x * across4, y: point.y + direction.y * along2 + normal.y * across4 });
   const place = (candidates, w, h) => candidates.find((center) => fits(center, w, h)) || candidates[0];
   const endSpots = (point, inward, w, h) => {
     const alongExtent = Math.abs(w * (ux.x * direction.x + ux.y * direction.y)) + Math.abs(h * (uy.x * direction.x + uy.y * direction.y));
@@ -14536,10 +15188,10 @@ function padRegionGlow(component, geometry, gesturePoint) {
     const zone = zones[activeZone(component, overrides)];
     if (!zone)
       return "";
-    for (const [semanticId, run2] of Object.entries(zone.match)) {
+    for (const [semanticId, run3] of Object.entries(zone.match)) {
       const output = (component.paths || []).find((item) => item.semanticId === semanticId), regions = output && normalizeRegions(output.regions);
       if (regions && points.length)
-        points = clipToPathRegion(points, outline, output, regions, run2[0], run2[run2.length - 1]);
+        points = clipToPathRegion(points, outline, output, regions, run3[0], run3[run3.length - 1]);
     }
   } else
     for (const output of activeOutputs(component)) {
@@ -14604,10 +15256,10 @@ function findZoneDividerPieces(component, [from, to]) {
 }
 function padRegions(component, geometry) {
   const outline = component.corners || [], steps = componentEdgeSteps(geometry), sheet = (point) => cellMapPoint(geometry, point.x, point.y);
-  const run2 = ([from, to]) => Array.from({ length: steps + 1 }, (_, step) => sheet({ x: from.x + (to.x - from.x) * step / steps, y: from.y + (to.y - from.y) * step / steps }));
+  const run3 = ([from, to]) => Array.from({ length: steps + 1 }, (_, step) => sheet({ x: from.x + (to.x - from.x) * step / steps, y: from.y + (to.y - from.y) * step / steps }));
   const attribute = (points) => points.map((point) => `${point.x},${point.y}`).join(" ");
   const zoned = Boolean(normalizeZones(component.zones));
-  const divider = (ends) => (zoned ? zoneDividerPieces(component, ends) : [ends]).map((piece3) => `<polyline class="component-region-bound lm-role-divider" points="${attribute(run2(piece3))}" fill="none"></polyline>`).join("");
+  const divider = (ends) => (zoned ? zoneDividerPieces(component, ends) : [ends]).map((piece3) => `<polyline class="component-region-bound lm-role-divider" points="${attribute(run3(piece3))}" fill="none"></polyline>`).join("");
   const zonePaths = new Set(zoned ? normalizeZones(component.zones).flatMap((zone) => Object.keys(zone.match)) : []);
   return (component.paths || []).filter((output) => !output.parked || zonePaths.has(output.semanticId)).map((output) => {
     const regions = normalizeRegions(output.regions), segment = regions && measurementSegment(outline, output.kind || output.semanticId, output.index, output.projection);
@@ -14652,20 +15304,20 @@ function layered(marks, options = null) {
     else
       runs.push({ tier: id, group, markup: layer });
   }
-  return runs.map((run2) => options ? revealTier(options, run2.tier, run2.markup) : run2.markup).join("");
+  return runs.map((run3) => options ? revealTier(options, run3.tier, run3.markup) : run3.markup).join("");
 }
 var editorAnnotations = (component, cell, corners, geometry) => componentOutputEditorAnnotations(component, cell, corners, geometry).map(({ point, angle, text }) => textMark(` class="component-output-label lm-role-label layout2-editor-only ${kindClass("component")}" x="${point.x}" y="${point.y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${angle} ${point.x} ${point.y})"`, esc(text))).join("");
 function padDrawing({ component, options, cell, corners, geometry, map, gesturePoint, dot: dot2 }) {
   const guides = component.hideGuides ? [] : activeOutputs(component).filter((output) => (output.kind === "median-projection" || output.kind === "diagonal-projection") && !normalizeRegions(output.regions)).map((output) => measurementSegment(component.corners || [], output.kind, output.index, output.projection)).filter(Boolean);
   const steps = componentEdgeSteps(geometry), drawn = new Set;
-  const run2 = ([a, b]) => Array.from({ length: steps + 1 }, (_, step) => cellMapPoint(geometry, a.x + (b.x - a.x) * step / steps, a.y + (b.y - a.y) * step / steps));
+  const run3 = ([a, b]) => Array.from({ length: steps + 1 }, (_, step) => cellMapPoint(geometry, a.x + (b.x - a.x) * step / steps, a.y + (b.y - a.y) * step / steps));
   const marks = tierMarks()("press", padRegionGlow(component, geometry, gesturePoint))("divider", padRegions(component, geometry));
   marks("guide", guides.map((segment) => {
     const [a, b] = segment, key = [a.x, a.y, b.x, b.y].map((value) => value.toFixed(4)).join(",");
     if (drawn.has(key))
       return "";
     drawn.add(key);
-    return `<polyline class="component-guide lm-role-guide" points="${run2(segment).map((point2) => `${point2.x},${point2.y}`).join(" ")}" fill="none"></polyline>`;
+    return `<polyline class="component-guide lm-role-guide" points="${run3(segment).map((point2) => `${point2.x},${point2.y}`).join(" ")}" fill="none"></polyline>`;
   }).join(""));
   if (options.editor)
     marks("label", editorAnnotations(component, cell, corners, geometry));
@@ -14742,8 +15394,8 @@ function readableWordPose(word, map, steps = 1) {
   return { point, angle, anchor, path: steps > 1 ? wordBaseline(word, along2, map, steps, turned) : null };
 }
 function turnedWordAngle(word, map, a, b) {
-  const up = map(word.x, word.y - 0.02), down2 = map(word.x, word.y + 0.02), angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-  const mirrored = (b.x - a.x) * (down2.y - up.y) - (b.y - a.y) * (down2.x - up.x) < 0;
+  const up = map(word.x, word.y - 0.02), down3 = map(word.x, word.y + 0.02), angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  const mirrored = (b.x - a.x) * (down3.y - up.y) - (b.y - a.y) * (down3.x - up.x) < 0;
   return mirrored ? angle > 0 ? angle - 180 : angle + 180 : angle;
 }
 function wordBaseline(word, along2, map, steps, turned) {
@@ -14884,6 +15536,7 @@ function legacyDrawing({ component, options, map, polygon, ring, kind, dot: dot2
 var scopeTraceMark = (component, geometry, options, polygon) => `<polyline class="display-stroke lm-role-glyph3 scope-trace" data-scope-trace="${esc(component.id)}" points="${polygon(scopeTracePoints(component, geometry, options.scopeSignals?.get?.(component.id)))}"></polyline>`;
 var waterfallMark = (component, geometry) => levelCanvasMarkup("data-waterfall", component.id, waterfallCells(component, geometry).flat());
 var spectrumStripMark = (component, geometry, steps) => levelCanvasMarkup("data-spectrum-strip", component.id, spectrumStripBands(component, geometry, steps));
+var haxDisplayMark = (component, geometry, steps) => levelCanvasMarkup("data-hax-display", component.id, haxDisplayBands(component, geometry, steps));
 var phaseMeterMark = (component, geometry) => levelCanvasMarkup("data-phase-meter", component.id, phaseMeterCells(component, geometry));
 function voiceScopeDrawing({ component, geometry, options, polygon, map, steps }) {
   const signals = options.voiceScopeSignals?.get?.(component.id);
@@ -14918,10 +15571,16 @@ var COMPONENT_DRAWINGS = Object.freeze({
     }
     return { marks };
   },
+  haxDisplay: ({ component, geometry, steps }) => {
+    const fixed3 = (value) => Number(value).toFixed(2);
+    const labels = haxDisplayLabels(component, geometry).map((item) => textMark(`${wordAttributes("hax-display-label lm-role-label", "component")} data-hax-partial="${item.index + 1}" x="${fixed3(item.x)}" y="${fixed3(item.y)}" text-anchor="middle" dominant-baseline="central"`, esc(item.text))).join("");
+    return { marks: tierMarks()("glyph3", haxDisplayMark(component, geometry, steps))("label", labels) };
+  },
   adsrPad: ({ component, map, polygon, options, sizes, dot: dot2 }) => adsrPadParts(component, map, polygon, options, sizes, dot2),
   filterPads: ({ component, geometry, map, polygon, steps, options, dot: dot2 }) => filterPadsParts(component, geometry, map, polygon, steps, options, dot2),
   delayQuadPad: ({ component, geometry, map, polygon, options, sizes, dot: dot2 }) => delayQuadPadParts(component, geometry, map, polygon, options, sizes, dot2),
   roomReverbPad: ({ component, geometry, map, polygon, options, dot: dot2, steps }) => roomReverbPadParts(component, geometry, map, polygon, options, dot2, steps),
+  haxPad: ({ component, map, polygon, options, dot: dot2, steps }) => haxPadParts(component, map, polygon, options, dot2, steps),
   warpChorusPad: ({ component, map, polygon, options, dot: dot2 }) => warpChorusPadParts(component, map, polygon, options, dot2),
   rotaryPad: ({ component, map, polygon, options, dot: dot2 }) => rotaryPadParts(component, map, polygon, options, dot2),
   lfoPad: ({ component, map, polygon, options, sizes, dot: dot2 }) => lfoPadParts(component, map, polygon, options, sizes, dot2),
@@ -14968,6 +15627,7 @@ var COMPONENT_DRAWINGS = Object.freeze({
     return { marks };
   },
   phaseMeter: ({ component, geometry }) => ({ marks: tierMarks()("glyph3", phaseMeterMark(component, geometry)) }),
+  tunnelDisplay: ({ component, geometry }) => ({ marks: tierMarks()("glyph3", tunnelCanvasMarkup(component, geometry)) }),
   multiDisplay: (drawing2) => {
     const component = shownDisplay(drawing2.component), marks = tierMarks();
     if (!component)
@@ -15131,8 +15791,8 @@ function filterPadsParts(component, geometry, map, polygon, steps, options, dot2
     const point = inPad(item);
     return textMark(` class="lm-role-value ${kindClass("component")}" x="${point.x}" y="${point.y}" text-anchor="${item.anchor}" dominant-baseline="central"`, esc(item.text));
   };
-  const ends = [0, 1].map((x) => inPad({ x, y: shape.readout.y })), across3 = Math.hypot(ends[1].x - ends[0].x, ends[1].y - ends[0].y);
-  const readout = { ...shape.readout, x: filterReadoutX(shape.readout.x, across3 > 0 ? shape.readout.text.length * READOUT_EM * kindTextSize(options.labelStyles, "component") / 2 / across3 : 0) };
+  const ends = [0, 1].map((x) => inPad({ x, y: shape.readout.y })), across4 = Math.hypot(ends[1].x - ends[0].x, ends[1].y - ends[0].y);
+  const readout = { ...shape.readout, x: filterReadoutX(shape.readout.x, across4 > 0 ? shape.readout.text.length * READOUT_EM * kindTextSize(options.labelStyles, "component") / 2 / across4 : 0) };
   const regions = filterPadsRegions(pads), strip = regions[2];
   const inRow = (name, u, at2) => {
     const row = regionRow(pads, name), top = row.top(u);
@@ -15142,12 +15802,12 @@ function filterPadsParts(component, geometry, map, polygon, steps, options, dot2
   marks("label", shape.modelWords.map((item) => glowWord(item, inRow("model", item.x, item.y), fixed3, "filter-pads-model-word", { component, geometry, options })).join(""));
   marks("glyph2", `<polyline class="display-stroke lm-role-glyph2 lm-fine" data-filter-spectrum="${esc(component.id)}" points="${spectrum ? polygon(spectrum.map(inPad)) : ""}"></polyline>`);
   marks("glyph1", shape.strokes.map((item) => `<polyline class="display-stroke lm-role-glyph1 filter-pads-curve display-piece-${esc(item.piece)}" points="${polygon(item.points.map(inPad))}"></polyline>`).join(""));
-  const run2 = (name, at2) => Array.from({ length: steps + 1 }, (_, step) => inRow(name, step / steps, at2));
+  const run3 = (name, at2) => Array.from({ length: steps + 1 }, (_, step) => inRow(name, step / steps, at2));
   marks("guide", `<polyline class="lm-role-guide lm-dashed" fill="none" data-filter-cutoff="${esc(component.id)}" points="${polygon(shape.cutoffLine.map(inPad))}"></polyline>`)("value", `${word(readout)}${word(shape.resonanceLabel)}${shape.shapeLabel ? word(shape.shapeLabel) : ""}`);
   marks("glyph1", shape.stopGlyphs.map((glyph) => `<polyline class="display-stroke lm-role-glyph1 lm-fine" data-filter-stop="${glyph.stop}" points="${polygon(glyph.points.map((point) => inRow(strip, point.x, point.y)))}"></polyline>`).join(""));
   if (shape.sliderLabel)
     marks("value", flatText((u, at2) => inRow(strip, u, at2), shape.sliderLabel, "middle", "filter-pads-slider-word lm-role-value", "component"));
-  const seams = [polygon(run2("model", 1)), polygon(run2(strip, 0))];
+  const seams = [polygon(run3("model", 1)), polygon(run3(strip, 0))];
   if (options.editor) {
     marks("divider", seams.map((seam) => `<polyline class="component-guide lm-role-divider filter-pads-divider layout2-editor-only" points="${seam}"></polyline>`).join(""));
     marks("label", [["pad", "Cutoff · Reso", 0.08], ...pads.model ? [] : [[strip, "Shape", 0.12]]].map(([region2, text, x]) => {
@@ -15155,7 +15815,7 @@ function filterPadsParts(component, geometry, map, polygon, steps, options, dot2
       return textMark(` class="component-output-label lm-role-label layout2-editor-only ${kindClass("component")}" x="${point.x}" y="${point.y}" text-anchor="start" dominant-baseline="central"`, text);
     }).join(""));
   }
-  const region = (name) => polygon(run2(name, 0).concat(run2(name, 1).reverse()));
+  const region = (name) => polygon(run3(name, 0).concat(run3(name, 1).reverse()));
   const dots = regions.map((name) => {
     const local = filterPadsIndicator(pads, name), point = map(local.x, local.y);
     return indicatorMark(component, point, dot2, "component-live lm-role-indicator filter-pads-live", ` data-region="${name}" data-filter-region="${name}"`);
@@ -15183,7 +15843,7 @@ function delayQuadPadParts(component, geometry, map, polygon, options, sizes, do
   marks("glyph3", shape.paddles.map((paddle) => segment(paddle.x, paddle.top, paddle.bottom, `class="delay-quad-pad-paddle lm-role-glyph3 lm-bold" data-paddle="${paddle.edge}"`)).join(""));
   for (const word of shape.walls) {
     const point = at2(word.x, word.y), a = at2(word.x, word.y - 0.02), b = at2(word.x, word.y + 0.02);
-    const down2 = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, angle = word.side === "left" ? down2 - 180 : down2, pong = word.text === "pong";
+    const down3 = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, angle = word.side === "left" ? down3 - 180 : down3, pong = word.text === "pong";
     marks(pong ? "glyph2" : "label", textMark(` class="delay-quad-pad-word ${pong ? "delay-quad-pad-word-pong lm-role-glyph2" : "lm-role-label"} ${kindClass("component")}" x="${fixed3(point.x)}" y="${fixed3(point.y)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${fixed3(angle)} ${fixed3(point.x)} ${fixed3(point.y)})"`, word.text));
   }
   marks("divider", shape.directionLines.map((points) => `<polyline class="delay-quad-pad-direction-line lm-role-divider lm-dashed" points="${line(points)}"></polyline>`).join(""));
@@ -15255,6 +15915,34 @@ function roomReverbPadParts(component, geometry, map, polygon, options, dot2, st
   const hover = ROOM_REVERB_PAD_REGIONS.map((name) => `<polygon class="room-reverb-pad-region" data-room-region="${name}" points="${line(shape.outlines[name])}"></polygon>`).join("") + revealTier(options, "divider", shape.seams.map((seam, index) => `<polyline class="room-reverb-pad-seam lm-role-divider lm-seam" data-room-seam="${index}" points="${line(seam)}"></polyline>`).join(""));
   const held = options.roomHeld?.componentId === component.id && ROOM_REVERB_PAD_REGIONS.includes(options.roomHeld.region) ? ` data-room-held="${options.roomHeld.region}"` : "";
   return { marks, live: `<g class="room-reverb-pad-hover"${held}>${hover}${dots}</g>` };
+}
+function haxPadParts(component, map, polygon, options, dot2, steps = 1) {
+  const pads = normalizeHaxPad(component.haxPad), at2 = (x, y) => map(x, y);
+  const shape = haxPadGeometry(component), line = (points) => polygon(points.map((point) => at2(point.x, point.y)));
+  const fixed3 = (value) => Number(value).toFixed(2);
+  const tickLine = (item, attrs) => {
+    const a = at2(item.a.x, item.a.y), b = at2(item.b.x, item.b.y);
+    return `<line ${attrs} x1="${fixed3(a.x)}" y1="${fixed3(a.y)}" x2="${fixed3(b.x)}" y2="${fixed3(b.y)}"></line>`;
+  };
+  const marks = tierMarks()("value", turnedText(map, shape.mixReadout, "hax-pad-readout lm-role-value", "component", ' data-hax-readout="mix"'));
+  marks("value", turnedText(map, shape.startReadout, "hax-pad-readout lm-role-value", "component", ' data-hax-readout="start"'));
+  const seqPose = readableWordPose(shape.sequencePreview, map, steps);
+  marks("value", posedWordMark(seqPose, `${wordAttributes("hax-pad-readout lm-role-value", "component")} data-hax-readout="sequence"`, ` text-anchor="${seqPose.anchor}" dominant-baseline="central"`, esc(shape.sequencePreview.text)));
+  marks("glyph1", `<polyline class="hax-pad-dropoff-curve lm-role-glyph1" data-hax-dropoff-curve="" points="${line(shape.dropOffCurve)}"></polyline>`);
+  marks("glyph3", shape.harmonicTicks.map((item) => tickLine(item, `class="hax-pad-tick lm-role-glyph3" data-hax-harmonic-tick="${item.index}"`)).join(""));
+  marks("glyph3", shape.dropOffTicks.map((item) => tickLine(item, `class="hax-pad-tick lm-role-glyph3" data-hax-dropoff-tick="${item.index}"`)).join(""));
+  marks("value", shape.readouts.map((item) => flatText(map, item, item.anchor, "hax-pad-readout lm-role-value", "component", ` data-hax-readout="${item.kind}"`)).join(""));
+  if (options.editor)
+    marks("divider", shape.seams.map((seam, index) => `<polyline class="component-guide lm-role-divider hax-pad-divider layout2-editor-only" data-hax-seam="${index}" points="${line(seam)}"></polyline>`).join(""));
+  const dots = HAX_PAD_REGIONS.map((name) => {
+    const local = haxPadIndicator(pads, name), point = at2(local.x, local.y);
+    return indicatorMark(component, point, dot2, "component-live lm-role-indicator hax-pad-live", ` data-region="${name}" data-hax-region="${name}"`);
+  }).join("");
+  if (options.editor)
+    return { marks, live: dots };
+  const hover = HAX_PAD_REGIONS.map((name) => `<polygon class="hax-pad-region" data-hax-region="${name}" points="${line(shape.outlines[name])}"></polygon>`).join("") + revealTier(options, "divider", shape.seams.map((seam, index) => `<polyline class="hax-pad-seam lm-role-divider lm-seam" data-hax-seam="${index}" points="${line(seam)}"></polyline>`).join(""));
+  const held = options.haxHeld?.componentId === component.id && HAX_PAD_REGIONS.includes(options.haxHeld.region) ? ` data-hax-held="${options.haxHeld.region}"` : "";
+  return { marks, live: `<g class="hax-pad-hover"${held}>${hover}${dots}</g>` };
 }
 function warpChorusPadParts(component, map, polygon, options, dot2) {
   const pads = normalizeWarpChorusPad(component.warpChorusPad), at2 = (x, y) => map(x, y);
@@ -15494,9 +16182,9 @@ function gapFlightParts(component, map, polygon, options, steps, dot2) {
   return { marks, live: `<g class="step-seq-hover"${held}>${dots}</g>` };
 }
 function pageSwitcherParts(component, map, polygon, options, cell, geometry = cell?.geometry) {
-  const across3 = Math.hypot(map(1, 0.5).x - map(0, 0.5).x, map(1, 0.5).y - map(0, 0.5).y), down2 = Math.hypot(map(0.5, 1).x - map(0.5, 0).x, map(0.5, 1).y - map(0.5, 0).y);
+  const across4 = Math.hypot(map(1, 0.5).x - map(0, 0.5).x, map(1, 0.5).y - map(0, 0.5).y), down3 = Math.hypot(map(0.5, 1).x - map(0.5, 0).x, map(0.5, 1).y - map(0.5, 0).y);
   const radius = cornerRoundRadius(geometry, options.cornerRound);
-  const shape = pageSwitcherGeometry(component, { ...switcherPages(options), radiusU: radius / Math.max(0.0001, across3), radiusV: radius / Math.max(0.0001, down2), aspect: across3 / Math.max(0.0001, down2) });
+  const shape = pageSwitcherGeometry(component, { ...switcherPages(options), radiusU: radius / Math.max(0.0001, across4), radiusV: radius / Math.max(0.0001, down3), aspect: across4 / Math.max(0.0001, down3) });
   const line = (points) => polygon(points.map((point) => map(point.x, point.y)));
   const marks = tierMarks();
   const highlights = !options.interactive || options.editor || !options.highlight.enabled ? "" : shape.buttons.filter((button) => button.pageId != null).map((button) => highlightMarkup(`${component.id}#${button.pageId}`, cell?.id, button.outline.map((point) => map(point.x, point.y)), options)).join("");
@@ -15505,7 +16193,7 @@ function pageSwitcherParts(component, map, polygon, options, cell, geometry = ce
     marks("press", `<polygon class="page-switch-button lm-role-press${button.on ? " lm-selected" : ""}"${press}${button.on ? ' data-on=""' : ""} points="${line(button.outline)}"></polygon>`);
     marks("label", flatText(map, { x: button.x, y: button.y, text: button.name }, "middle", "page-switch-name lm-role-label", "component"));
     for (const light2 of button.lights) {
-      const at2 = map(light2.x, light2.y), r = light2.radius * down2;
+      const at2 = map(light2.x, light2.y), r = light2.radius * down3;
       marks("symbol", lightMark("subpage", light2.on, at2.x, at2.y, r, r * 2 * SUBPAGE_LIGHT_LINE));
     }
   }
@@ -15524,11 +16212,11 @@ function palettePickerParts(component, map, polygon) {
   }
   const { word, press } = presetSelectorMarks(shape.selector, marks, map, box);
   const area = (item) => marks("press", `<polygon class="palette-area lm-role-press" data-panel-press="${item.part}" points="${box(item.box)}"></polygon>`);
-  const { dividers } = shape, across3 = (v) => polygon(Array.from({ length: 9 }, (_, step) => map(dividers.left + (dividers.right - dividers.left) * step / 8, v)));
+  const { dividers } = shape, across4 = (v) => polygon(Array.from({ length: 9 }, (_, step) => map(dividers.left + (dividers.right - dividers.left) * step / 8, v)));
   for (const v of dividers.bands)
-    marks("divider", `<polyline class="palette-divider lm-role-divider" points="${across3(v)}"></polyline>`);
+    marks("divider", `<polyline class="palette-divider lm-role-divider" points="${across4(v)}"></polyline>`);
   for (const v of dividers.rows)
-    marks("glyph1", `<polyline class="palette-row-divider lm-role-glyph1 lm-fine" points="${across3(v)}"></polyline>`);
+    marks("glyph1", `<polyline class="palette-row-divider lm-role-glyph1 lm-fine" points="${across4(v)}"></polyline>`);
   for (const swatch of shape.swatches) {
     word(swatch.name, "component");
     press(swatch.grip, swatch.lifted ? "on" : "");
@@ -15931,8 +16619,8 @@ function ravaFlowerKeyboardParts(map, polygon) {
   return { marks };
 }
 function turnedPose(map, item) {
-  const point = map(item.x, item.y), a = map(item.x, item.y - 0.02), b = map(item.x, item.y + 0.02), down2 = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-  return { point, angle: item.turn === "down" ? down2 : down2 - 180, anchor: item.anchor || "middle", path: null };
+  const point = map(item.x, item.y), a = map(item.x, item.y - 0.02), b = map(item.x, item.y + 0.02), down3 = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  return { point, angle: item.turn === "down" ? down3 : down3 - 180, anchor: item.anchor || "middle", path: null };
 }
 function turnedText(map, item, className, kind, attributes = "") {
   const fixed3 = (value) => Number(value).toFixed(2), { point, angle } = turnedPose(map, item);
@@ -16213,7 +16901,7 @@ function motionRecorderParts(component, map, ring, polygon, steps, options, size
 function roleColors(component, options) {
   const groups = options?.componentColors || {};
   const colors = Object.fromEntries(COMPONENT_GROUPS.map((group) => [group, groups[group] || null]));
-  const swatches = component && componentKind(component) === "palettePicker" ? Object.fromEntries(COLOR_GROUPS.map((group) => [group.id, groups[group.id] || null])) : null;
+  const swatches = component && ["palettePicker", "tunnelDisplay"].includes(componentKind(component)) ? Object.fromEntries(COLOR_GROUPS.map((group) => [group.id, groups[group.id] || null])) : null;
   return { ...colors, componentAlpha: groups.componentAlpha, swatches };
 }
 function componentStyle(component, options, geometry, cell = null) {
@@ -16524,12 +17212,12 @@ function morph(host, markup) {
 }
 function morphRun(nodes, markup) {
   const result = { nodes: [], changed: false, structural: false };
-  const run2 = nodes.filter(Boolean), last = run2[run2.length - 1];
+  const run3 = nodes.filter(Boolean), last = run3[run3.length - 1];
   if (!last?.parentNode)
     return result;
   const parent = last.parentNode, siblings = [...parent.childNodes], after = siblings[siblings.indexOf(last) + 1] || null, fresh = parse(parent, markup);
   fresh.forEach((node, index) => {
-    const at2 = run2[index];
+    const at2 = run3[index];
     if (at2 && sameKind(at2, node)) {
       morphNode(at2, node, result);
       result.nodes.push(at2);
@@ -16542,8 +17230,8 @@ function morphRun(nodes, markup) {
     result.changed = result.structural = true;
     result.nodes.push(node);
   });
-  for (let index = fresh.length;index < run2.length; index++) {
-    run2[index].remove();
+  for (let index = fresh.length;index < run3.length; index++) {
+    run3[index].remove();
     result.changed = result.structural = true;
   }
   if (result.changed)
@@ -17078,7 +17766,7 @@ var MIDI_INPUT_PART_ID = "note.midi-input";
 var MOD_WHEEL_PART_ID = "mod.wheel";
 var ONE_PER_SYNTH = Object.freeze([MIDI_INPUT_PART_ID, MPE_PART_ID, ALLOCATION_PART_ID, TUNING_PART_ID, UNISON_PART_ID, PORTAMENTO_PART_ID, PITCH_SHIFT_PART_ID, TEMPO_PART_ID]);
 var signalPorts = (part) => list(part?.ports).filter((port) => port.id !== PARAMS_PORT && port.kind !== "event");
-var isEngineModule = (part) => ["audio", "modulation"].includes(part?.engine) && String(part?.entry || "").endsWith(".hpp") && signalPorts(part).some((port) => port.rate === "sample");
+var isEngineModule = (part) => String(part?.entry || "").endsWith(".hpp") && (part?.engine === "display" || ["audio", "modulation"].includes(part?.engine) && signalPorts(part).some((port) => port.rate === "sample"));
 var ARROW_ENGINE_SUPPORT = Object.freeze({
   audio: Object.freeze({ built: "yes", why: "Wires audio, summed per channel into one input. From Voice into Global it is where the voices are summed; an arrow against the stages (Global into Voice or Shared, Voice into Shared) is left out, with an engine.stage.backward error." }),
   modulation: Object.freeze({ built: "partly", why: "Wires a control output into a port, or a route into a parameter. Into a parameter, a mod source's first three arrows are its mod targets, which the player switches and scales; one from a source on no mod page past those, or from one no component drives, is fixed at full level. It runs forward through the stages: Shared into anything, Voice into Voice or Global (the newest sounding note's value), Global into Global; an arrow against them is left out, with an engine.stage.backward error." }),
@@ -17126,6 +17814,7 @@ var REGION_READINGS = Object.freeze({
     return affine(narrowest, 0, 1 - narrowest);
   }] },
   roomReverbPad: { mix: ["mix", X], crossover: ["crossover", X], length: ["room", X], size: ["room", ONE_MINUS_Y] },
+  haxPad: { mix: ["mix", X], harmonic: ["harmonic", ONE_MINUS_Y], dropOff: ["harmonic", X], start: ["start", X] },
   warpChorusPad: { mix: ["mix", ONE_MINUS_Y], spread: ["mix", X], wander: ["clocks", ONE_MINUS_Y], depth: ["clocks", X] },
   rotaryPad: { mix: ["mix", X], highRate: ["high", X], highWidth: ["high", ONE_MINUS_Y], lowRate: ["low", X], lowWidth: ["low", ONE_MINUS_Y], crossover: ["crossover", X] },
   lfoPad: { attack: ["attack", X], shape: ["shapeRate", X], rate: ["shapeRate", Y], low: ["window", affine(0, 1, -0.5)], high: ["window", affine(0, 1, 0.5)], intensity: ["intensity", X] },
@@ -17353,6 +18042,7 @@ var BLANK_COMPONENTS = [
   { id: "filter_pads", name: "Filter pads", type: "blank", width: 300, height: 200, shape: "quad", gesture: "point", behavior: "A switch over a pad over a slider strip that read as one, over one live filter response and the live spectrum of the filter's output. Switch: a slider across the top with two halves, Clean SVF and Colorful LP; the filter in use is the half its handle is in, its word lit. Pad: X is the cutoff, higher to the right, marked by a dashed line with its frequency above and the shape's name at its foot; Y is the resonance, more to the top. Slider: the filter's shape, with glyphs at five of its stops, LP 8p at the left through LP 4p, LP 2p, LP Shelf, BP in the middle, HP Shelf, HP 2p, HP 4p and HP 8p at the right — one control for the type and the slope; with Colorful LP in use, its Drive instead, the saturation drive. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "delay_quad_pad", name: "Delay quad pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Three bands that read as one, for fx.window-delay. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Bottom: an XY pad, Time growing to the right and Feedback toward the top, over a row of echo lines, more with Feedback and further apart with Time, with Feedback in % and Time in ms in its corners. Middle: the pan window, its Center the handle's x (the first echo lands on the side it leans toward) and its Width the handle's height, narrowest at the band's top and the whole field at its bottom; two lines show it, each with a paddle at the handle's height, and Ping and Pong sit on the walls. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "room_reverb_pad", name: "Reverb pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four regions that read as one, for fx.multi-reverb (SK063, SK064). Left strip: Mix, dry at the bottom, wet at the top, with Mix in % read up the strip. Right strip: Type, four stacked choices (Spring, Plate, Room, Oort) read top to bottom. Center top: an XY pad, Length growing to the right and Size toward the top, over a per-type glyph (Spring vertical coil + ticks, Plate upright rectangle + ticks, Room cube + ticks, Oort dot cloud), with Size and Time along its top. Center bottom: Crossover, a horizontal high-pass slider (80–2000 Hz) with the cut part filled and a fixed Hz readout on the left. Five paths, each driving up to eight block parameters, start unconnected.", paths: [] },
+  { id: "hax_pad", name: "HAX harmonic pad", type: "blank", width: 240, height: 200, shape: "quad", gesture: "point", behavior: "Three regions that read as one, for one slot of osc.hax (SK065). Left strip: Mix, 0 at the bottom to 1 at the top, with Mix in % read up the strip. Center XY pad: Harmonic sequence up the vertical axis (13 sequences) and Drop Off across the horizontal axis (7 curves), with axis ticks and live Harmonic and Drop Off readouts. Right strip: Start, 1 at the bottom to 7 at the top, with Start N read down the strip. Four paths (Mix, Harmonic, Drop Off, Start) start unconnected.", paths: [] },
   { id: "warp_chorus_pad", name: "Warp chorus pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Three bands that read as one, for fx.warp-chorus. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Then the Clocks, an XY pad: Wander growing to the right and Depth toward the top, with Depth in % and Wander in Hz in its top corners. Bottom: Spread, same at the left, apart at the right, the words Same and Apart glowing as the slider leans their way. Over the Clocks, a dashed line down the middle and four warped lines, one per clock: Depth is their wiggle, Wander how many cycles, Spread moves them apart from the middle and breaks each differently. Four paths, each driving up to eight block parameters, start unconnected.", paths: [] },
   { id: "rotary_pad", name: "Rotary pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four bands that read as one, for fx.rotary-speaker. Top: Mix, dry at the left, wet at the right, with the words Dry and Wet glowing brighter as the slider leans their way and Mix in % between them. Then the High rotor (the horn) and the Low rotor (the drum), each an XY pad: Rate growing to the right and Width (the diameter of the rotor's path) toward the top, with Width in % and Rate in Hz in its top corners, over a spiral whose turns grow with Rate and whose width grows with Width. Bottom: Flip Low and Flip High as buttons at the ends, each reversing its rotor and lit while it does (a Flip mirrors its spiral), and the Crossover slider between them, 200 Hz at the left to 2 kHz at the right. Eight paths, each driving up to eight block parameters, start unconnected; the two Flip paths read the buttons.", paths: [] },
   { id: "lfo_pad", name: "LFO pad", type: "blank", width: 240, height: 250, shape: "quad", gesture: "point", behavior: "Four regions that read as one, for mod.lfo (sketch SK053), one handle each. Down the left wall the Attack strip, longer toward the bottom. In the middle Shape and Rate: Shape across (Sine at the left through Triangle and Saw up to Square at the right) and Rate faster toward the bottom, with a row of the four shapes' glyphs along its bottom, the one the handle is over lit. Under it the Polarity Window, read as Key Tracking's: one handle (across the centre, down the width), its two lines Window low and Window high, each with the value it sends. Down the right wall the Intensity strip, up is more. The LFO sends Intensity × the window: −25..+50 at 100% sends −25..+50, at 50% −12.5..+25, at 0 nothing. Down the middle the LFO's wave stands still (more cycles with Rate, growing from the top over the Attack) and glows with the running LFO. Attack, Rate and Intensity are named with their values along the walls. Six paths, each driving up to eight block parameters, start unconnected.", paths: [] },
@@ -17421,6 +18111,7 @@ var BLANK_COMPONENTS = [
   { id: "waterfall_quad", name: "Waterfall graph", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A waterfall graph: the spectrum over time of the audio wired into its Waterfall block (util.waterfall), and nothing else. Frequency runs left to right (20 Hz to 20 kHz, logarithmic), time runs down (the newest row at the top), and each point is Color 3 as strongly as its level over the component background, as in the spectrum strip. Along the bottom runs its frequency scale: 100 Hz, 1 kHz and 10 kHz, each a tick with its words under its place on the axis. Bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Waterfall block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "waterfall_linear_quad", name: "Linear waterfall graph", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A waterfall graph on a linear frequency axis with a squeezed top: the spectrum over time of the audio wired into its Waterfall block (util.waterfall), and nothing else. Frequency runs left to right (20 Hz to 20 kHz, linear in two straight pieces: 20 Hz to 10 kHz over the first 95 % of the width, where every hertz is as wide, and 10 kHz to 20 kHz squeezed into the last 5 %), time runs down (the newest row at the top), and each point is Color 3 as strongly as its level over the component background, as in the Waterfall graph. Along the bottom runs its frequency scale: 2.5 kHz, 5 kHz, 7.5 kHz and 10 kHz (where the squeezed part begins), each a tick with its words under its place on the axis. Bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Waterfall block; draw an audio arrow into that block in Architecture.", paths: [] },
   { id: "phase_meter_quad", name: "Phase meter", type: "blank", width: 240, height: 240, shape: "quad", gesture: "display", behavior: "A phase meter: the stereo image now of the audio wired into its Phase meter block (util.phase-meter), as a cloud of square pixels, and nothing else. A mono sound is an upright line, the left side alone leans to the upper left, the right side alone to the upper right, and two sides out of phase are a level line. The more of the sound lands on a pixel, the stronger its Color 3 over the component background, and a pixel the sound leaves fades out in a third of a second. The cloud is fitted to the display, at once to a louder sound and slowly to a quieter one, so its size says nothing about loudness; only a very faint sound stays small. It has no scale and no words, and it is bent and squished with the component's polygon. It has no slider and no paths. Placing one adds a Phase meter block; draw an audio arrow into that block in Architecture.", paths: [] },
+  { id: "tunnel_display", name: "Tunnel display", type: "blank", width: 320, height: 200, shape: "quad", gesture: "display", behavior: "A tunnel of shapes (adapted from Tunnelinator): circles, squares or triangles spawn at an origin, grow toward the viewer, spin and drift to the centre, and are gone once past the display, at most 200 at once. Its settings are its util.tunnel block's parameters, so mod mode on it modulates them like any block's: Speed, Stroke Width, Opacity, Color (where along the designer's run of color groups the shapes blend), Rotation Speed, Angle, Origin X and Origin Y, and Spawn, which spawns a shape at each top of the LFO routed into it. More settings sets their values and its choices: Shape, Spawn by (LFO or Notes) and Voices (Mono, Poly frozen, Poly live). It draws nothing while the Sound is off, and each time the Sound turns on it waits for the player to pass a flashing-images warning. It has no handle and no paths. Placing one adds a Tunnel block.", paths: [] },
   { id: "multi_display_quad", name: "Multi-display", type: "blank", width: 300, height: 190, shape: "quad", gesture: "display", behavior: "A multi-display: one display at a time from a list (an oscilloscope's trace, a waterfall graph, a linear waterfall graph, a spectrum strip, a stereo spectrum trace, a phase meter, a voice scope, a tuner), each showing a block of its own, drawn exactly as that display. The list is set in the Cell Builder; mod mode's MORE page has a button per display, and which one shows is kept by patches. It has no handle and no paths, and placing it adds no block.", paths: [] },
   { id: "multi_display_tri", name: "Multi-display · triangle", type: "blank", width: 220, height: 190, shape: "triangle", gesture: "display", behavior: "A multi-display: one display at a time from a list (a triangle oscilloscope's trace, a triangle tuner, a triangle spectrum strip), each showing a block of its own, drawn exactly as that display. The list is set in the Cell Builder; mod mode's MORE page has a button per display, and which one shows is kept by patches. It has no handle and no paths, and placing it adds no block.", paths: [] },
   { id: "fx_box_quad", name: "Stereo FX Box", type: "blank", width: 320, height: 220, shape: "quad", gesture: "point", behavior: "A swappable quad effect cell linked to a Stereo FX Box in Architecture (up to 6 stereo processing DSP blocks). Displays and plays the component for whichever effect slot is active; the end user switches the active effect on mod mode's MORE page, and patches keep both the active slot and every slot's handle positions.", paths: [] },
@@ -17504,7 +18195,30 @@ var PAX_DISPLAYS = [["quad", 260, 140], ["tri", 200, 170]].map(([shape, width, h
   coreW: width,
   coreH: height
 }));
-var AVAILABLE_COMPONENTS = [...BLANK_COMPONENTS, ...SCOPE_DISPLAYS, ...PAX_DISPLAYS];
+var AVAILABLE_COMPONENTS = [
+  ...BLANK_COMPONENTS,
+  ...SCOPE_DISPLAYS,
+  ...PAX_DISPLAYS,
+  {
+    id: "hax_display",
+    name: "HAX spectrum display",
+    type: "display",
+    width: 320,
+    height: 120,
+    shape: "quad",
+    gesture: "display",
+    behavior: "Non-interactive harmonic spectrum display for osc.hax (SK065). Draws the combined harmonic amplitude envelope across the first 32 partials with bottom harmonic ticks.",
+    style: { surface: "#171a21", accent: "#6fd6dc", track: "#0b0e12", text: "#d8dee9", border: "#39404f", radius: 0, stroke: 1 },
+    reference: { id: "hax_display", source: "LEMNOS DISPLAY", kind: "display", accent: "blue" },
+    provenance: "lemnos-hax-v1",
+    labels: [],
+    layers: [],
+    coreX: 0,
+    coreY: 0,
+    coreW: 320,
+    coreH: 120
+  }
+];
 function makeDefaultIndicator() {
   return { shape: "circle", size: 5, strokeWidth: 1 };
 }
@@ -17527,6 +18241,7 @@ var COMPONENT_NORMALIZERS = {
   filterPads: (component) => normalizeFilterPadsModel(component),
   delayQuadPad: (component) => normalizeDelayQuadPadModel(component),
   roomReverbPad: (component) => normalizeRoomReverbPadModel(component),
+  haxPad: (component) => normalizeHaxPadModel(component),
   warpChorusPad: (component) => normalizeWarpChorusPadModel(component),
   rotaryPad: (component) => normalizeRotaryPadModel(component),
   lfoPad: (component) => normalizeLfoPadModel(component),
@@ -17601,6 +18316,14 @@ var COMPONENT_NORMALIZERS = {
     component.phaseMeter = normalizePhaseMeter(component.phaseMeter);
     delete component.measures;
   },
+  tunnelDisplay: (component) => {
+    component.gesture = "display";
+    component.shape = "quad";
+    component.paths = [];
+    component.tunnel = normalizeTunnelDisplay(component.tunnel);
+    component.modRows = [...TUNNEL_MOD_ROWS];
+    delete component.measures;
+  },
   multiDisplay: (component) => {
     component.gesture = "display";
     component.shape = componentType(component).shape;
@@ -17613,6 +18336,13 @@ var COMPONENT_NORMALIZERS = {
     component.shape = componentType(component).shape;
     component.paths = [];
     component.spectrumStrip = normalizeSpectrumStrip(component.spectrumStrip);
+    delete component.measures;
+  },
+  haxDisplay: (component) => {
+    component.gesture = "display";
+    component.shape = "quad";
+    component.paths = [];
+    component.haxDisplay = normalizeHaxDisplay(component.haxDisplay);
     delete component.measures;
   },
   spectrumTrace: (component) => {
@@ -17796,6 +18526,16 @@ function normalizeRoomReverbPadModel(component) {
   component.paths = ROOM_REVERB_PAD_PATHS.map(([semanticId, name, region, axis], index) => {
     const output = component.paths.find((item) => item.semanticId === semanticId) || { id: uid("output"), semanticId, name, parameters: [], scale: normalizeScale() };
     return Object.assign(output, { kind: "room-reverb-pad", region, axis, index, weightX: num(output.weightX, 0.5), weightY: num(output.weightY, 0.5), parameters: normalizeTargets(output.parameters), scale: normalizeScale(output.scale) });
+  });
+}
+function normalizeHaxPadModel(component) {
+  component.gesture = "point";
+  component.shape = "quad";
+  delete component.measures;
+  component.haxPad = normalizeHaxPad(component.haxPad);
+  component.paths = HAX_PAD_PATHS.map(([semanticId, name, region, axis], index) => {
+    const output = component.paths.find((item) => item.semanticId === semanticId) || { id: uid("output"), semanticId, name, parameters: [], scale: normalizeScale() };
+    return Object.assign(output, { kind: "hax-pad", region, axis, index, weightX: num(output.weightX, 0.5), weightY: num(output.weightY, 0.5), parameters: normalizeTargets(output.parameters), scale: normalizeScale(output.scale) });
   });
 }
 function normalizeWarpChorusPadModel(component) {
@@ -18004,7 +18744,7 @@ function feelPosition(slot, value, near = 0.5, regions = null) {
 }
 var pathPart = (component, path) => {
   const kind = componentKind(component);
-  return kind === "adsrPad" || kind === "filterPads" || kind === "delayQuadPad" || kind === "roomReverbPad" || kind === "warpChorusPad" || kind === "rotaryPad" || kind === "lfoPad" || kind === "distortionPad" || kind === "glideShiftPad" || kind === "chorusPad" || kind === "pabfoPad" || kind === "panPad" || kind === "paxPan" || kind === "duckPad" || kind === "randomPad" || kind === "stepSequencer" || kind === "scope" ? path.region : null;
+  return kind === "adsrPad" || kind === "filterPads" || kind === "delayQuadPad" || kind === "roomReverbPad" || kind === "haxPad" || kind === "warpChorusPad" || kind === "rotaryPad" || kind === "lfoPad" || kind === "distortionPad" || kind === "glideShiftPad" || kind === "chorusPad" || kind === "pabfoPad" || kind === "panPad" || kind === "paxPan" || kind === "duckPad" || kind === "randomPad" || kind === "stepSequencer" || kind === "scope" ? path.region : null;
 };
 function setPathPosition(cell, component, path, t) {
   const target = clamp(num(t), 0, 1), gesture = component?.gesture;
@@ -18227,14 +18967,14 @@ function kfoMorePlace(sheet, bounds3, card, moreWords = "More", exitWords = "EXI
 function floatingPlace(sheet, bounds3, card, width) {
   const row = num(card?.size?.row, 20), m = num(card?.size?.margin, 0), gap = row * MOD_STACK_GAP, height = row;
   const W = num(sheet?.width, 900), H = num(sheet?.height, 520), b = { x: num(bounds3?.x), y: num(bounds3?.y), width: num(bounds3?.width), height: num(bounds3?.height) };
-  const across3 = (x2) => clamp(x2, m, Math.max(m, W - m - width)), c = card?.rect;
+  const across4 = (x2) => clamp(x2, m, Math.max(m, W - m - width)), c = card?.rect;
   const opposite = card?.side === "above" ? b.y + b.height + gap : b.y - gap - height;
   if (opposite >= m && opposite + height <= H - m)
-    return box(across3(b.x + b.width / 2 - width / 2), opposite, width, height);
+    return box(across4(b.x + b.width / 2 - width / 2), opposite, width, height);
   if (!c)
-    return box(across3(b.x + b.width / 2 - width / 2), clamp(opposite, m, Math.max(m, H - m - height)), width, height);
+    return box(across4(b.x + b.width / 2 - width / 2), clamp(opposite, m, Math.max(m, H - m - height)), width, height);
   const right = c.x + c.width + gap, x = right + width <= W - m ? right : c.x - gap - width;
-  return box(across3(x), c.y, width, height);
+  return box(across4(x), c.y, width, height);
 }
 function kfoCardControls(model, layout) {
   const flag = model.blocked ? { blocked: true } : {};
@@ -18262,8 +19002,8 @@ var PATTERN_ROTATE = 0.3;
 function kfoPatternLayout(rect, rotateSide = null, { rotate = true } = {}) {
   const r = { x: num(rect?.x), y: num(rect?.y), width: Math.max(0, num(rect?.width)), height: Math.max(0, num(rect?.height)) };
   const fixed3 = Number.isFinite(rotateSide) && rotateSide > 0 ? Math.min(rotateSide, r.width * 0.5) : null;
-  const down2 = r.height / (3 + 2 * PATTERN_GAP);
-  const side = Math.max(0.001, !rotate ? Math.min(r.width, down2) : fixed3 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down2) : Math.min((r.width - fixed3) / (1 + PATTERN_GAP), down2));
+  const down3 = r.height / (3 + 2 * PATTERN_GAP);
+  const side = Math.max(0.001, !rotate ? Math.min(r.width, down3) : fixed3 === null ? Math.min(r.width / (1 + PATTERN_GAP + PATTERN_ROTATE), down3) : Math.min((r.width - fixed3) / (1 + PATTERN_GAP), down3));
   const gap = side * PATTERN_GAP, pad2 = side * PATTERN_PAD, corner = side * PATTERN_NUMBER, turn = !rotate ? 0 : fixed3 === null ? side * PATTERN_ROTATE : fixed3, wide = rotate ? side + gap + turn : side, tall = 3 * side + 2 * gap;
   const x = r.x + (r.width - wide) / 2, y0 = r.y + (r.height - tall) / 2;
   const cards = [0, 1, 2].map((index) => {
@@ -18651,9 +19391,9 @@ function levelCardControls(model, layout) {
   press("lvl-close", "lvl-close", layout.close);
   const bottom = (control, prefix, page) => page.pages > 1 ? [`${control}-prev`, `${control}-next`] : page.shown.length ? [`${prefix}:${page.shown.at(-1).id}`] : [];
   const worldBottom = bottom("lvl-world-page", "lvl-world", model.worlds), levelBottom = bottom("lvl-level-page", "lvl-level", model.levels);
-  const down2 = new Set([...worldBottom, ...levelBottom]), home = model.levels.shown.some((item) => item.id === model.current) ? `lvl-level:${model.current}` : null;
+  const down3 = new Set([...worldBottom, ...levelBottom]), home = model.levels.shown.some((item) => item.id === model.current) ? `lvl-level:${model.current}` : null;
   const up = home || levelBottom.at(-1) || worldBottom.at(-1) || null;
-  return out.map((control) => down2.has(control.id) ? { ...control, neighbours: { down: "lvl-close" } } : control.id === "lvl-close" && up ? { ...control, neighbours: { up } } : control);
+  return out.map((control) => down3.has(control.id) ? { ...control, neighbours: { down: "lvl-close" } } : control.id === "lvl-close" && up ? { ...control, neighbours: { up } } : control);
 }
 function renderLevelCardSvg(model, layout, options = {}) {
   const unit = num(options.unit, REFERENCE_UNIT), W = LEVEL_CARD_WORDS, r = layout.rect, row = layout.row, kind = "level";
@@ -18664,8 +19404,8 @@ function renderLevelCardSvg(model, layout, options = {}) {
   const empty = model.levels.items.length ? "" : say(W.none, box(layout.split + row * 0.44, r.y + row, r.x + r.width - layout.split - row * 0.88, row), "notes", { kind: "paragraph" });
   const pagesOf = (column, control, page) => column.pageLabel ? pressButton(column.pagePrev, controls.get(`${control}-prev`), PALETTE_PREV_SYMBOL, { kind }) + say(`${W.page} ${page.page + 1} / ${page.pages}`, column.pageLabel, "readout", { anchor: "middle" }) + pressButton(column.pageNext, controls.get(`${control}-next`), PALETTE_NEXT_SYMBOL, { kind }) : "";
   const pages = pagesOf(layout.world, "lvl-world-page", model.worlds) + pagesOf(layout.level, "lvl-level-page", model.levels);
-  const across3 = (y) => line(r.x, y, r.x + r.width, y);
-  const dividers = across3(r.y + row) + line(layout.split, r.y + row, layout.split, layout.bottomTop) + across3(layout.pagesTop) + across3(layout.bottomTop);
+  const across4 = (y) => line(r.x, y, r.x + r.width, y);
+  const dividers = across4(r.y + row) + line(layout.split, r.y + row, layout.split, layout.bottomTop) + across4(layout.pagesTop) + across4(layout.bottomTop);
   const headings = say(W.world, layout.world.heading, "paramLabel", { anchor: "middle", kind: "paragraph" }) + say(W.level, layout.level.heading, "paramLabel", { anchor: "middle", kind: "paragraph" });
   const close = exit(layout.close, controls.get("lvl-close"), W.exit, { kind });
   return `<svg class="mod-card level-card" id="layout2-level-card" viewBox="${round4(r.x)} ${round4(r.y)} ${round4(r.width)} ${round4(r.height)}" width="${round4(r.width)}" height="${round4(r.height)}"${options.attributes ? ` ${options.attributes}` : ""}>${roleRoot(options, unit)}${body(r)}${dividers}${headings}<g class="level-card-list" data-level-list="world" role="listbox" aria-label="${escOrBlank(W.world)}">${worlds}</g><g class="level-card-list" data-level-list="level" role="listbox" aria-label="${escOrBlank(W.level)}">${levels}${empty}</g><g class="level-card-pages">${pages}</g>${close}</g></svg>`;
@@ -19313,6 +20053,7 @@ var ACTION_KINDS = Object.freeze({
   filterPads: PER_REGION,
   delayQuadPad: PER_REGION,
   roomReverbPad: PER_REGION,
+  haxPad: PER_REGION,
   warpChorusPad: PER_REGION,
   lfoPad: PER_REGION,
   distortionPad: PER_REGION,
@@ -19351,6 +20092,8 @@ var ACTION_KINDS = Object.freeze({
   recorder: { adjust: "one", press: "strip", pressOnGrab: false },
   flightKfo: ONE_DOT,
   paxDisplay: NONE,
+  haxDisplay: NONE,
+  tunnelDisplay: NONE,
   ravaScope: NONE,
   scopeTrace: NONE,
   waterfall: NONE,
@@ -19415,6 +20158,7 @@ var HELD_REGIONS = Object.freeze({
   filterPads: { key: "filterHeld", model: "filterPads" },
   delayQuadPad: { key: "delayHeld", model: "delayQuadPad" },
   roomReverbPad: { key: "roomHeld", model: "roomReverbPad" },
+  haxPad: { key: "haxHeld", model: "haxPad" },
   warpChorusPad: { key: "warpHeld", model: "warpChorusPad" },
   rotaryPad: { key: "rotaryHeld", model: "rotaryPad" },
   lfoPad: { key: "lfoHeld", model: "lfoPad" },
@@ -19528,15 +20272,18 @@ function pickTargetAt(host, point) {
   const target = controlTargetAt(host.sheet, point, null);
   return target && host.eligible.has(target.componentId) ? pickTargets(host).find((item) => item.componentId === target.componentId) || null : null;
 }
-var targetHandleKey = (target) => handleKey(target.componentId, target.part);
-var kfoHostTargets = (host) => controlTargets(host.sheet).filter((target) => target.action === "adjust" && host.eligible.has(targetHandleKey(target)));
-var kfoTarget = (host, target) => ({ ...pageTarget(host, target), kind: "kfo", id: `kfo:${targetHandleKey(target)}`, key: targetHandleKey(target), action: "press" });
+var targetHandleKey = (sheet, target) => handleKey(targetEntry(sheet, target)?.component?.id || target.componentId, target.part);
+var kfoHostTargets = (host) => controlTargets(host.sheet).filter((target) => target.action === "adjust" && host.eligible.has(targetHandleKey(host.sheet, target)));
+var kfoTarget = (host, target) => {
+  const key = targetHandleKey(host.sheet, target);
+  return { ...pageTarget(host, target), kind: "kfo", id: `kfo:${key}`, key, action: "press" };
+};
 function kfoTargetAt(host, point, previous = null) {
   const found = controlTargetAt(host.sheet, point, previous);
   if (!found)
     return null;
-  const key = targetHandleKey(found);
-  return kfoHostTargets(host).find((target) => targetHandleKey(target) === key) || null;
+  const key = targetHandleKey(host.sheet, found);
+  return kfoHostTargets(host).find((target) => targetHandleKey(host.sheet, target) === key) || null;
 }
 function modControlElements(element, control, { all = false } = {}) {
   if (!all)
@@ -19919,7 +20666,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       if (!ownHost(host, target))
         return null;
       if (host.kind === "kfo" && target.kind === "kfo") {
-        const current2 = kfoHostTargets(host).find((item) => targetHandleKey(item) === target.key);
+        const current2 = kfoHostTargets(host).find((item) => targetHandleKey(host.sheet, item) === target.key);
         return current2 ? { point: hostToClient(host, current2.point), element: pageTargetElement(host.sheetElement, current2) } : null;
       }
       if (host.kind === "pick" && target.kind === "pick") {
@@ -20040,7 +20787,7 @@ function actionHandoffOptions({ host: currentHost = () => null, hooks = {} } = {
       if (!entry)
         return;
       if (host.kind === "mod" && !target.band)
-        mod.focus?.(entry.component.id);
+        mod.focus?.(target.componentId);
       const { cell, component, geometry } = entry, recording = isMotionRecorder(component);
       call("touch", { ...entry, part: target.part ?? null }, { recorder: recording });
       const held = { kind: "page", ...entry, part: target.part, point: gestureAnchor(component, geometry, target.part), regions: new Set };
@@ -20241,7 +20988,7 @@ var modWindowSpan = (window2) => {
 };
 function modBandPlan(span2, band2, { count = 0, button, size = band2.height / 3, margin = size * BAND_MARGIN, pages = [], hidden = [], textSize = 12 } = {}) {
   const pageIds = list(pages).map((page) => page.id), buttonRows = modButtonRows(pageIds, hidden), inner = band2.width - 2 * margin;
-  const n2 = clamp(Math.round(num(count)), 0, MOD_PARAM_ROWS), across3 = n2 > PARAM_COLUMN ? 2 : 1, down2 = Math.ceil(n2 / across3);
+  const n2 = clamp(Math.round(num(count)), 0, MOD_PARAM_ROWS), across4 = n2 > PARAM_COLUMN ? 2 : 1, down3 = Math.ceil(n2 / across4);
   const widest = Math.max(...buttonRows.map(rowWidth)), fit2 = Math.max(0.001, inner / widest), heightAt = (k) => Math.min(button * k, fit2);
   const words = { [MOD_SOLO_PAGE]: MOD_SOLO_LABEL, [MOD_MORE_PAGE]: MOD_MORE_LABEL, exit: MOD_EXIT_LABEL, ...Object.fromEntries(list(pages).map((page) => [page.id, pageButtonWords(page.label, MAX_ROUTES_PER_PARAM)])) };
   const widthAt = (id, bh2) => Math.min(inner, Math.max(buttonWidth(id) * bh2, (words[id].length + 1) * num(textSize, 12) * TEXT_CHAR_WIDTH + bh2 * 0.3));
@@ -20269,20 +21016,20 @@ function modBandPlan(span2, band2, { count = 0, button, size = band2.height / 3,
   };
   for (const k of [1, 0.85, BUTTON_MIN]) {
     const need2 = buttonsHeight(heightAt(k));
-    const stacked = n2 ? Math.min(ideal, (room.height - need2 - margin) / down2) : 0;
+    const stacked = n2 ? Math.min(ideal, (room.height - need2 - margin) / down3) : 0;
     if (room.height >= need2 && (!n2 || stacked >= least))
       offer({ k, row: stacked });
-    const split = n2 ? Math.min(ideal, above.height / down2) : 0;
+    const split = n2 ? Math.min(ideal, above.height / down3) : 0;
     if (n2 && split >= least && below.height >= need2)
       offer({ k, row: split, split: true });
   }
   best ||= { k: BUTTON_MIN, row: n2 ? least : 0 };
-  const bh = heightAt(best.k), need = buttonsHeight(bh), rowsHeight = down2 * best.row, gap = n2 ? margin : 0;
+  const bh = heightAt(best.k), need = buttonsHeight(bh), rowsHeight = down3 * best.row, gap = n2 ? margin : 0;
   const middle2 = (area, height) => area.y + Math.max(0, (area.height - height) / 2);
   const paramsY = best.split ? middle2(above, rowsHeight) : roomier === "below" ? below.y : above.y + above.height - rowsHeight;
   const buttonsY = best.split ? middle2(below, need) : roomier === "below" ? middle2({ y: below.y + rowsHeight + gap, height: below.height - rowsHeight - gap }, need) : middle2({ y: above.y, height: above.height - rowsHeight - gap }, need);
-  const left = band2.x + margin, columnWidth = (band2.width - 2 * margin - (across3 - 1) * margin) / across3;
-  const rows = Array.from({ length: n2 }, (_, index) => paramRow(box2(left + Math.floor(index / down2) * (columnWidth + margin), paramsY + index % down2 * best.row, columnWidth, best.row), textSize));
+  const left = band2.x + margin, columnWidth = (band2.width - 2 * margin - (across4 - 1) * margin) / across4;
+  const rows = Array.from({ length: n2 }, (_, index) => paramRow(box2(left + Math.floor(index / down3) * (columnWidth + margin), paramsY + index % down3 * best.row, columnWidth, best.row), textSize));
   const at2 = {};
   rowsAt(bh).forEach((row, line) => {
     let x = band2.x + (band2.width - rowWidthAt(row, bh)) / 2;
@@ -20362,7 +21109,7 @@ function modSurfaceModel({ params = [], sources = [], store, selected = null, pi
   const pageIds = list(sourcePages).map((item) => item.id), ids = modPageButtons(pageIds, hidden), open = (id) => (id !== MOD_SOLO_PAGE || solo) && (id !== MOD_MORE_PAGE || more);
   const shown2 = modShownPage(pageIds, page, { solo, more, hidden });
   const kinds = new Map(list(sources).map((source) => [source.id, source.kind])), sourcesOn = new Map(list(sourcePages).map((item) => [item.id, new Set(list(item.sources))]));
-  const counted = list(params).some((param) => param.key === selected) ? routesTo(store, selected).filter((route) => kinds.has(route.sourceId)) : [];
+  const counted2 = list(params).some((param) => param.key === selected) ? routesTo(store, selected).filter((route) => kinds.has(route.sourceId)) : [];
   if (ownPage(shown2))
     params = [];
   const keys = new Set(list(params).map((param) => param.key));
@@ -20381,7 +21128,7 @@ function modSurfaceModel({ params = [], sources = [], store, selected = null, pi
     selected: chosen,
     picking: pick3,
     page: shown2,
-    pages: ids.map((id) => ({ id, label: labels[id], current: id === shown2, cables: sourcesOn.has(id) ? counted.filter((route) => sourcesOn.get(id).has(route.sourceId)).length : null, disabled: !open(id) }))
+    pages: ids.map((id) => ({ id, label: labels[id], current: id === shown2, cables: sourcesOn.has(id) ? counted2.filter((route) => sourcesOn.get(id).has(route.sourceId)).length : null, disabled: !open(id) }))
   };
 }
 function modShownPage(pageIds, page, { solo = true, more = true, hidden = [] } = {}) {
@@ -20518,7 +21265,7 @@ var MOD_SOLO_TITLE_SIZE = 0.055;
 var MOD_SOLO_KTT_TITLE = "solo [K]inetic [T]riggered [T]rajectory";
 var MOD_KFO_TITLE = "[K]inetic [F]requency [O]scillator";
 var MOD_KTT_TITLE = "[K]inetic [T]riggered [T]rajectory";
-function pageTitleRect(sheet, spans, margin, across3 = null) {
+function pageTitleRect(sheet, spans, margin, across4 = null) {
   if (!spans.length)
     return null;
   const pageWidth = num(sheet?.width, 900), pageHeight = num(sheet?.height, 520);
@@ -20527,7 +21274,7 @@ function pageTitleRect(sheet, spans, margin, across3 = null) {
   const strip = top.height > bottom.height ? top : bottom;
   if (!(strip.height > 0))
     return null;
-  const left = across3 ? num(across3.x) : 0, width = (across3 ? num(across3.width) : pageWidth) - 2 * margin, band2 = modMeasure(sheet);
+  const left = across4 ? num(across4.x) : 0, width = (across4 ? num(across4.width) : pageWidth) - 2 * margin, band2 = modMeasure(sheet);
   const height = Math.min(strip.height, band2 * MOD_SOLO_TITLE_SIZE / 0.8);
   return { box: box2(left + margin, strip.y + (strip.height - height) / 2, width, height), at: strip.at };
 }
@@ -20543,9 +21290,9 @@ function modSoloSettingsPlace(layout, card, heightAt, minWidth = 0) {
   const taken = [...num(b?.width) > 0 ? [b] : [], { x: num(w?.x) - num(w?.r), y: span2.top, width: 2 * num(w?.r), height: span2.bottom - span2.top }, ...list(layout.pages).map((page) => page.box), layout.exit].filter(Boolean);
   const x0 = Math.min(...taken.map((t) => t.x)), x1 = Math.max(...taken.map((t) => t.x + t.width)), y0 = Math.min(...taken.map((t) => t.y)), y1 = Math.max(...taken.map((t) => t.y + t.height));
   const part = (at2, fromX, toX, fromY, toY) => ({ at: at2, x: fromX + m, y: fromY + m, width: toX - fromX - 2 * m, height: toY - fromY - 2 * m });
-  const across3 = [part("top", left, right, 0, y0), part("bottom", left, right, y1, pageHeight)].sort((a, c) => c.height - a.height);
+  const across4 = [part("top", left, right, 0, y0), part("bottom", left, right, y1, pageHeight)].sort((a, c) => c.height - a.height);
   const beside = [part("left", left, x0, 0, pageHeight), part("right", x1, right, 0, pageHeight)].sort((a, c) => c.width - a.width);
-  const spot = [...across3, ...beside].find((p) => p.width >= minWidth && heightAt(p.width) <= p.height);
+  const spot = [...across4, ...beside].find((p) => p.width >= minWidth && heightAt(p.width) <= p.height);
   if (spot) {
     const height2 = heightAt(spot.width);
     return { box: box2(spot.x, spot.y + (spot.height - height2) / 2, spot.width, height2), at: spot.at };
@@ -20633,7 +21380,7 @@ function modKfoVeil(outline) {
   const line = bounds3.height * 0.2, top = centre6.y - line * MOD_KFO_LINES.length / 2;
   const words = MOD_KFO_LINES.map((_, index) => {
     const y0 = top + index * line;
-    const halves = [y0, y0 + line].map((at2) => crossingsAt(points, at2)).filter((across3) => across3.length >= 2).map((across3) => Math.max(0, Math.min(centre6.x - across3[0], across3[across3.length - 1] - centre6.x)));
+    const halves = [y0, y0 + line].map((at2) => crossingsAt(points, at2)).filter((across4) => across4.length >= 2).map((across4) => Math.max(0, Math.min(centre6.x - across4[0], across4[across4.length - 1] - centre6.x)));
     const half = halves.length ? Math.min(...halves) : bounds3.width / 2;
     const width = half * 2 * 0.84;
     return box2(centre6.x - width / 2, y0, width, line);
@@ -21327,17 +22074,17 @@ function nextGroupedItem(items, currentId, direction, options = {}) {
     return null;
   const horizontal = direction === "left" || direction === "right", sign = direction === "left" || direction === "up" ? -1 : 1;
   const shapeOf = (item) => item.outline?.length ? item.outline : [{ x: num3(item.x), y: num3(item.y) }];
-  const along2 = (point) => sign * (horizontal ? point.x : point.y), across3 = (point) => horizontal ? point.y : point.x;
+  const along2 = (point) => sign * (horizontal ? point.x : point.y), across4 = (point) => horizontal ? point.y : point.x;
   const span2 = (points, axis) => [Math.min(...points.map(axis)), Math.max(...points.map(axis))];
-  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3), [alongLo, alongHi] = span2(shape, along2);
+  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across4), [alongLo, alongHi] = span2(shape, along2);
   const goal = horizontal ? centre7.y : num3(options.goalX, centre7.x), slope = Math.tan(REGION_CONE * Math.PI / 180);
   const groupOf = (item) => item.group ?? item.id;
   const candidates = items.filter((item) => item.id !== current.id).map((item) => {
-    const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
-    const ahead = along2(middle2) - along2(centre7), sideways = Math.abs(across3(middle2) - across3(centre7));
+    const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across4);
+    const ahead = along2(middle2) - along2(centre7), sideways = Math.abs(across4(middle2) - across4(centre7));
     const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
     const linedUp = overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1;
-    return { item, points, ahead, wayOn: linedUp >= LINED_UP_WAY || sideways <= ahead * slope, linedUp, offset: Math.abs(across3(middle2) - goal) };
+    return { item, points, ahead, wayOn: linedUp >= LINED_UP_WAY || sideways <= ahead * slope, linedUp, offset: Math.abs(across4(middle2) - goal) };
   }).filter((entry) => entry.ahead > SPATIAL_EPSILON && entry.wayOn);
   const tolerance = Math.max(SPATIAL_EPSILON, GAP_TOLERANCE * (alongHi - alongLo));
   function nearest(list4) {
@@ -21380,10 +22127,10 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
     return inCell;
   const horizontal = direction === "left" || direction === "right", sign = direction === "left" || direction === "up" ? -1 : 1;
   const step = horizontal ? { x: sign, y: 0 } : { x: 0, y: sign };
-  const across3 = (point) => horizontal ? point.y : point.x, along2 = (point) => sign * (horizontal ? point.x : point.y);
+  const across4 = (point) => horizontal ? point.y : point.x, along2 = (point) => sign * (horizontal ? point.x : point.y);
   const shapeOf = (item) => item.outline?.length ? item.outline : [{ x: num3(item.x), y: num3(item.y) }];
   const span2 = (points, axis) => [Math.min(...points.map(axis)), Math.max(...points.map(axis))];
-  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across3);
+  const shape = shapeOf(current), centre7 = centroidOf(shape), [crossLo, crossHi] = span2(shape, across4);
   const position = horizontal ? centre7.y : num3(options.goalX, centre7.x);
   const offAcross = ([lo, hi]) => Math.max(0, lo - position, position - hi);
   const walls = new Map([...cellById.values()].map((cell2) => [cell2.id, cellWalls(cell2)]));
@@ -21402,9 +22149,9 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
     if (!facing2.length)
       return null;
     const angle = (entry) => Math.acos(Math.min(1, entry.cos)) * 180 / Math.PI, best = Math.min(...facing2.map(angle));
-    const wall = facing2.filter((entry) => angle(entry) <= best + WALL_ANGLE_TIE).reduce((nearest, entry) => offAcross(span2([entry.wall.a, entry.wall.b], across3)) < offAcross(span2([nearest.wall.a, nearest.wall.b], across3)) ? entry : nearest).wall;
+    const wall = facing2.filter((entry) => angle(entry) <= best + WALL_ANGLE_TIE).reduce((nearest, entry) => offAcross(span2([entry.wall.a, entry.wall.b], across4)) < offAcross(span2([nearest.wall.a, nearest.wall.b], across4)) ? entry : nearest).wall;
     const next = acrossWall(wall);
-    return next.length ? next.reduce((nearest, entry) => offAcross(span2(entry.stretch, across3)) < offAcross(span2(nearest.stretch, across3)) ? entry : nearest).cell : null;
+    return next.length ? next.reduce((nearest, entry) => offAcross(span2(entry.stretch, across4)) < offAcross(span2(nearest.stretch, across4)) ? entry : nearest).cell : null;
   }
   const visited = new Set([current.cellId]);
   let cell = cellById.get(current.cellId), landing = [];
@@ -21416,9 +22163,9 @@ function nextCellItem(items, cells, currentId, direction, options = {}) {
     landing = items.filter((item) => item.cellId === cell.id);
   }
   const scored = landing.map((item) => {
-    const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across3);
+    const points = shapeOf(item), middle2 = centroidOf(points), [lo, hi] = span2(points, across4);
     const overlap = Math.min(hi, crossHi) - Math.max(lo, crossLo), narrower = Math.min(hi - lo, crossHi - crossLo);
-    return { item, linedUp: overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1, offset: Math.abs(across3(middle2) - position), ahead: along2(middle2) - along2(centre7) };
+    return { item, linedUp: overlap < 0 ? 0 : narrower > 0 ? overlap / narrower : 1, offset: Math.abs(across4(middle2) - position), ahead: along2(middle2) - along2(centre7) };
   });
   const most = Math.max(...scored.map((entry) => entry.linedUp)), level = scored.filter((entry) => entry.linedUp >= most - LINED_UP_TOLERANCE);
   return level.reduce((best, entry) => entry.offset < best.offset || entry.offset === best.offset && entry.ahead < best.ahead ? entry : best).item;
@@ -21523,7 +22270,7 @@ function musicalKeyboardOwnsCode(code, navigation, capsLock = false) {
 
 // library/runtime/frame.js
 function createFrame({ raf = null } = {}) {
-  const schedule = () => raf || (typeof globalThis.requestAnimationFrame === "function" ? (run3) => globalThis.requestAnimationFrame(run3) : null);
+  const schedule = () => raf || (typeof globalThis.requestAnimationFrame === "function" ? (run4) => globalThis.requestAnimationFrame(run4) : null);
   let pending = 0, generation = 0;
   let waiting = new Set;
   const found = new WeakMap;
@@ -21538,7 +22285,7 @@ function createFrame({ raf = null } = {}) {
       return false;
     }
   }
-  function run2(time) {
+  function run3(time) {
     pending = 0;
     const now = waiting;
     waiting = new Set;
@@ -21558,7 +22305,7 @@ function createFrame({ raf = null } = {}) {
       return false;
     waiting.add(tick);
     if (!pending)
-      pending = next(run2) || 1;
+      pending = next(run3) || 1;
     return true;
   }
   function cancel(tick) {
@@ -21993,8 +22740,8 @@ function createMusicalKeyboard({ navigation, noteOn, noteOff, pitchShift = null,
   const onKeyDown = (event) => {
     if (!enabled() || event.metaKey || event.ctrlKey || event.altKey || typing(event))
       return;
-    const nav = navigation(), [down2, up] = musicalOctaveKeys(nav);
-    if ((event.code === down2 || event.code === up) && musicalKeyboardPolicyOwns(event.code, nav, capsLock(event))) {
+    const nav = navigation(), [down3, up] = musicalOctaveKeys(nav);
+    if ((event.code === down3 || event.code === up) && musicalKeyboardPolicyOwns(event.code, nav, capsLock(event))) {
       if (!event.repeat)
         octave = Math.max(-4, Math.min(4, octave + (event.code === up ? 1 : -1)));
       event.preventDefault();
@@ -22220,7 +22967,7 @@ function engineApi(message, send, ask, own) {
 
 // library/runtime/params.js
 var MOTION_ADDRESS = /^(KFO|SOLO|HANDLE)\./;
-var PATH_DRIVEN_KINDS = new Set(["pad", "noisePad", "portamentoPad", "pitchShiftPad", "adsrPad", "filterPads", "delayQuadPad", "roomReverbPad", "warpChorusPad", "rotaryPad", "lfoPad", "distortionPad", "glideShiftPad", "chorusPad", "pabfoPad", "panPad", "paxPan", "duckPad", "randomPad", "keyTracking", "velocity", "voiceMod", "midiSettings", "tempo", "tapTempo", "crossModPad", "eqBalance", "simpleTempo", "simpleTempoTri", "syncButton", "syncButtonTri", "mpe", "aftertouch", "modWheel", "voiceSettings", "voiceAllocation", "voiceTuning", "ravaFrequencyAmplitudeSlider", "ravaFrequencyAmplitudeShapeSlider", "ravaFrequencyAmplitudePad", "ravaFrequencyAmplitudeShapePad", "ravaFrequencyFrequencyPad", "ravaAmplitudeAmplitudePad", "ravaShapeShapePad", "ravaCutoffShapeSlider", "ravaCutoffShapeResonanceSlider", "ravaCutoffResonancePad", "ravaMixRoomLengthSlider", "ravaMixRoomLengthPad", "ravaLfoPad", "ravaGainSlider", "scope", "recorder"]);
+var PATH_DRIVEN_KINDS = new Set(["pad", "noisePad", "portamentoPad", "pitchShiftPad", "adsrPad", "filterPads", "delayQuadPad", "roomReverbPad", "haxPad", "warpChorusPad", "rotaryPad", "lfoPad", "distortionPad", "glideShiftPad", "chorusPad", "pabfoPad", "panPad", "paxPan", "duckPad", "randomPad", "keyTracking", "velocity", "voiceMod", "midiSettings", "tempo", "tapTempo", "crossModPad", "eqBalance", "simpleTempo", "simpleTempoTri", "syncButton", "syncButtonTri", "mpe", "aftertouch", "modWheel", "voiceSettings", "voiceAllocation", "voiceTuning", "ravaFrequencyAmplitudeSlider", "ravaFrequencyAmplitudeShapeSlider", "ravaFrequencyAmplitudePad", "ravaFrequencyAmplitudeShapePad", "ravaFrequencyFrequencyPad", "ravaAmplitudeAmplitudePad", "ravaShapeShapePad", "ravaCutoffShapeSlider", "ravaCutoffShapeResonanceSlider", "ravaCutoffResonancePad", "ravaMixRoomLengthSlider", "ravaMixRoomLengthPad", "ravaLfoPad", "ravaGainSlider", "scope", "recorder"]);
 function gestureAddresses(project3, components) {
   const moved = list(components).filter(Boolean);
   if (!moved.length || list(project3?.blocks).some(isBiasInstance) || moved.some((component) => !PATH_DRIVEN_KINDS.has(componentKind(component))))
@@ -22326,6 +23073,29 @@ var ENV_WATCH = "ENV";
 var DUCK_WATCH = "DUCK";
 var SEQ_WATCH = "SEQ";
 var RND_WATCH = "RND";
+var TUNNEL_WATCH = "TUNNEL";
+var TUNNEL_VOICE_SLOTS = 16;
+var TUNNEL_SLOT_FIELDS = Object.freeze(["on", "notes"]);
+var tunnelSlotAddress = (address, slot, field) => `${TUNNEL_WATCH}.${address}.v${slot}.${field}`;
+var HAX_WATCH_PARAMS = Object.freeze([
+  "fundamental",
+  "mix1",
+  "harmonic1",
+  "dropOff1",
+  "start1",
+  "mix2",
+  "harmonic2",
+  "dropOff2",
+  "start2",
+  "mix3",
+  "harmonic3",
+  "dropOff3",
+  "start3",
+  "mix4",
+  "harmonic4",
+  "dropOff4",
+  "start4"
+]);
 var FILTER_SPECTRUM = "FILTER";
 var WATERFALL_SPECTRUM = "WATERFALL";
 var STRIP_SPECTRUM = "STRIP";
@@ -22738,8 +23508,8 @@ function createMidi({ project: project3, library, sound = null, sheet, sheetElem
     if (!item)
       return;
     if (item.kind === "handle") {
-      const cell = projectCells2(entry).find((candidate) => candidate.id === item.cellId), component = cell?.components.find((candidate) => candidate.id === item.componentId), { handle } = item;
-      if (!component || componentVeiled(component.id))
+      const cell = projectCells2(entry).find((candidate) => candidate.id === item.cellId), component = cell?.components.flatMap(fxBoxSlotComponents).find((candidate) => candidate.id === item.componentId), { handle } = item;
+      if (!component || componentVeiled(fxBoxComponentId(component.id)))
         return;
       if (handle.kind === "press") {
         if (handle.id === "play" && message.press) {
@@ -22777,9 +23547,9 @@ function createMidi({ project: project3, library, sound = null, sheet, sheetElem
     const driver = parameterDriver(ref, projectCells2(project3()));
     if (!driver)
       return false;
-    const component = driver.cell.components.find((candidate) => candidate.id === driver.source.componentId), path = component?.paths.find((candidate) => candidate.id === driver.source.pathId);
+    const component = driver.cell.components.flatMap(fxBoxSlotComponents).find((candidate) => candidate.id === driver.source.componentId), path = component?.paths.find((candidate) => candidate.id === driver.source.pathId);
     const slot = path?.parameters[driver.source.slot];
-    if (slot && !componentVeiled(component.id)) {
+    if (slot && !componentVeiled(fxBoxComponentId(component.id))) {
       setPathPosition(driver.cell, component, path, feelPosition(slot, value, derivedOutputValue(component, path), path.regions));
       patch(driver.cell, component);
     }
@@ -22824,7 +23594,7 @@ function createMidi({ project: project3, library, sound = null, sheet, sheetElem
   }
   function pick3(entry) {
     const component = entry?.component;
-    if (!learn.armed || !component || isMidiAssign(component) || componentVeiled(component.id))
+    if (!learn.armed || !component || isMidiAssign(component) || componentVeiled(fxBoxComponentId(component.id)))
       return;
     const own = midiAddresses(project3(), library()).filter((item) => item.kind === "handle" && item.componentId === component.id);
     const regional = own.some((item) => item.handle.region), handles = regional ? own.filter((item) => item.handle.region === entry.part) : own;
@@ -23172,9 +23942,10 @@ function createPhaseMeters({ project: project3, sound = null, root = globalThis.
 }
 
 // library/runtime/spectrum-strip.js
-function createSpectrumStrips({ project: project3, sound = null, root = globalThis.document, host, frame: loop = createFrame(), paint = createLevelPainter() }) {
+function createSpectrumStrips({ project: project3, sound = null, haxSource = null, root = globalThis.document, host, frame: loop = createFrame(), paint = createLevelPainter() }) {
   let frame = 0;
   const kept = new Map;
+  const keptHax = new Map;
   function read(component, entry) {
     const signal = sound?.on ? sound.spectrum?.(spectrumAddress(padBlock(entry, component))) : null;
     const samples = signal?.left || null, last = kept.get(component.id);
@@ -23184,11 +23955,23 @@ function createSpectrumStrips({ project: project3, sound = null, root = globalTh
     kept.set(component.id, { samples, levels });
     return levels;
   }
+  function readHax(component) {
+    const source = typeof haxSource === "function" ? haxSource(component) : null;
+    const key = source ? `${source.fundamental}|${source.slots.map((s) => `${s.mix},${s.harmonic},${s.dropOff},${s.start ?? 1}`).join("|")}` : "";
+    const last = keptHax.get(component.id);
+    if (last && last.key === key)
+      return last.levels;
+    const levels = source ? haxDisplayLevels(source) : null;
+    keptHax.set(component.id, { key, levels });
+    return levels;
+  }
   function tick() {
     frame = 0;
     const groups = loop.query(root, "[data-spectrum-strip]");
-    if (!groups.length) {
+    const haxGroups = typeof haxSource === "function" ? loop.query(root, "[data-hax-display]").filter((group) => group?.dataset?.haxDisplay) : [];
+    if (!groups.length && !haxGroups.length) {
       kept.clear();
+      keptHax.clear();
       return;
     }
     const entry = project3(), moving = displayAnimationOn(entry);
@@ -23199,7 +23982,14 @@ function createSpectrumStrips({ project: project3, sound = null, root = globalTh
       const { component, geometry } = found, levels = moving ? read(component, entry) : kept.get(component.id)?.levels || null;
       paint(group, () => spectrumStripBands(component, geometry, componentEdgeSteps(geometry)), (band2) => spectrumStripLevel(levels, band2), levels);
     }
-    if (moving)
+    for (const group of haxGroups) {
+      const found = host(group, group.dataset.haxDisplay);
+      if (!found)
+        continue;
+      const { component, geometry } = found, levels = readHax(component);
+      paint(group, () => haxDisplayBands(component, geometry, componentEdgeSteps(geometry)), (band2) => haxDisplayLevel(levels, band2), levels);
+    }
+    if (moving || haxGroups.length)
       frame = loop.request(tick) ? 1 : 0;
   }
   function ensureLoop() {
@@ -23207,6 +23997,344 @@ function createSpectrumStrips({ project: project3, sound = null, root = globalTh
       frame = loop.request(tick) ? 1 : 0;
   }
   return { ensureLoop };
+}
+
+// library/runtime/tunnel.js
+var MAX_DENSITY = 2;
+function createTunnels({ project: project3, sound = null, root = globalThis.document, host, warning = null, frame: loop = createFrame(), now: now2 = () => globalThis.performance?.now?.() ?? Date.now() }) {
+  let frame = 0;
+  const tunnels = new Map;
+  let allowed = null, wasOn = false;
+  let scales = new WeakMap;
+  globalThis.addEventListener?.("resize", () => {
+    scales = new WeakMap;
+  });
+  const parsed = new Map;
+  let still = new WeakSet;
+  const reading = (address, slot, field) => sound?.watch?.(slot === null ? `${TUNNEL_WATCH}.${address}.${field}` : tunnelSlotAddress(address, slot, field));
+  function readEngine(address) {
+    const settings = (slot) => normalizeTunnelSettings(Object.fromEntries(TUNNEL_PARAMS.map((id) => [id, reading(address, slot, id)])));
+    const slots = Array.from({ length: TUNNEL_VOICE_SLOTS }, (_, slot) => ({ ...Object.fromEntries(TUNNEL_SLOT_FIELDS.map((field) => [field, reading(address, slot, field)])), settings: settings(slot) }));
+    return { mono: settings(null), peaks: reading(address, null, "peaks"), slots };
+  }
+  function clear(group) {
+    const canvas = group?.querySelector?.("canvas"), context = canvas?.getContext?.("2d");
+    if (context)
+      context.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  function step(component, geometry, address) {
+    const time = now2(), raw = readEngine(address);
+    let tunnel = tunnels.get(component.id);
+    if (!tunnel) {
+      tunnel = { shapes: [], counts: null, mono: null, slots: [], time };
+      tunnels.set(component.id, tunnel);
+    }
+    const seconds = Math.max(0, (time - tunnel.time) / 1000);
+    tunnel.time = time;
+    tunnel.mono = glideTunnelSettings(tunnel.mono, raw.mono, seconds);
+    tunnel.slots = raw.slots.map((slot, index) => ({ ...slot, settings: glideTunnelSettings(tunnel.slots[index]?.settings, slot.settings, seconds) }));
+    const state = { mono: tunnel.mono, peaks: raw.peaks, slots: tunnel.slots };
+    const { spawns, counts } = tunnelSpawns(tunnel.counts, state);
+    tunnel.counts = counts;
+    for (const voice of spawns)
+      if (tunnel.shapes.length < TUNNEL_MAX_SHAPES)
+        tunnel.shapes.push(spawnTunnelShape(state, voice));
+    const kind = TUNNEL_SHAPES[tunnel.mono.shape];
+    tunnel.shapes = advanceTunnelShapes(tunnel.shapes, seconds * TUNNEL_FRAME_RATE, state, tunnelAspect(component, geometry), kind);
+    tunnel.last = { tunnel, state, kind };
+    return tunnel.last;
+  }
+  function runColors(component, canvas) {
+    const style = globalThis.getComputedStyle?.(canvas);
+    const own = style?.color || "";
+    return tunnelRun(component).map((group) => toRgba(style?.getPropertyValue?.(`--lm-swatch-${group}`)?.trim() || own));
+  }
+  function toRgba(css) {
+    if (parsed.has(css))
+      return parsed.get(css);
+    let value = [255, 255, 255, 1];
+    const canvas = root?.createElement?.("canvas"), context = canvas?.getContext?.("2d");
+    if (context && css) {
+      canvas.width = canvas.height = 1;
+      context.fillStyle = css;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      value = [r, g, b, a / 255];
+    }
+    parsed.set(css, value);
+    return value;
+  }
+  function paint(group, component, geometry, { tunnel, state, kind }) {
+    const canvas = group.querySelector?.("canvas");
+    if (!canvas)
+      return;
+    const edge2 = tunnelEdge(component, geometry), box5 = levelBox([edge2]);
+    let scale = scales.get(canvas);
+    if (scale === undefined) {
+      const rect2 = group.getBoundingClientRect?.();
+      scale = rect2?.width && box5.width ? rect2.width / box5.width : 1;
+      scales.set(canvas, scale);
+    }
+    const colors = runColors(component, canvas), unit = componentUnit(component, geometry), aspect = tunnelAspect(component, geometry);
+    const strokes = tunnel.shapes.map((shape) => {
+      const own = tunnelShapeSettings(shape, state), { from, to, mix } = tunnelColorAt(colors.length, own.color);
+      return { ring: tunnelRingOnSheet(component, geometry, tunnelOutline(shape, kind, own.angle, aspect)), width: tunnelStroke(unit, own.strokeWidth), color: blendTunnelColors(colors[from], colors[to], mix), opacity: Math.max(0, Math.min(1, own.opacity)) };
+    });
+    paintTunnel(canvas, box5, scale, edge2, strokes);
+  }
+  function tick() {
+    frame = 0;
+    const groups = loop.query(root, "[data-tunnel-display]");
+    const on = Boolean(sound?.on);
+    if (!on) {
+      if (wasOn || tunnels.size) {
+        for (const group of groups)
+          clear(group);
+        tunnels.clear();
+        warning?.close?.();
+      }
+      wasOn = false;
+      allowed = null;
+    }
+    if (on && !wasOn)
+      wasOn = true;
+    if (!groups.length) {
+      tunnels.clear();
+      return;
+    }
+    if (on && allowed === null) {
+      allowed = !warning;
+      warning?.open({ allow: () => {
+        allowed = true;
+        ensureLoop();
+      } });
+    }
+    const entry = project3(), moving = displayAnimationOn(entry);
+    if (on && allowed && moving) {
+      for (const group of groups) {
+        const found = host(group, group.dataset.tunnelDisplay);
+        const block = found && entry.blocks?.find((instance) => instance.id === tunnelBlockId(found.component));
+        if (!block) {
+          clear(group);
+          continue;
+        }
+        paint(group, found.component, found.geometry, step(found.component, found.geometry, block.address));
+      }
+    } else if (on && allowed) {
+      for (const tunnel of tunnels.values())
+        tunnel.time = now2();
+      for (const group of groups) {
+        const found = host(group, group.dataset.tunnelDisplay), last = found && tunnels.get(found.component.id)?.last, canvas = group.querySelector?.("canvas");
+        if (!last || !canvas || still.has(canvas))
+          continue;
+        paint(group, found.component, found.geometry, last);
+        still.add(canvas);
+      }
+    }
+    if (moving)
+      still = new WeakSet;
+    frame = loop.request(tick) ? 1 : 0;
+  }
+  function ensureLoop() {
+    if (!frame)
+      frame = loop.request(tick) ? 1 : 0;
+  }
+  return { ensureLoop };
+}
+function paintTunnel(canvas, box5, scale, edge2, strokes) {
+  const ratio = Math.min(MAX_DENSITY, Math.max(1, Number(globalThis.devicePixelRatio) || 1)), pixels = Math.max(0.000001, scale * ratio);
+  const width = Math.max(1, Math.ceil(box5.width * pixels)), height = Math.max(1, Math.ceil(box5.height * pixels));
+  if (canvas.width !== width)
+    canvas.width = width;
+  if (canvas.height !== height)
+    canvas.height = height;
+  const context = canvas.getContext?.("2d");
+  if (!context)
+    return;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, width, height);
+  const sx = width / Math.max(0.000001, box5.width), sy = height / Math.max(0.000001, box5.height);
+  context.setTransform(sx, 0, 0, sy, -box5.x * sx, -box5.y * sy);
+  context.save();
+  trace2(context, edge2);
+  context.clip();
+  context.lineJoin = "round";
+  for (const { ring, width: line, color, opacity } of strokes) {
+    const alpha = color[3] * opacity;
+    if (alpha <= 0 || ring.length < 2)
+      continue;
+    context.strokeStyle = `rgb(${Math.round(color[0])} ${Math.round(color[1])} ${Math.round(color[2])})`;
+    context.globalAlpha = alpha;
+    context.lineWidth = line;
+    trace2(context, ring);
+    context.stroke();
+  }
+  context.restore();
+  context.globalAlpha = 1;
+}
+function trace2(context, points) {
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  for (let at2 = 1;at2 < points.length; at2++)
+    context.lineTo(points[at2].x, points[at2].y);
+  context.closePath();
+}
+
+// library/runtime/prescreen.js
+var OVERLAY_ID = "lemnos-prescreen";
+var PRESCREEN_TEXT = "This tool is intended to be used on a bigger screen, such as a larger tablet, laptop, or desktop computer.";
+var SMALL_SCREEN_SIDE = 768;
+function normalizePrescreen(value) {
+  return { enabled: value?.enabled === true };
+}
+function smallScreen(screen = globalThis.screen) {
+  const width = Number(screen?.width), height = Number(screen?.height);
+  if (!(width > 0) || !(height > 0))
+    return false;
+  return Math.min(width, height) < SMALL_SCREEN_SIDE;
+}
+var sessionKey = (project3) => `lemnos-prescreen:${project3?.id ?? project3?.name ?? "synth"}`;
+function prescreenColors(project3) {
+  const design = project3?.design, palette = project3?.palette, group = (id) => slotCss(palette, groupSlot(design, id));
+  const mod = groundAlpha(design, "modAlpha") / 100, component = groundAlpha(design, "componentAlpha") / 100;
+  return {
+    "--prescreen-text": group(colorRole("text")),
+    "--prescreen-lines": group(colorRole("lines")),
+    "--prescreen-button": withOpacity(group(colorRole("componentGround")), component),
+    "--prescreen-card": withOpacity(group(colorRole("modCardGround")), mod),
+    "--prescreen-page": slotEntry(palette, groupSlot(design, colorRole("page"))).color,
+    "--prescreen-title": group(colorRole("edgeLabels"))
+  };
+}
+function createPrescreen({ project: project3, doc = () => globalThis.document, look = () => {}, screen = () => globalThis.screen, storage = () => globalThis.sessionStorage }) {
+  let overlay = null, onKey = null;
+  function shown2() {
+    try {
+      return storage()?.getItem(sessionKey(project3())) === "1";
+    } catch {
+      return false;
+    }
+  }
+  function markShown() {
+    try {
+      storage()?.setItem(sessionKey(project3()), "1");
+    } catch {}
+  }
+  function close() {
+    if (!overlay)
+      return;
+    overlay.remove();
+    globalThis.removeEventListener?.("keydown", onKey, true);
+    overlay = null;
+    onKey = null;
+  }
+  function open() {
+    const document2 = doc();
+    if (!document2?.body)
+      return;
+    close();
+    look();
+    overlay = document2.createElement("div");
+    overlay.id = OVERLAY_ID;
+    overlay.className = "lemnos-prescreen";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Small screen");
+    for (const [name, value] of Object.entries(prescreenColors(project3())))
+      overlay.style.setProperty(name, value);
+    overlay.innerHTML = `<div class="lemnos-prescreen-card"><p>${esc(PRESCREEN_TEXT)}</p><button type="button" data-prescreen="continue">Continue</button></div>`;
+    overlay.addEventListener("click", (event) => {
+      if (event.target.closest?.("[data-prescreen]"))
+        close();
+    });
+    overlay.addEventListener("pointerdown", (event) => event.stopPropagation());
+    onKey = (event) => event.stopPropagation();
+    globalThis.addEventListener?.("keydown", onKey, true);
+    document2.body.append(overlay);
+    overlay.querySelector?.("[data-prescreen]")?.focus?.();
+  }
+  function show() {
+    if (!normalizePrescreen(project3()?.design?.prescreen).enabled || !smallScreen(screen()) || shown2())
+      return false;
+    markShown();
+    open();
+    return true;
+  }
+  return { show, open, close };
+}
+
+// library/runtime/seizure-warning.js
+var OVERLAY_ID2 = "lemnos-seizure-warning";
+var TEXT = "This page has a tunnel display: fast-moving and flashing shapes that may trigger seizures in people with photosensitive epilepsy.";
+var CHOICES = Object.freeze([{ id: "on", word: "Turn On" }, { id: "off", word: "Keep Off" }]);
+function createSeizureWarning({ project: project3, doc = () => globalThis.document }) {
+  let overlay = null, onKey = null, allow = null;
+  const buttons = () => [...overlay?.querySelectorAll?.("button[data-seizure-warning]") || []];
+  function close() {
+    if (!overlay)
+      return;
+    overlay.remove();
+    globalThis.removeEventListener?.("keydown", onKey, true);
+    overlay = null;
+    onKey = null;
+    allow = null;
+  }
+  function choose(id) {
+    const allowed = allow;
+    close();
+    if (id === "on")
+      allowed?.();
+  }
+  function open(options = {}) {
+    const document2 = doc();
+    if (!document2?.body)
+      return;
+    close();
+    allow = typeof options.allow === "function" ? options.allow : null;
+    overlay = document2.createElement("div");
+    overlay.id = OVERLAY_ID2;
+    overlay.className = "lemnos-animation-warning";
+    overlay.setAttribute("role", "alertdialog");
+    overlay.setAttribute("aria-label", "Seizure warning");
+    for (const [name, value] of Object.entries(prescreenColors(project3())))
+      overlay.style.setProperty(name, value);
+    overlay.innerHTML = `<div class="lemnos-animation-warning-card"><p>${TEXT}</p><div class="lemnos-animation-warning-buttons">` + CHOICES.map((choice2) => `<button type="button" data-seizure-warning="${choice2.id}">${choice2.word}</button>`).join("") + "</div></div>";
+    let pressed = false;
+    overlay.addEventListener("pointerdown", (event) => {
+      event.stopPropagation();
+      pressed = true;
+    });
+    overlay.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!pressed)
+        return;
+      pressed = false;
+      const id = event.target.closest?.("[data-seizure-warning]")?.dataset.seizureWarning;
+      if (id)
+        choose(id);
+      else if (!event.target.closest?.(".lemnos-animation-warning-card"))
+        close();
+    });
+    onKey = (event) => {
+      event.stopPropagation();
+      const list4 = buttons(), at2 = list4.indexOf(document2.activeElement);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        list4[(Math.max(0, at2) + (event.key === "ArrowLeft" ? list4.length - 1 : 1)) % list4.length]?.focus?.();
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        const id = list4[at2]?.dataset.seizureWarning;
+        if (id)
+          choose(id);
+      }
+    };
+    globalThis.addEventListener?.("keydown", onKey, true);
+    document2.body.append(overlay);
+    buttons()[0]?.focus?.();
+  }
+  return { open, close };
 }
 
 // library/runtime/gap-flight.js
@@ -23520,7 +24648,7 @@ function diagramSvg(project3, library, { interactive = false, selectedId = null,
 }
 
 // library/runtime/diagram-dialog.js
-var OVERLAY_ID = "lemnos-diagram";
+var OVERLAY_ID3 = "lemnos-diagram";
 function diagramColors(project3) {
   const design = project3?.design, palette = project3?.palette, group = (id) => slotCss(palette, groupSlot(design, id));
   const mod = groundAlpha(design, "modAlpha") / 100, component = groundAlpha(design, "componentAlpha") / 100;
@@ -23549,7 +24677,7 @@ function createDiagramDialog({ project: project3, library, doc = () => globalThi
       return;
     close();
     overlay = document2.createElement("div");
-    overlay.id = OVERLAY_ID;
+    overlay.id = OVERLAY_ID3;
     overlay.className = "lemnos-diagram";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-label", "Architecture diagram");
@@ -23574,90 +24702,8 @@ function createDiagramDialog({ project: project3, library, doc = () => globalThi
   return { open, close };
 }
 
-// library/runtime/prescreen.js
-var OVERLAY_ID2 = "lemnos-prescreen";
-var PRESCREEN_TEXT = "This tool is intended to be used on a bigger screen, such as a larger tablet, laptop, or desktop computer.";
-var SMALL_SCREEN_SIDE = 768;
-function normalizePrescreen(value) {
-  return { enabled: value?.enabled === true };
-}
-function smallScreen(screen = globalThis.screen) {
-  const width = Number(screen?.width), height = Number(screen?.height);
-  if (!(width > 0) || !(height > 0))
-    return false;
-  return Math.min(width, height) < SMALL_SCREEN_SIDE;
-}
-var sessionKey = (project3) => `lemnos-prescreen:${project3?.id ?? project3?.name ?? "synth"}`;
-function prescreenColors(project3) {
-  const design = project3?.design, palette = project3?.palette, group = (id) => slotCss(palette, groupSlot(design, id));
-  const mod = groundAlpha(design, "modAlpha") / 100, component = groundAlpha(design, "componentAlpha") / 100;
-  return {
-    "--prescreen-text": group(colorRole("text")),
-    "--prescreen-lines": group(colorRole("lines")),
-    "--prescreen-button": withOpacity(group(colorRole("componentGround")), component),
-    "--prescreen-card": withOpacity(group(colorRole("modCardGround")), mod),
-    "--prescreen-page": slotEntry(palette, groupSlot(design, colorRole("page"))).color,
-    "--prescreen-title": group(colorRole("edgeLabels"))
-  };
-}
-function createPrescreen({ project: project3, doc = () => globalThis.document, look = () => {}, screen = () => globalThis.screen, storage = () => globalThis.sessionStorage }) {
-  let overlay = null, onKey = null;
-  function shown2() {
-    try {
-      return storage()?.getItem(sessionKey(project3())) === "1";
-    } catch {
-      return false;
-    }
-  }
-  function markShown() {
-    try {
-      storage()?.setItem(sessionKey(project3()), "1");
-    } catch {}
-  }
-  function close() {
-    if (!overlay)
-      return;
-    overlay.remove();
-    globalThis.removeEventListener?.("keydown", onKey, true);
-    overlay = null;
-    onKey = null;
-  }
-  function open() {
-    const document2 = doc();
-    if (!document2?.body)
-      return;
-    close();
-    look();
-    overlay = document2.createElement("div");
-    overlay.id = OVERLAY_ID2;
-    overlay.className = "lemnos-prescreen";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-label", "Small screen");
-    for (const [name, value] of Object.entries(prescreenColors(project3())))
-      overlay.style.setProperty(name, value);
-    overlay.innerHTML = `<div class="lemnos-prescreen-card"><p>${esc(PRESCREEN_TEXT)}</p><button type="button" data-prescreen="continue">Continue</button></div>`;
-    overlay.addEventListener("click", (event) => {
-      if (event.target.closest?.("[data-prescreen]"))
-        close();
-    });
-    overlay.addEventListener("pointerdown", (event) => event.stopPropagation());
-    onKey = (event) => event.stopPropagation();
-    globalThis.addEventListener?.("keydown", onKey, true);
-    document2.body.append(overlay);
-    overlay.querySelector?.("[data-prescreen]")?.focus?.();
-  }
-  function show() {
-    if (!normalizePrescreen(project3()?.design?.prescreen).enabled || !smallScreen(screen()) || shown2())
-      return false;
-    markShown();
-    open();
-    return true;
-  }
-  return { show, open, close };
-}
-
 // library/runtime/animation-warning.js
-var OVERLAY_ID3 = "lemnos-animation-warning";
+var OVERLAY_ID4 = "lemnos-animation-warning";
 function createAnimationWarning({ project: project3, persist = () => {}, render = () => {}, doc = () => globalThis.document }) {
   let overlay = null, onKey = null;
   const source = () => ({ project: project3() });
@@ -23684,7 +24730,7 @@ function createAnimationWarning({ project: project3, persist = () => {}, render 
       return;
     close();
     overlay = document2.createElement("div");
-    overlay.id = OVERLAY_ID3;
+    overlay.id = OVERLAY_ID4;
     overlay.className = "lemnos-animation-warning";
     overlay.setAttribute("role", "alertdialog");
     overlay.setAttribute("aria-label", "Background animations");
@@ -23731,7 +24777,7 @@ function createAnimationWarning({ project: project3, persist = () => {}, render 
 }
 
 // library/runtime/handbook-dialog.js
-var OVERLAY_ID4 = "lemnos-handbook";
+var OVERLAY_ID5 = "lemnos-handbook";
 var HANDBOOK_LETTERS = Object.freeze(["#", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]);
 var HANDBOOK_PAGE_CHARS = 3000;
 var SEPARATOR = /(^|\s)[-–—](\s|$)/;
@@ -23909,7 +24955,7 @@ function createHandbookDialog({ project: project3, url = () => HANDBOOK_FILE, do
       return;
     close();
     overlay = document2.createElement("div");
-    overlay.id = OVERLAY_ID4;
+    overlay.id = OVERLAY_ID5;
     overlay.className = "lemnos-handbook";
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-label", "Handbook");
@@ -24446,7 +25492,7 @@ function* controlsIn(node) {
 }
 
 // library/runtime/start-screen.js
-var OVERLAY_ID5 = "lemnos-start";
+var OVERLAY_ID6 = "lemnos-start";
 var READOUT_MS = 500;
 var START_TEXT = "Start sound";
 var START_BUSY_TEXT = "Starting…";
@@ -24510,7 +25556,7 @@ function createStartScreen({ project: project3, library = () => null, preference
       return node;
     };
     const shown2 = make("div");
-    shown2.id = preview2 ? `${OVERLAY_ID5}-preview` : OVERLAY_ID5;
+    shown2.id = preview2 ? `${OVERLAY_ID6}-preview` : OVERLAY_ID6;
     shown2.setAttribute("aria-label", name || "Start");
     for (const [variable, value] of Object.entries(prescreenColors(entry)))
       shown2.style.setProperty(variable, value);
@@ -24841,8 +25887,32 @@ function nativeHost(scope = globalThis) {
   return host;
 }
 
+// library/runtime/offline-app.js
+var OFFLINE_WORKER_FILE = "sw.js";
+var words2 = (value) => typeof value === "string" ? value : "";
+function normalizeOfflineApp(value) {
+  return { enabled: value?.enabled === true, iconUrl: words2(value?.iconUrl), iconName: words2(value?.iconName) };
+}
+function registerOfflineWorker(project3, workers = globalThis.navigator?.serviceWorker) {
+  if (!normalizeOfflineApp(project3?.design?.offlineApp).enabled || !workers?.register)
+    return false;
+  workers.register(OFFLINE_WORKER_FILE).catch(() => {});
+  return true;
+}
+var pause = (ms2) => new Promise((resolve) => globalThis.setTimeout(resolve, ms2));
+async function freshOfflineWorker({ workers = globalThis.navigator?.serviceWorker, wait = pause, timeoutMs = 1e4, stepMs = 100 } = {}) {
+  try {
+    const registration = await workers?.getRegistration?.();
+    if (!registration)
+      return;
+    await registration.update();
+    for (let waited = 0;(registration.installing || registration.waiting) && waited < timeoutMs; waited += stepMs)
+      await wait(stepMs);
+  } catch {}
+}
+
 // library/runtime/update-check.js
-var OVERLAY_ID6 = "lemnos-update";
+var OVERLAY_ID7 = "lemnos-update";
 var UPDATE_TEXT = "A newer version of this synth is available.";
 var VERSION_FILE = "version.json";
 var BUILD_META = "lemnos-build";
@@ -24861,8 +25931,9 @@ function createUpdateCheck({
   build = () => pageBuild(doc()),
   fetchVersion = publishedVersion,
   reload = () => globalThis.location?.reload(),
+  fresh = freshOfflineWorker,
   storage = () => globalThis.sessionStorage,
-  every = (run2, ms2) => globalThis.setInterval?.(run2, ms2)
+  every = (run3, ms2) => globalThis.setInterval?.(run3, ms2)
 }) {
   let overlay = null, started = false;
   function dismissed() {
@@ -24888,7 +25959,7 @@ function createUpdateCheck({
     close();
     look();
     overlay = document2.createElement("div");
-    overlay.id = OVERLAY_ID6;
+    overlay.id = OVERLAY_ID7;
     overlay.className = "lemnos-update";
     overlay.setAttribute("role", "status");
     for (const [name, value] of Object.entries(prescreenColors(project3())))
@@ -24903,7 +25974,7 @@ function createUpdateCheck({
         return;
       if (choice2 === "now") {
         save();
-        reload();
+        Promise.resolve(fresh()).then(reload);
       } else
         dismiss(latest);
     });
@@ -25074,6 +26145,28 @@ function paxSources(project3, library, midiValues = null, values = undefined) {
     return { level: levelPosition(), shape: value("shape"), cents: value("cents"), width: value("width") };
   });
 }
+function haxSource(project3, library, midiValues = null, values = undefined, instanceId = "") {
+  if (!instanceId)
+    return null;
+  const instance = list(project3?.blocks).find((block) => block?.id === instanceId && block?.partId === "osc.hax");
+  if (!instance)
+    return null;
+  const cells = projectCells2(project3), live = cellsWithSetValues(project3, library, midiValues, cells, values);
+  const blockId = settingsBlock(project3, instance.id);
+  const value = (paramId) => {
+    const ref = { instanceId: blockId, paramId }, now2 = sourceValue(ref, null, live);
+    return now2.ok ? now2.value : parameterBase(ref, project3, library, cells).value;
+  };
+  return {
+    fundamental: value("fundamental"),
+    slots: [1, 2, 3, 4].map((slot) => ({
+      mix: value(`mix${slot}`),
+      harmonic: value(`harmonic${slot}`),
+      dropOff: value(`dropOff${slot}`),
+      start: value(`start${slot}`)
+    }))
+  };
+}
 var HELD_REGION_KEYS = Object.freeze([...new Set(Object.values(HELD_REGIONS).map((entry) => entry.key))]);
 function componentName(project3, component) {
   if (!component)
@@ -25202,10 +26295,10 @@ function createPageRuntime(options) {
       if (!previous)
         return;
       const own = (element2) => Boolean(element2) && (element2.classList.contains("layout2-edge-label-path") || element2.classList.contains("layout2-filters") || element2.tagName === "filter");
-      const run2 = [previous];
-      while (own(run2[0].previousElementSibling))
-        run2.unshift(run2[0].previousElementSibling);
-      if (morphRun(run2, renderCellLabel(label, geometry, cell, labelOptions)).changed)
+      const run3 = [previous];
+      while (own(run3[0].previousElementSibling))
+        run3.unshift(run3[0].previousElementSibling);
+      if (morphRun(run3, renderCellLabel(label, geometry, cell, labelOptions)).changed)
         replacedPresses = true;
     };
     for (const label of [...list(cell.componentLabels), ...list(cell.edgeLabels)])
@@ -25323,6 +26416,7 @@ function createPageRuntime(options) {
     flights.ensureLoop();
     scopes.ensureLoop();
     tuners.ensureLoop();
+    tunnels.ensureLoop();
   }
   function publishPlayerColors(root) {
     PLAYER_COLORS.forEach((color, index) => root.style.setProperty(`--lm-player-${index + 1}`, color));
@@ -25377,15 +26471,15 @@ function createPageRuntime(options) {
     gradientPlace = place;
     if (gradientFrame)
       return;
-    const run2 = () => {
+    const run3 = () => {
       gradientFrame = 0;
       const placeNow = gradientPlace;
       gradientPlace = null;
       placeNow?.();
     };
     if (typeof globalThis.requestAnimationFrame !== "function")
-      return run2();
-    gradientFrame = globalThis.requestAnimationFrame(run2);
+      return run3();
+    gradientFrame = globalThis.requestAnimationFrame(run3);
   }
   const diagram = createDiagramDialog({ project: project3, library, doc: () => opt.doc });
   const animationWarning = createAnimationWarning({ project: project3, persist: () => opt.persist(), render: () => {
@@ -25538,11 +26632,12 @@ function createPageRuntime(options) {
   const pads = createPadMotion({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, still: padsStill });
   const spectra = createFilterSpectrum({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.filterStandIn || null });
   const waterfall = createWaterfall({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
-  const strips = createSpectrumStrips({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
+  const strips = createSpectrumStrips({ frame, project: project3, sound: opt.sound, haxSource: (component) => haxSource(project3(), library(), midiIn.values, undefined, haxDisplayBlockId(component)), root: opt.doc, host: padHost });
   const phases = createPhaseMeters({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
   const flights = createGapFlights({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, persist: () => opt.persist(), refresh: () => refresh() });
   const scopes = createScopes({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, standIn: opt.scopeStandIn || null });
   const tuners = createTuners({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost });
+  const tunnels = createTunnels({ frame, project: project3, sound: opt.sound, root: opt.doc, host: padHost, warning: createSeizureWarning({ project: project3, doc: () => opt.doc }) });
   const pitchKey = createPitchShiftKey({ project: project3, sound: opt.sound });
   const modWheel = createModWheel({ project: project3, library, sound: opt.sound, midiValues: () => midiIn.values });
   return { renderOptions: renderOptions2, refresh, patchLive, patchPaxDisplays, followTwinsOnPage, pageRecorders, publishLookSources, publishIndicatorLook, setTarget, pageHooks, sendSound, kfoTargets, soloStore, motionRuntime, motionStateFor, motion: motion2, midi: midiIn, preferences, midiInputs, pitchKey, modWheel, levels, tutorial, phone, prescreen, resetPoint, startScreen, updateCheck, fullScreen, animationWarning };
@@ -26213,7 +27308,7 @@ function createModHost(ctx) {
       const instance = findInstance(project3, id), part = instance && findPart(library, instance.partId);
       if (!part)
         return null;
-      const rows = designerParameters(part).map((raw) => moreSettingsRow(project3, library, instance, blockParameter(project3, library, instance, raw), sheet)).filter(Boolean);
+      const rows = designerParameters(part).filter((raw) => haxParamAllowed(entry.component, instance, raw.id)).map((raw) => moreSettingsRow(project3, library, instance, blockParameter(project3, library, instance, raw), sheet)).filter(Boolean);
       return rows.length ? { instanceId: id, partId: instance.partId, name: instance.name || instance.alias || instance.address || id, rows } : null;
     }).filter(Boolean);
   }
@@ -26299,10 +27394,10 @@ function createModHost(ctx) {
       const size2 = sizeIn(span3);
       return Math.max(0, Math.min(span3.width, size2.width)) * Math.max(0, size2.height);
     };
-    const span2 = spans.reduce((best, item) => area(item) > area(best) ? item : best), across3 = span2 !== layout.params.span;
+    const span2 = spans.reduce((best, item) => area(item) > area(best) ? item : best), across4 = span2 !== layout.params.span;
     const model = paletteCardModel({ componentId: entry.component.id, ...lists, page: ctx.state.palettePage, renameCategory: lists.category !== null, deleteCategory: lists.category !== null && library.canDeleteCategory(ctx.project(), lists.category), categoriesFull: library.categoriesFull(ctx.project()), chaos: library === patchPresetLibrary && showsChaosButton(modDesignFor(), "chaosPatch"), chaosReady: Boolean(masterVolumeBlock(ctx.project())) });
     const size = sizeIn(span2), width = Math.min(span2.width, size.width), below = under(width);
-    const rect2 = { x: across3 ? span2.x + (span2.width - width) / 2 : span2.x, y: span2.y + Math.max(0, (span2.height - size.height - below) / 2), width, height: size.height };
+    const rect2 = { x: across4 ? span2.x + (span2.width - width) / 2 : span2.x, y: span2.y + Math.max(0, (span2.height - size.height - below) / 2), width, height: size.height };
     const layoutOf2 = paletteCardLayout(model, rect2, size);
     const { switches } = modSwitchRows(ids, { x: rect2.x, y: rect2.y + rect2.height + gap, width, h, gap, textSize: labelSize });
     return { model, size, rect: rect2, layout: layoutOf2, controls: paletteCardControls(model, layoutOf2), switches };
@@ -26544,8 +27639,8 @@ function createModHost(ctx) {
     }).filter(Boolean), entry.component.id, card.size.row);
     const removes = modKfoRemoveButtons(rotates, card.size.row);
     const ring = { outline, state: runtime?.recording ? "recording" : runtime?.armed ? "armed" : "pick" };
-    const eligible = recording ? new Set : new Set([...kfoModeEligible(sheet, entry.component)].map((key) => parseHandleKey(key).componentId));
-    const chosen = recording ? new Set : new Set(kfoModeSelected(sheet, entry.component).map((key) => parseHandleKey(key).componentId));
+    const eligible = recording ? new Set : new Set([...kfoModeEligible(sheet, entry.component)].map((key) => fxBoxComponentId(parseHandleKey(key).componentId)));
+    const chosen = recording ? new Set : new Set(kfoModeSelected(sheet, entry.component).map((key) => fxBoxComponentId(parseHandleKey(key).componentId)));
     const targets = pageEntries(sheet).filter(({ component }) => eligible.has(component.id)).map(({ cell, component }) => {
       const geometry = layout2CellGeometry(sheet, cell);
       return geometry ? { points: componentOutline(component, geometry), selected: chosen.has(component.id) } : null;
@@ -26699,7 +27794,7 @@ function createModHost(ctx) {
     if (recorder && kfoRecording(recorder))
       return new Set([recorder.id]);
     if (recorder)
-      return new Set([recorder.id, ...[...kfoModeEligible(sheet, recorder)].map((key) => parseHandleKey(key).componentId)]);
+      return new Set([recorder.id, ...[...kfoModeEligible(sheet, recorder)].map((key) => fxBoxComponentId(parseHandleKey(key).componentId))]);
     return new Set(ctx.state.modComponent ? [ctx.state.modComponent] : []);
   }
   const modLit = () => modActive() && !kfoModeRecorder() ? modLitIds() : null;
@@ -28517,10 +29612,10 @@ function resizeSheet(sheet, width, height) {
   return sheet;
 }
 function pageSizeFillingFrame(width, height, pageAreas, band2 = 0) {
-  const t = pageAreaShares(pageAreas, band2), across3 = t.left + t.right, down2 = t.top + t.bottom;
+  const t = pageAreaShares(pageAreas, band2), across4 = t.left + t.right, down3 = t.top + t.bottom;
   let short = Math.min(width, height), page = { width, height };
   for (let pass = 0;pass < 8; pass++) {
-    page = { width: Math.max(1, width - across3 * short), height: Math.max(1, height - down2 * short) };
+    page = { width: Math.max(1, width - across4 * short), height: Math.max(1, height - down3 * short) };
     const next = Math.min(page.width, page.height);
     if (Math.abs(next - short) < 0.01)
       break;
@@ -28839,6 +29934,8 @@ var routes = liveRouteStore(project3);
 var navigation = projectNavigation(project3, library);
 var player = null;
 var host = nativeHost();
+if (!host)
+  registerOfflineWorker(project3);
 var ENGINE_WASM = "engine.wasm";
 var engineModule = host ? Promise.resolve(null) : fetch(ENGINE_WASM).then((response) => response.ok ? response.arrayBuffer() : null).then((bytes) => bytes && WebAssembly.compile(bytes)).catch(() => null);
 var sound = createSound({

@@ -1,0 +1,17 @@
+{
+  "name": "minikele",
+  "short_name": "minikele",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f3e36",
+  "theme_color": "#0f3e36",
+  "icons": [
+    {
+      "src": "assets/asset_mxt6856l_596c210c.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

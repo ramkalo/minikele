@@ -3583,7 +3583,7 @@
     {
       "schema": "lemnos-part/1",
       "id": "mod.random",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "kind": "dsp",
       "category": "mod",
       "engine": "modulation",
@@ -3593,7 +3593,7 @@
         "global"
       ],
       "name": "Random",
-      "summary": "A stepped random modulation source (sample and hold): a Speed (how many new values a second), a Slew that glides to each new value over a share of the step, and a window, a Placement and a Width (50 to 100 units), that sets where on −100..+100 the values land. Its clock runs free; no note touches it.",
+      "summary": "A stepped random modulation source (sample and hold): a Speed (how many new values a second), a Slew that glides to each new value over a share of the step, and a window, a Placement and a Width (0 to 100 units), that sets where on −100..+100 the values land. Its clock runs free; no note touches it.",
       "tags": [
         "random",
         "sample-and-hold",
@@ -3636,7 +3636,7 @@
       },
       "root": "dsp",
       "manifestPath": "library/parts/dsp/mod.random.json",
-      "purpose": "Random: a stepped random modulation source (sample and hold).\n\nSpeed     — 0.01..50 Hz (randomMath.hpp): how many new values it draws a second.\nSlew      — 0..1, a share of the step: the output glides to each new value in a straight line over that share, then\n            holds (randomSlewed). 0 is hard steps; 1 arrives exactly as the next value is drawn.\nPlacement — 0..1, where the window sits across the room its Width leaves (randomOutput).\nWidth     — 0.5..1, the window's width: 0.5 is 50 units, the narrowest; 1 is 100, the widest.\n\nThe output is −1..1 (−100..+100). The clock runs free: no note touches it. Whether a host keeps one Random per voice\nor one for the instrument is the host's choice; seed(n) picks its sequence, so two of them given different seeds\ndraw different values and the same seed repeats exactly.\n\nNo allocation after construction; setParams() is block-rate. Placement and Width glide over RANDOM_GLIDE_MS, so\nmoving them never steps the output; a speed change keeps the phase continuous.",
+      "purpose": "Random: a stepped random modulation source (sample and hold).\n\nSpeed     — 0.01..50 Hz (randomMath.hpp): how many new values it draws a second.\nSlew      — 0..1, a share of the step: the output glides to each new value in a straight line over that share, then\n            holds (randomSlewed). 0 is hard steps; 1 arrives exactly as the next value is drawn.\nPlacement — 0..1, where the window sits across the room its Width leaves (randomOutput).\nWidth     — 0..1, the window's width: 0 is 0 units (a fixed value at Placement); 1 is 100, the widest.\n\nThe output is −1..1 (−100..+100). The clock runs free: no note touches it. Whether a host keeps one Random per voice\nor one for the instrument is the host's choice; seed(n) picks its sequence, so two of them given different seeds\ndraw different values and the same seed repeats exactly.\n\nNo allocation after construction; setParams() is block-rate. Placement and Width glide over RANDOM_GLIDE_MS, so\nmoving them never steps the output; a speed change keeps the phase continuous.",
       "parameters": [
         {
           "id": "speed",
@@ -3687,7 +3687,7 @@
           "id": "width",
           "name": "Window Width",
           "kind": "float",
-          "min": 0.5,
+          "min": 0,
           "max": 1,
           "default": 1,
           "taper": "linear",
@@ -3696,7 +3696,7 @@
           "modulatable": true,
           "audioRate": false,
           "declared": true,
-          "note": "The window's width: 0.5 is 50 units, the narrowest, and 1 is 100, the widest (−10..+40 at Width 0.5, Placement 0.6); a value below 0.5 plays as 0.5. Glides over RANDOM_GLIDE_MS (10 ms)."
+          "note": "The window's width: 0 is 0 units (a fixed value at Placement), and 1 is 100, the widest (−10..+40 at Width 0.5, Placement 0.6; +20 at Width 0, Placement 0.6). Glides over RANDOM_GLIDE_MS (10 ms)."
         }
       ],
       "api": [
@@ -3724,14 +3724,14 @@
         {
           "path": "src/dsp/mod/Random.hpp",
           "role": "entry",
-          "sha256": "4294e706355e3733979d91ede38a4e3864d1bb9e3b7df58da7089924feea9de3",
-          "bytes": 4171
+          "sha256": "1efd78d924e0e906f6b6dd50cf9483fcb11aceb61e855799420a796180738f38",
+          "bytes": 4178
         },
         {
           "path": "src/dsp/mod/randomMath.hpp",
           "role": "dependency",
-          "sha256": "528d071c2e99ac55eabe7a8035cf45f56de346146e7866240a735c42be956080",
-          "bytes": 2577
+          "sha256": "8511c5778ea9467a7cbedab868008f1bca683bb937a6288dfa16ac97ed6c977a",
+          "bytes": 2621
         },
         {
           "path": "src/dsp/util/math.hpp",
@@ -3760,11 +3760,11 @@
         {
           "path": "test/dsp/random.test.cpp",
           "role": "test",
-          "sha256": "a8bfebc6e2e5ecc9edb559389483b36a5c9fcffca6f2aa8161835b515b044791",
-          "bytes": 5083
+          "sha256": "eac11765a1d26f423ab9d7414986c4320181bfa1753e0c2108926c101794569c",
+          "bytes": 5257
         }
       ],
-      "bundleHash": "33af64d812e21f99953591c0065beb601454b52c3737b37e090e8201450e1f6f"
+      "bundleHash": "df623ad4b2506a300bf6cfb9079a8c627c6e6bf2ce2fa354acf7f4f08920b6dc"
     },
     {
       "schema": "lemnos-part/1",

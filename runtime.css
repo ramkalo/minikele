@@ -266,7 +266,7 @@ html .lemnos-starting, html .lemnos-starting * { cursor: progress !important; }
 .lemnos-update button:is(:hover, :focus-visible) { border-color: var(--prescreen-text); outline: none; }
 html .lemnos-update, html .lemnos-update * { cursor: auto !important; }
 html .lemnos-update button { cursor: pointer !important; }
-/* The background animation warning (animation-warning.js): a card over the whole window, in the prescreen's colors and
+/* The background animation warning (animation-warning.js), and the seizure warning (seizure-warning.js) in the same card: a card over the whole window, in the prescreen's colors and
    paragraph text, with Turn On and Keep Off. */
 .lemnos-animation-warning { position: fixed; inset: 0; z-index: 1020; display: flex; align-items: center; justify-content: center; padding: 4vmin; box-sizing: border-box; background: var(--prescreen-page); }
 .lemnos-animation-warning-card { max-width: min(48ch, 100%); display: flex; flex-direction: column; gap: 3vmin; padding: 4vmin; box-sizing: border-box; background: var(--prescreen-card); color: var(--prescreen-text); border: 1px solid var(--prescreen-lines); border-radius: 6px; font-family: var(--lm-paragraph-family); font-weight: var(--lm-paragraph-weight); font-size: var(--lm-paragraph-size); letter-spacing: var(--lm-paragraph-tracking); text-transform: var(--lm-paragraph-case, none); line-height: 1.4; text-align: center; }

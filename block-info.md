@@ -55,6 +55,14 @@ Glide - The glide setting on a synth controls how quickly the next note in a seq
 
 Wave Table - Some synthesizers use wave tables as their oscillators rather than one of the standard wave shapes like Sine, Triangle, Saw, or Square. Wave tables are essentially large lists of complex waves that give sound designers more choice. We can compare this to giving a painter a large pallet of different paint colors to choose from, instead of just providing them with Red, green, and blue. A skilled painter can get by with the basics by mixing them together, but having a large pallet of pre-mixed paints is often more enjoyable. One of the benefits of wavetable synthesis is the ability to have the wave shift and change while the synth is being played. This results in sounds with lots of interesting textures. (See also: Oscillator, Wave Shape)
 
+## osc.hax
+
+HAX Harmonic Oscillator - An additive waveform maker that shapes a sound by blending a Fundamental with four harmonic boxes. Each box morphs continuously across 13 harmonic sequences (Even, Odd, Prime, Non-prime, MajTriad, Oct+5th, Fibonacci, Pow2, Squares, 3X, 4X, 5X, 6X) and 7 amplitude drop-off curves with its own Mix, averaging overlapping partials so peaks stay controlled. (See also: Additive Synthesis, Oscillator, Wave Shape)
+
+## osc.custom-wavetable
+
+Custom Wavetable Oscillator - A band-limited morphing oscillator that loads 1–64 harmonic frames from `lemnos-wavetable/1` JSON files (captured from HAX or imported from external tools) via drag-and-drop in Architecture, morphing smoothly across frames with Position. (See also: Wave Table, Oscillator, Additive Synthesis)
+
 ## osc.fm-operators
 
 Frequency Modulation (FM) - This technique creates complex waveforms by using a carrier wave and a modulator wave. Distinct from just playing two waves from two oscillators at the same time, the modulator wave modifies and shapes the carrier wave. See Level 0-00 (link) to learn about FM synthesis. (See also: Additive Synthesis, Yamaha DX7, FM synthesis, Subtractive Synthesis)

@@ -275,7 +275,8 @@ class Synth {
 
   /**
    * What the engine reports now: the KFOs' (dsp::KfoHost::watch), then the PadWatch values the pads show (−1 where
-   * nothing runs: a voice block with no voice sounding). Returns how many it wrote.
+   * nothing runs: a voice block with no voice sounding), each voice slot's copy of a display's settings among them
+   * (Voice::watchSlot). Returns how many it wrote.
    */
   int watch(float* out, int capacity) const noexcept {
     if (!out || capacity <= 0) return 0;
@@ -284,6 +285,9 @@ class Synth {
     std::fill(pads, pads + (PadWatch > 0 ? PadWatch : 1), -1.0f);
     const int voice = sounding();
     if (voice >= 0) voices[voice].watch(pads);
+    else voices[newest >= 0 ? newest : 0].watchIdle(pads);
+    // Each voice slot's own copy of a display's settings (util.tunnel), whether or not it sounds now.
+    for (int v = 0; v < dsp::MAX_VOICES; v++) voices[v].watchSlot(pads, v, active[v]);
     shared.watch(pads);
     global.watch(pads);
     notes.watch(pads);
@@ -601,7 +605,10 @@ class Synth {
     for (int c = 0; c < BusChannels; c++) std::fill(buses[c], buses[c] + n, 0.0f);
     for (int v = 0; v < dsp::MAX_VOICES; v++) sounded[v] = active[v];
     for (int v = 0; v < dsp::MAX_VOICES; v++) {
-      if (!active[v]) continue;
+      if (!active[v]) {
+        voices[v].idle(n, routes);
+        continue;
+      }
       Voice& voice = voices[v];
       mpeNotes[v].advance(n);
       const double ownBend = mpe.on() ? mpeNotes[v].bendSemitones() : 0;  // its note's own MPE bend

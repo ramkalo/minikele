@@ -81,7 +81,7 @@
 /* The surface: the component's ground, which takes the pointer anywhere inside it. (Keyboard focus targets the component: its highlight shows.) */
 .lm-role-surface { fill: currentColor; stroke: none; }
 /* Hit regions draw nothing and still take the pointer. */
-.adsr-pad-region, .filter-pads-region, .delay-quad-pad-region, .room-reverb-pad-region, .warp-chorus-pad-region, .chorus-pad-region, .rotary-pad-region, .lfo-pad-region, .duck-pad-region, .random-pad-region, .controls-region-hit, .lm-grab { fill: transparent; stroke: none; }
+.adsr-pad-region, .filter-pads-region, .delay-quad-pad-region, .room-reverb-pad-region, .hax-pad-region, .warp-chorus-pad-region, .chorus-pad-region, .rotary-pad-region, .lfo-pad-region, .duck-pad-region, .random-pad-region, .controls-region-hit, .lm-grab { fill: transparent; stroke: none; }
 .lm-role-well:is(polygon, rect, path, circle) { fill: currentColor; stroke: none; }
 .lm-role-well:is(polyline, line) { fill: none; stroke: currentColor; stroke-width: var(--lm-track-stroke); stroke-linejoin: round; }
 /* A mod mode slider's track is traced, not filled: its outline at the guide stroke. */
@@ -308,6 +308,19 @@
 .warp-chorus-pad-hover:has([data-warp-region="clocks"]:hover:not(.nav-virtual-pointer *)) .warp-chorus-pad-seam[data-warp-seam="0"],
 .nav-virtual-pointer .warp-chorus-pad-hover:has([data-warp-region="clocks"].nav-available) .warp-chorus-pad-seam[data-warp-seam="0"],
 .warp-chorus-pad-hover[data-warp-held="clocks"] .warp-chorus-pad-seam[data-warp-seam="0"] { opacity: 1; }
+/* HAX pad: its two seams fade in around the hovered or held region (Mix | Harmonic | Start). */
+.hax-pad-hover:has([data-hax-region="mix"]:hover:not(.nav-virtual-pointer *)) .hax-pad-seam[data-hax-seam="0"],
+.nav-virtual-pointer .hax-pad-hover:has([data-hax-region="mix"].nav-available) .hax-pad-seam[data-hax-seam="0"],
+.hax-pad-hover[data-hax-held="mix"] .hax-pad-seam[data-hax-seam="0"],
+.hax-pad-hover:has([data-hax-region="harmonic"]:hover:not(.nav-virtual-pointer *)) .hax-pad-seam[data-hax-seam="0"],
+.nav-virtual-pointer .hax-pad-hover:has([data-hax-region="harmonic"].nav-available) .hax-pad-seam[data-hax-seam="0"],
+.hax-pad-hover[data-hax-held="harmonic"] .hax-pad-seam[data-hax-seam="0"],
+.hax-pad-hover:has([data-hax-region="harmonic"]:hover:not(.nav-virtual-pointer *)) .hax-pad-seam[data-hax-seam="1"],
+.nav-virtual-pointer .hax-pad-hover:has([data-hax-region="harmonic"].nav-available) .hax-pad-seam[data-hax-seam="1"],
+.hax-pad-hover[data-hax-held="harmonic"] .hax-pad-seam[data-hax-seam="1"],
+.hax-pad-hover:has([data-hax-region="start"]:hover:not(.nav-virtual-pointer *)) .hax-pad-seam[data-hax-seam="1"],
+.nav-virtual-pointer .hax-pad-hover:has([data-hax-region="start"].nav-available) .hax-pad-seam[data-hax-seam="1"],
+.hax-pad-hover[data-hax-held="start"] .hax-pad-seam[data-hax-seam="1"] { opacity: 1; }
 /* Rotary pad: the lit Mix words, the readouts, the two spirals and the wall words, all still; the Flip buttons in the
    bottom strip. Its three seams fade in around the hovered or held band. */
 .rotary-pad-hover:has([data-rotary-region="mix"]:hover:not(.nav-virtual-pointer *)) .rotary-pad-seam[data-rotary-seam="0"],

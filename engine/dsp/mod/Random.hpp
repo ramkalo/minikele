@@ -5,7 +5,7 @@
  * Slew      — 0..1, a share of the step: the output glides to each new value in a straight line over that share, then
  *             holds (randomSlewed). 0 is hard steps; 1 arrives exactly as the next value is drawn.
  * Placement — 0..1, where the window sits across the room its Width leaves (randomOutput).
- * Width     — 0.5..1, the window's width: 0.5 is 50 units, the narrowest; 1 is 100, the widest.
+ * Width     — 0..1, the window's width: 0 is 0 units (a fixed value at Placement); 1 is 100, the widest.
  *
  * The output is −1..1 (−100..+100). The clock runs free: no note touches it. Whether a host keeps one Random per voice
  * or one for the instrument is the host's choice; seed(n) picks its sequence, so two of them given different seeds
@@ -52,7 +52,7 @@ class Random {
     widthNow = width;
   }
 
-  /** Speed in Hz, Slew 0..1, Placement 0..1, Width 0.5..1. Block-rate. */
+  /** Speed in Hz, Slew 0..1, Placement 0..1, Width 0..1. Block-rate. */
   void setParams(double speed, double slew, double placement, double width) noexcept {
     this->speed = clamp(speed, RANDOM_SPEED_MIN, RANDOM_SPEED_MAX);
     inc = this->speed / sampleRate;

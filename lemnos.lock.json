@@ -1,8 +1,8 @@
 {
   "schema": "lemnos-pack-lock/2",
   "kind": "synth",
-  "name": "minikele-synth-261214a",
-  "exportedAt": "2026-12-14T18:22:54.810Z",
+  "name": "minikele-synth-261218a",
+  "exportedAt": "2026-12-18T16:10:33.673Z",
   "project": {
     "id": "project_mxi1y0tj_1rg85",
     "name": "minikele",
@@ -191,8 +191,8 @@
     },
     {
       "id": "mod.random",
-      "version": "1.0.1",
-      "bundleHash": "33af64d812e21f99953591c0065beb601454b52c3737b37e090e8201450e1f6f"
+      "version": "1.0.2",
+      "bundleHash": "df623ad4b2506a300bf6cfb9079a8c627c6e6bf2ce2fa354acf7f4f08920b6dc"
     },
     {
       "id": "motion.kfo",
